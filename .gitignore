@@ -26,3 +26,4 @@
 
 # Private files
 .private/
+*.env
