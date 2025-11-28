@@ -349,3 +349,44 @@ def get_appreviews_to_update(conn, minimum_review_count = 100, output_count=100)
     c.close()
 
     return appids
+
+def get_count_appids_without_details(conn):
+    '''
+    Returns the count of appids that do not have details in the SQLite database.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+    Returns:
+        int: The count of appids that do not have details in the SQLite database.
+    '''
+    logging.debug("Getting count of appids without details from SQLite database")
+    c = conn.cursor()
+    c.execute('''
+        SELECT COUNT(gamelist.appid)
+        FROM gamelist
+        LEFT JOIN appdetails ON gamelist.appid = appdetails.appid
+        WHERE appdetails.appid IS NULL
+    ''')
+    count = c.fetchone()[0]
+    c.close()
+    return count
+
+def get_count_appids_without_reviews(conn):
+    '''
+    Returns the count of appids that do not have reviews in the SQLite database.
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+    Returns:
+        int: The count of appids that do not have reviews in the SQLite database.
+    '''
+    logging.debug("Getting count of appids without reviews from SQLite database")
+    c = conn.cursor()
+    c.execute('''
+        SELECT COUNT(gamelist.appid)
+        FROM gamelist
+        LEFT JOIN appreviews ON gamelist.appid = appreviews.appid
+        WHERE appreviews.appid IS NULL
+    ''')
+    count = c.fetchone()[0]
+    c.close()
+    return count

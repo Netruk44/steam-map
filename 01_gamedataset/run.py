@@ -49,8 +49,10 @@ def main(db, new, limit, update_all, update_type, api_key, verbose):
     gamelist = get_game_list(api_key, starting_appid=last_seen_appid)
     new_gamelist = [game for game in gamelist if game["appid"] not in known_appids]
     logging.info("Found " + str(len(new_gamelist)) + " new games on Steam.")
-    logging.info("Missing details for " + str(len(gamelist) - len(known_appids)) + " games.")
     sqlite_helpers.insert_gamelist(conn, new_gamelist)
+
+    logging.info("Missing app details for " + str(sqlite_helpers.get_count_appids_without_details(conn)) + " games.")
+    logging.info("Missing app reviews for " + str(sqlite_helpers.get_count_appids_without_reviews(conn)) + " games.")
 
     if update_all:
         limit = len(gamelist)
