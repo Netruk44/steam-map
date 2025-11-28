@@ -4,13 +4,13 @@ import logging
 from tenacity import retry, stop_after_attempt, wait_exponential
 import time
 
-# Rate limit the API calls to 200 per 5 minutes / 1 call per 1.5 seconds
+# Steam API limit: 100,000 requests per day == 1.16 requests per second
 @ratelimit.sleep_and_retry
-@ratelimit.limits(calls=200, period=300)
+@ratelimit.limits(calls=100_000, period=8400)
 def call_api(url, params = {}):
     logging.debug("Calling API: " + url)
     logging.debug("Params: " + str(params))
-    time.sleep(1.5) # Sleep for 1.5 seconds to avoid rate limiting
+    time.sleep(1.0) # Self-limit to 1 request per second to allow for other requests.
     response = requests.get(url = url, params = params)
     return response.json()
 
