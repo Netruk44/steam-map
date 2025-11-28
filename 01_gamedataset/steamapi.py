@@ -14,7 +14,7 @@ def call_api(url, params = {}):
     response = requests.get(url = url, params = params)
     return response.json()
 
-def get_game_list():
+def get_game_list(api_key, starting_appid=None):
     '''
     Returns a list of all games on Steam.
 
@@ -22,9 +22,30 @@ def get_game_list():
         list: A list of dictionaries containing the appid and name of each game.
     '''
     logging.debug("Getting game list from Steam API")
-    url = "https://api.steampowered.com/ISteamApps/GetAppList/v2/"
-    response = call_api(url, params = {"format": "json"})
-    app_list = response["applist"]["apps"]
+
+    # Nov 2025 - Now requires API Key available at: https://steamcommunity.com/dev/apikey
+    url = "https://api.steampowered.com/IStoreService/GetAppList/v1/"
+    params = {"format": "json", "key": api_key}
+    app_list = []
+    last_appid = starting_appid
+
+    while True:
+        page_params = params.copy()
+        if last_appid is not None:
+            page_params["last_appid"] = last_appid
+
+        response = call_api(url, params=page_params).get("response", {})
+        apps = response.get("apps", [])
+        app_list.extend(apps)
+
+        if not response.get("have_more_results"):
+            break
+
+        last_appid = response.get("last_appid")
+        if last_appid is None:
+            logging.warning("Steam API indicated more results but no last_appid was provided.")
+            break
+
     logging.info("Found " + str(len(app_list)) + " games in steam app list.")
     return app_list
 

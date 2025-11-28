@@ -16,8 +16,9 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 @click.option('--limit', default=5000, help='Limit the number of appids to update')
 @click.option('--update-all', is_flag=True, help='Ignore limit, update all appids')
 @click.option('--update-type', default='all', help='Type of appids to update (all, details, reviews)')
+@click.option('--api-key', required=True, help='Steam API Key (required, see https://steamcommunity.com/dev/apikey)')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, new, limit, update_all, update_type, verbose):
+def main(db, new, limit, update_all, update_type, api_key, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     
     if update_type not in ["all", "details", "reviews"]:
@@ -41,8 +42,9 @@ def main(db, new, limit, update_all, update_type, verbose):
             sqlite_helpers.create_tables(conn)
 
     # Update game list
-    gamelist = get_game_list()
     known_appids = set(sqlite_helpers.get_known_appids(conn))
+    last_seen_appid = max(known_appids) if len(known_appids) > 0 else None
+    gamelist = get_game_list(api_key, starting_appid=last_seen_appid)
     new_gamelist = [game for game in gamelist if game["appid"] not in known_appids]
     logging.info("Found " + str(len(new_gamelist)) + " new games on Steam.")
     sqlite_helpers.insert_gamelist(conn, new_gamelist)
