@@ -1,4 +1,4 @@
-from steamapi import get_game_list, get_app_details, get_n_reviews
+import steamapi
 import sqlite_helpers
 import tqdm
 import logging
@@ -17,8 +17,9 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 @click.option('--update-all', is_flag=True, help='Ignore limit, update all appids')
 @click.option('--update-type', default='all', help='Type of appids to update (all, details, reviews)')
 @click.option('--api-key', required=True, help='Steam API Key (required, see https://steamcommunity.com/dev/apikey)')
+@click.option('--fast-skip', is_flag=True, help='Don\'t retry failed requests')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, new, limit, update_all, update_type, api_key, verbose):
+def main(db, new, limit, update_all, update_type, api_key, fast_skip, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     
     if update_type not in ["all", "details", "reviews"]:
@@ -40,6 +41,13 @@ def main(db, new, limit, update_all, update_type, api_key, verbose):
         conn = sqlite_helpers.create_connection(db)
         if not sqlite_helpers.check_tables(conn):
             sqlite_helpers.create_tables(conn)
+    
+    get_game_list = steamapi.get_game_list
+    get_app_details = steamapi.get_app_details_with_retries
+    get_n_reviews = steamapi.get_n_reviews
+
+    if fast_skip:
+        get_app_details = steamapi.get_app_details
 
     # Update game list
     known_appids = set(sqlite_helpers.get_known_appids(conn))
@@ -93,7 +101,7 @@ def main(db, new, limit, update_all, update_type, api_key, verbose):
 
             try:
                 known_reviews = sqlite_helpers.get_appreview_recommendationids(conn, appid)
-                appreviews = get_n_reviews(appid, n = 500)
+                appreviews = get_n_reviews(appid, n = 500, retries = not fast_skip)
                 new_appreviews = [review for review in appreviews if int(review["recommendationid"]) not in known_reviews]
                 logging.debug("Found " + str(len(new_appreviews)) + " new reviews for appid " + str(appid) + ".")
                 sqlite_helpers.insert_appreviews(conn, appid, new_appreviews)

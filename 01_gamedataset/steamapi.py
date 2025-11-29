@@ -51,6 +51,9 @@ def get_game_list(api_key, starting_appid=None):
 
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+def get_app_details_with_retries(appid):
+    return get_app_details(appid)
+
 def get_app_details(appid):
     '''
     Returns a dictionary containing the details of a game on Steam.
@@ -74,6 +77,9 @@ def get_app_details(appid):
 
 # Source: https://andrew-muller.medium.com/scraping-steam-user-reviews-9a43f9e38c92
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
+def get_reviews_with_retries(appid, params={'json':1}):
+    return get_reviews(appid, params)
+
 def get_reviews(appid, params={'json':1}):
     url = f'https://store.steampowered.com/appreviews/{appid}'
     response = call_api(url, params)
@@ -84,7 +90,7 @@ def get_reviews(appid, params={'json':1}):
         logging.warning("Failed to get reviews for appid " + str(appid) + ". Retrying...")
         raise Exception("Failed to get reviews for appid " + str(appid))
 
-def get_n_reviews(appid, n=100):
+def get_n_reviews(appid, n=100, retries=True):
     logging.debug("Getting reviews for appid " + str(appid))
     reviews = []
     cursor = '*'
@@ -101,7 +107,11 @@ def get_n_reviews(appid, n=100):
         params['num_per_page'] = min(100, n)
         n -= 100
 
-        response = get_reviews(appid, params)
+        if retries:
+            response = get_reviews_with_retries(appid, params)
+        else:
+            response = get_reviews(appid, params)
+            
         cursor = response['cursor']
         reviews += response['reviews']
 
