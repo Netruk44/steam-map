@@ -1,6 +1,4 @@
 tqdm
 torch
 transformers>=4.51.0         # >4.51.0 - Qwen
-sentence-transformers==2.2.2 # Instructor
-InstructorEmbedding          # Instructor
 click

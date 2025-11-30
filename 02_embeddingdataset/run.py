@@ -1,6 +1,5 @@
 
 import click
-from instructor_model import InstructorModel
 from qwen3_model import Qwen3Model
 import sqlite_helpers
 import tqdm
@@ -19,7 +18,7 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 @click.option('--embed-description', default='Represent a video game that is self-described as:', help='Embedding instruction for game descriptions')
 @click.option('--embed-review', default='Represent a video game that a player would review as: ', help='Embedding instruction for game reviews')
 @click.option('--model-name', default=None, help='Name of the embedding model to use (defaults depend on --model-type)')
-@click.option('--model-type', default='instructor', type=click.Choice(['instructor', 'qwen3'], case_sensitive=False), help='Embedding model family to use')
+@click.option('--model-type', default='qwen3', type=click.Choice(['qwen3'], case_sensitive=False), help='Embedding model family to use')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
 def main(db, embed_description, embed_review, model_name, model_type, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
@@ -53,18 +52,9 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
     
     # Load embedding model
     model_type = model_type.lower()
-    default_instructor_model = 'hkunlp/instructor-large'
     default_qwen_model = 'Qwen/Qwen3-Embedding-0.6B'
 
-    if model_type == 'instructor':
-        selected_model_name = model_name or default_instructor_model
-        model: Any = InstructorModel(
-            # Models:
-            # - hkunlp/instructor-large : ~2.5 GB VRAM
-            # - hkunlp/instructor-xl    : ~6 GB VRAM
-            model_name = selected_model_name,
-        )
-    elif model_type == 'qwen3':
+    if model_type == 'qwen3':
         selected_model_name = model_name or default_qwen_model
         model = Qwen3Model(
             model_name = selected_model_name,
