@@ -1,12 +1,12 @@
 
 import click
 from instructor_model import InstructorModel
-#from sqlite_helpers import * # TODO: Define functions
+from qwen3_model import Qwen3Model
 import sqlite_helpers
 import tqdm
 import logging
 import os
-from typing import List
+from typing import Any, List
 
 COLOR_DARK_GREY = "\x1b[38;5;240m"
 COLOR_BOLD = "\x1b[1m"
@@ -18,9 +18,10 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 #@click.option('--output', required=True, help='Path to output database file')
 @click.option('--embed-description', default='Represent a video game that is self-described as:', help='Embedding instruction for game descriptions')
 @click.option('--embed-review', default='Represent a video game that a player would review as: ', help='Embedding instruction for game reviews')
-@click.option('--model-name', default='hkunlp/instructor-large', help='Name of the instructor model to use')
+@click.option('--model-name', default=None, help='Name of the embedding model to use (defaults depend on --model-type)')
+@click.option('--model-type', default='instructor', type=click.Choice(['instructor', 'qwen3'], case_sensitive=False), help='Embedding model family to use')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, embed_description, embed_review, model_name, verbose):
+def main(db, embed_description, embed_review, model_name, model_type, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     # Load input sqlite database
     # Check output tables & create if necessary
@@ -50,45 +51,59 @@ def main(db, embed_description, embed_review, model_name, verbose):
         logging.info(f"Output SQLite database {db} does not have the required tables. Creating them now.")
         sqlite_helpers.create_output_db_tables(conn)
     
-    # Load instructor model
-    instructor = InstructorModel(
-        # Models:
-        # - hkunlp/instructor-large : ~2.5 GB VRAM
-        # - hkunlp/instructor-xl    : ~6 GB VRAM
-        model_name = model_name,
-    )
+    # Load embedding model
+    model_type = model_type.lower()
+    default_instructor_model = 'hkunlp/instructor-large'
+    default_qwen_model = 'Qwen/Qwen3-Embedding-0.6B'
+
+    if model_type == 'instructor':
+        selected_model_name = model_name or default_instructor_model
+        model: Any = InstructorModel(
+            # Models:
+            # - hkunlp/instructor-large : ~2.5 GB VRAM
+            # - hkunlp/instructor-xl    : ~6 GB VRAM
+            model_name = selected_model_name,
+        )
+    elif model_type == 'qwen3':
+        selected_model_name = model_name or default_qwen_model
+        model = Qwen3Model(
+            model_name = selected_model_name,
+        )
+    else:
+        logging.error(f"Unsupported model type: {model_type}")
+        exit(1)
 
     # Update game descriptions
-    instructor.embedding_instruction = embed_description
-    update_description_embeddings(conn, instructor)
+    model.embedding_instruction = embed_description
+    update_description_embeddings(conn, model)
 
     # Update game reviews
-    instructor.embedding_instruction = embed_review
-    update_review_embeddings(conn, instructor)
+    model.embedding_instruction = embed_review
+    update_review_embeddings(conn, model)
 
     # Close connection
     conn.close()
 
 def generate_embeddings_for_contents(
         file_contents: str,
-        instructor: InstructorModel) -> List[List[float]]:
+        model: Any) -> List[List[float]]:
     # Tokenize the file contents in chunks based on the model's max chunk length
-    tokens = instructor.tokenize(file_contents)
-    max_chunk_length = instructor.get_max_document_chunk_length()
+    tokens = model.tokenize(file_contents)
+    max_chunk_length = model.get_max_document_chunk_length()
 
     # Split tokens into chunks
     all_embeddings: List[List[float]] = []
     for chunk_number, i in enumerate(range(0, len(tokens), max_chunk_length)):
 
         chunk = tokens[i:i + max_chunk_length]
-        chunk = instructor.detokenize(chunk)
+        chunk = model.detokenize(chunk)
         
         logging.debug(f'Chunk {chunk_number} token length: {min(max_chunk_length, len(tokens) - i)} | Chunk string length: {len(chunk)} | Max chunk length: {max_chunk_length}')
-        all_embeddings.append(instructor.generate_embedding_for_document(chunk))
+        all_embeddings.append(model.generate_embedding_for_document(chunk))
     
     return all_embeddings
 
-def update_description_embeddings(conn, instructor):
+def update_description_embeddings(conn, model):
     # Find game app ids that need embeddings
     appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn)
 
@@ -99,11 +114,11 @@ def update_description_embeddings(conn, instructor):
         # Get description
         description = sqlite_helpers.get_input_description_for_appid(conn, appid)
         # Generate embeddings
-        embeddings = generate_embeddings_for_contents(description, instructor)
+        embeddings = generate_embeddings_for_contents(description, model)
         # Insert embeddings
         sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
 
-def update_review_embeddings(conn, instructor):
+def update_review_embeddings(conn, model):
     new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn)
     logging.info(f"Updating {len(new_recommendationids)} review embeddings")
 
@@ -113,7 +128,7 @@ def update_review_embeddings(conn, instructor):
         # Get review
         review = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid)
         # Generate embeddings
-        embeddings = generate_embeddings_for_contents(review, instructor)
+        embeddings = generate_embeddings_for_contents(review, model)
         # Get appid
         appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
         # Insert embeddings
