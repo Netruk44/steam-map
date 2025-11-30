@@ -105,7 +105,6 @@ def get_n_reviews(appid, n=100, retries=True):
     while n > 0:
         params['cursor'] = cursor.encode()
         params['num_per_page'] = min(100, n)
-        n -= 100
 
         if retries:
             response = get_reviews_with_retries(appid, params)
@@ -114,8 +113,10 @@ def get_n_reviews(appid, n=100, retries=True):
             
         cursor = response['cursor']
         reviews += response['reviews']
+        n -= len(response['reviews'])
 
         if len(response['reviews']) == 0: break
+        if response['success'] != 1: break
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
     return reviews
