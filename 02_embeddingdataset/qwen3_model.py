@@ -29,7 +29,7 @@ class Qwen3Model:
 
         # Qwen3 expects left padding for embeddings.
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name, padding_side='left')
-        self.model = AutoModel.from_pretrained(self.model_name)
+        self.model = AutoModel.from_pretrained(self.model_name, device_map='auto')
 
         default_embedding_instruction = ''
         self.embedding_instruction = embedding_instruction if embedding_instruction is not None else default_embedding_instruction
