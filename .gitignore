@@ -23,6 +23,8 @@
 # SQLite database files
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
 
 # Private files
 .private/

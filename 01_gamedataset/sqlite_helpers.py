@@ -18,6 +18,7 @@ def create_connection(db_file = "steam.db"):
     logging.debug("Creating connection to SQLite database")
     connection = sqlite3.connect(db_file)
     connection.execute('PRAGMA busy_timeout = 5000')  # 5 seconds
+    connection.execute('PRAGMA journal_mode = WAL')  # Use Write-Ahead Logging mode
     return connection
 
 def check_tables(conn):
