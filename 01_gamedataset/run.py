@@ -18,8 +18,9 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 @click.option('--update-type', default='all', help='Type of appids to update (all, details, reviews)')
 @click.option('--api-key', required=True, help='Steam API Key (required, see https://steamcommunity.com/dev/apikey)')
 @click.option('--fast-skip', is_flag=True, help='Don\'t retry failed requests')
+@click.option('--review-count', default=500, help='Number of reviews to fetch per appid')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, new, limit, update_all, update_type, api_key, fast_skip, verbose):
+def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_count, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     
     if update_type not in ["all", "details", "reviews"]:
@@ -61,6 +62,8 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, verbose):
 
     logging.info("Missing app details for " + str(sqlite_helpers.get_count_appids_without_details(conn)) + " games.")
     logging.info("Missing app reviews for " + str(sqlite_helpers.get_count_appids_without_reviews(conn)) + " games.")
+    logging.info("Apps with not enough reviews: " + str(sqlite_helpers.get_count_appids_with_less_than_n_reviews(conn, n=review_count)))
+    logging.info("Game list contains " + str(len(known_appids)) + " games total.")
 
     if update_all:
         limit = len(gamelist)
@@ -101,7 +104,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, verbose):
 
             try:
                 known_reviews = sqlite_helpers.get_appreview_recommendationids(conn, appid)
-                appreviews = get_n_reviews(appid, n = 500, retries = not fast_skip)
+                appreviews = get_n_reviews(appid, n = review_count, retries = not fast_skip)
                 new_appreviews = [review for review in appreviews if int(review["recommendationid"]) not in known_reviews]
                 logging.debug("Found " + str(len(new_appreviews)) + " new reviews for appid " + str(appid) + ".")
                 sqlite_helpers.insert_appreviews(conn, appid, new_appreviews)

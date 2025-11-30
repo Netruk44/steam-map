@@ -390,3 +390,28 @@ def get_count_appids_without_reviews(conn):
     count = c.fetchone()[0]
     c.close()
     return count
+
+def get_count_appids_with_less_than_n_reviews(conn, n):
+    '''
+    Returns the count of appids that have less than n reviews in the SQLite database.
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        n (int): The number of reviews.
+    Returns:
+        int: The count of appids that have less than n reviews in the SQLite database.
+    '''
+    logging.debug("Getting count of appids with less than " + str(n) + " reviews from SQLite database")
+    c = conn.cursor()
+    c.execute('''
+        SELECT COUNT(gamelist.appid)
+        FROM gamelist
+        LEFT JOIN (
+            SELECT appid, count(appid) as review_count
+            FROM appreviews
+            GROUP BY appid
+        ) AS review_count ON gamelist.appid = review_count.appid
+        WHERE IFNULL(review_count.review_count, 0) < ?
+    ''', (n,))
+    count = c.fetchone()[0]
+    c.close()
+    return count
