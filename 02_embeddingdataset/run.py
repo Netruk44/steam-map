@@ -58,6 +58,13 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
         selected_model_name = model_name or default_qwen_model
         model = Qwen3Model(
             model_name = selected_model_name,
+
+            # Estimated memory requirements
+            # fp32:
+            #   - 32k: ~68 GB RAM
+            #   - 16k: ~36 GB RAM
+            #   - 8k: ~20 GB RAM
+            max_length = 16384,  # 16k context
         )
     else:
         logging.error(f"Unsupported model type: {model_type}")
