@@ -93,6 +93,7 @@ def get_reviews(appid, params={'json':1}):
 def get_n_reviews(appid, n=100, retries=True):
     logging.debug("Getting reviews for appid " + str(appid))
     reviews = []
+    seen_rec_ids = set()
     cursor = '*'
     params = {
             'json' : 1,
@@ -110,13 +111,24 @@ def get_n_reviews(appid, n=100, retries=True):
             response = get_reviews_with_retries(appid, params)
         else:
             response = get_reviews(appid, params)
-            
-        cursor = response['cursor']
-        reviews += response['reviews']
-        n -= len(response['reviews'])
 
-        if len(response['reviews']) == 0: break
-        if response['success'] != 1: break
+        new_reviews = 0
+        for review in response['reviews']:
+            if review['recommendationid'] not in seen_rec_ids:
+                reviews.append(review)
+                seen_rec_ids.add(review['recommendationid'])
+                new_reviews += 1
+        n -= new_reviews
+
+        logging.debug("Fetched " + str(len(reviews)) + " reviews so far for appid " + str(appid))
+        
+        if response['cursor'] == cursor or response['cursor'] == '*': break # Reached end of reviews
+
+        cursor = response['cursor']
+
+        if len(response['reviews']) == 0: break # No reviews returned in response
+        if response['success'] != 1: break      # Error, don't keep going
+        if new_reviews == 0: break              # Previous request returned all duplicates, reached end
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
     return reviews
