@@ -16,7 +16,9 @@ def create_connection(db_file = "steam.db"):
         sqlite3.Connection: A connection to the SQLite database.
     '''
     logging.debug("Creating connection to SQLite database")
-    return sqlite3.connect(db_file)
+    connection = sqlite3.connect(db_file)
+    connection.execute('PRAGMA busy_timeout = 5000')  # 5 seconds
+    return connection
 
 def check_tables(conn):
     '''
