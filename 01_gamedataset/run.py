@@ -66,7 +66,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
     logging.info("Game list contains " + str(len(known_appids)) + " games total.")
 
     if update_all:
-        limit = len(gamelist)
+        limit = len(known_appids) + len(new_gamelist)
 
     appids_to_update_details = sqlite_helpers.get_appdetails_to_update(conn, count = limit)
     
