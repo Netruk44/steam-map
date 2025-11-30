@@ -62,7 +62,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
 
     logging.info("Missing app details for " + str(sqlite_helpers.get_count_appids_without_details(conn)) + " games.")
     logging.info("Missing app reviews for " + str(sqlite_helpers.get_count_appids_without_reviews(conn)) + " games.")
-    logging.info("Apps with not enough reviews: " + str(sqlite_helpers.get_count_appids_with_less_than_n_reviews(conn, n=review_count)))
+    logging.info("Apps with not enough (< " + str(review_count) + ") reviews: " + str(sqlite_helpers.get_count_appids_with_less_than_n_reviews(conn, n=review_count)))
     logging.info("Game list contains " + str(len(known_appids)) + " games total.")
 
     if update_all:
