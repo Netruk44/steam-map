@@ -115,7 +115,7 @@ def get_n_reviews(appid, n=100, retries=True):
         cursor = response['cursor']
         reviews += response['reviews']
 
-        if len(response['reviews']) < 100: break
+        if len(response['reviews']) == 0: break
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
     return reviews
