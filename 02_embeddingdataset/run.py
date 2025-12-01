@@ -5,12 +5,25 @@ import sqlite_helpers
 import tqdm
 import logging
 import os
+import gc
 from typing import Any, List
 
 COLOR_DARK_GREY = "\x1b[38;5;240m"
 COLOR_BOLD = "\x1b[1m"
 COLOR_RESET = "\x1b[0m"
 LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + COLOR_BOLD + ' %(levelname)s:' + COLOR_RESET + ' %(message)s'
+
+
+def clear_model_cache(model: Any):
+    """
+    Free cached inference buffers so long runs do not balloon memory usage.
+    Falls back to a plain GC sweep if the model has no explicit cache clearer.
+    """
+    clear_fn = getattr(model, "clear_cache", None)
+    if callable(clear_fn):
+        clear_fn()
+    else:
+        gc.collect()
 
 @click.command()
 @click.option('--db', required=True, help='Path to SQLite database')
@@ -61,10 +74,10 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
 
             # Estimated memory requirements
             # fp32:
-            #   - 32k: ~68 GB RAM
-            #   - 16k: ~36 GB RAM
-            #   - 8k: ~20 GB RAM
-            max_length = 16384,  # 16k context
+            #   - 32k: (default) too much RAM
+            #   - 16k: > 64 GB RAM
+            #   - 8k: 16 - 23 GB RAM
+            max_length = 8192, # 8k context
         )
     else:
         logging.error(f"Unsupported model type: {model_type}")
@@ -107,13 +120,17 @@ def update_description_embeddings(conn, model):
     # Update embeddings
     logging.info(f"Updating {len(appids_need_updating)} description embeddings")
     logging.info("NOTE: This only includes game appids, not all appids.")
-    for appid in tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.1):
+
+    bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.1)
+    for appid in bar:
+        bar.set_postfix({'appid': appid})
         # Get description
         description = sqlite_helpers.get_input_description_for_appid(conn, appid)
         # Generate embeddings
         embeddings = generate_embeddings_for_contents(description, model)
         # Insert embeddings
         sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
+        clear_model_cache(model)
 
 def update_review_embeddings(conn, model):
     new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn)
@@ -130,6 +147,7 @@ def update_review_embeddings(conn, model):
         appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
         # Insert embeddings
         sqlite_helpers.insert_review_embeddings(conn, recommendationid, embeddings, appid)
+        clear_model_cache(model)
 
 if __name__ == '__main__':
     main()

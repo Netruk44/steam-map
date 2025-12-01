@@ -1,3 +1,4 @@
+import gc
 import logging
 from typing import List, Optional
 
@@ -30,6 +31,7 @@ class Qwen3Model:
         # Qwen3 expects left padding for embeddings.
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name, padding_side='left')
         self.model = AutoModel.from_pretrained(self.model_name, device_map='auto')
+        self.model.eval()
 
         default_embedding_instruction = ''
         self.embedding_instruction = embedding_instruction if embedding_instruction is not None else default_embedding_instruction
@@ -48,10 +50,11 @@ class Qwen3Model:
             return_tensors="pt",
         )
         batch_dict = batch_dict.to(self.model.device)
-        with torch.no_grad():
+        with torch.inference_mode():
             outputs = self.model(**batch_dict)
         embeddings = last_token_pool(outputs.last_hidden_state, batch_dict['attention_mask'])
-        return F.normalize(embeddings, p=2, dim=1)
+        embeddings = F.normalize(embeddings, p=2, dim=1)
+        return embeddings.detach().cpu()
 
     def _format_instruction_and_query(self, instruction: str, query: str) -> str:
         return f'Instruct: {instruction}\nQuery:{query}'
@@ -98,3 +101,16 @@ class Qwen3Model:
 
     def get_model_name(self) -> str:
         return self.model_name
+
+    @staticmethod
+    def clear_cache():
+        """
+        Release cached Torch memory. Necessary for long-running MPS/CUDA runs where
+        the allocator otherwise holds onto pages until process exit.
+        """
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            torch.cuda.ipc_collect()
+        if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            torch.mps.empty_cache()
