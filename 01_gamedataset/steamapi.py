@@ -102,6 +102,7 @@ def get_n_reviews(appid, n=100, retries=True):
             'review_type' : 'all',
             'purchase_type' : 'all'
             }
+    expected_reviews = None
 
     while n > 0:
         params['cursor'] = cursor.encode()
@@ -111,6 +112,10 @@ def get_n_reviews(appid, n=100, retries=True):
             response = get_reviews_with_retries(appid, params)
         else:
             response = get_reviews(appid, params)
+        
+        if response['success'] != 1:
+            # Error in response, don't continue
+            break
 
         new_reviews = 0
         for review in response['reviews']:
@@ -121,14 +126,19 @@ def get_n_reviews(appid, n=100, retries=True):
         n -= new_reviews
 
         logging.debug("Fetched " + str(len(reviews)) + " reviews so far for appid " + str(appid))
+
+        if expected_reviews is None:
+            if response.get('query_summary') and response['query_summary'].get('total_reviews'):
+                expected_reviews = response['query_summary']['total_reviews']
+                logging.debug("Expecting " + str(expected_reviews) + " total reviews for appid " + str(appid))
         
-        if response['cursor'] == cursor or response['cursor'] == '*': break # Reached end of reviews
+        if expected_reviews is not None and len(reviews) >= expected_reviews: break # Got all expected reviews
+        if response['cursor'] == cursor or response['cursor'] == '*': break         # Original / starting cursor value, reached end of reviews
 
         cursor = response['cursor']
 
         if len(response['reviews']) == 0: break # No reviews returned in response
-        if response['success'] != 1: break      # Error, don't keep going
-        if new_reviews == 0: break              # Previous request returned all duplicates, reached end
+        #if new_reviews == 0: break              # Previous request returned all duplicates, reached end
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
     return reviews
