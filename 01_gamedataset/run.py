@@ -106,10 +106,25 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
             try:
                 appreviews = get_n_reviews(appid, n = review_count, retries = not fast_skip)
 
-                if len(appreviews) < review_count:
+                # Additional review logic - get 'unhelpful' recent reviews.
+                # If...
+                #  (we need more reviews to hit review_count)
+                # AND
+                #  ( 
+                #    we are being thorough (so we always check for more reviews)
+                #    OR 
+                #    we're being fast and found at least one helpful review in the past year (so it's worth spending an extra 1.5 seconds looking for more reviews)
+                #  )
+                '''
+                if (len(appreviews) < review_count) and (not fast_skip or len(appreviews) > 1):
                     logging.debug("Only found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ". Checking all reviews by most recent...")
                     recent_reviews = get_n_reviews(appid, n = review_count, helpful_only = False, retries = not fast_skip)
-                    appreviews += recent_reviews
+                    already_have = set([review['recommendationid'] for review in appreviews])
+                    for recent_review in recent_reviews:
+                        if recent_review['recommendationid'] not in already_have:
+                            appreviews.append(recent_review)
+                            already_have.add(recent_review['recommendationid'])
+                '''
 
                 logging.debug("Found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ".")
                 sqlite_helpers.insert_appreviews(conn, appid, appreviews)
