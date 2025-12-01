@@ -112,8 +112,8 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
                     appreviews += recent_reviews
 
                 logging.debug("Found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ".")
-                sqlite_helpers.insert_appreviews(conn, appid, new_appreviews)
-                last_appreviews_count = len(new_appreviews)
+                sqlite_helpers.insert_appreviews(conn, appid, appreviews)
+                last_appreviews_count = len(appreviews)
             except KeyboardInterrupt:
                 # When interrupting the program, don't mark the last appid as updated, since we didn't finish processing it.
                 should_mark_as_updated = False
