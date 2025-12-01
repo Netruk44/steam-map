@@ -66,9 +66,9 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
     logging.info("Game list contains " + str(len(known_appids)) + " games total.")
 
     if update_all:
-        limit = len(known_appids) + len(new_gamelist)
-
-    appids_to_update_details = sqlite_helpers.get_appdetails_to_update(conn, count = limit)
+        appids_to_update_details = sqlite_helpers.get_known_appids(conn)
+    else:
+        appids_to_update_details = sqlite_helpers.get_appdetails_to_update(conn, count = limit)
     
     # Update app details
     if update_type == "all" or update_type == "details":
@@ -89,7 +89,10 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
 
     # Update app reviews
     if update_type == "all" or update_type == "reviews":
-        appids_to_update_reviews = sqlite_helpers.get_appreviews_to_update(conn, output_count = limit)
+        if update_all:
+            appids_to_update_reviews = sqlite_helpers.get_known_appids(conn)
+        else:
+            appids_to_update_reviews = sqlite_helpers.get_appreviews_to_update(conn, output_count = limit)
 
         bar = tqdm.tqdm(appids_to_update_reviews, desc = "Getting app reviews", smoothing = 0.0)
         last_appid = None

@@ -182,7 +182,7 @@ def insert_appdetails(conn, appid, appdetails):
     c = conn.cursor()
 
     c.execute('''
-        INSERT OR IGNORE INTO appdetails (datajson, appid, storedescription, type, content_descriptors)
+        INSERT OR UPDATE INTO appdetails (datajson, appid, storedescription, type, content_descriptors)
         VALUES (?, ?, ?, ?, ?)
     ''', (json.dumps(appdetails), appid, appdetails["detailed_description"], appdetails["type"], str(appdetails["content_descriptors"]["ids"])))
 
