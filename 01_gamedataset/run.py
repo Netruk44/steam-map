@@ -101,6 +101,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
             
             last_appid = appid
             last_appreviews_count = None
+            should_mark_as_updated = True
 
             try:
                 appreviews = get_n_reviews(appid, n = review_count, retries = not fast_skip)
@@ -113,8 +114,13 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
                 logging.debug("Found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ".")
                 sqlite_helpers.insert_appreviews(conn, appid, new_appreviews)
                 last_appreviews_count = len(new_appreviews)
+            except KeyboardInterrupt:
+                # When interrupting the program, don't mark the last appid as updated, since we didn't finish processing it.
+                should_mark_as_updated = False
+                raise
             finally:
-                sqlite_helpers.mark_appreviews_updated(conn, appid)
+                if should_mark_as_updated:
+                    sqlite_helpers.mark_appreviews_updated(conn, appid)
 
                 if last_appreviews_count is None:
                     last_appreviews_count = 'Failed'
