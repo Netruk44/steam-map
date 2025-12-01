@@ -98,6 +98,7 @@ def get_n_reviews(appid, n=100, retries=True):
     params = {
             'json' : 1,
             'filter' : 'all',
+            'day_range': 365, # Max value: 365
             'language' : 'english',
             'review_type' : 'all',
             'purchase_type' : 'all'
@@ -131,7 +132,7 @@ def get_n_reviews(appid, n=100, retries=True):
         cursor = response['cursor']
 
         if len(response['reviews']) == 0: break # No reviews returned in response
-        #if new_reviews == 0: break              # Previous request returned all duplicates, reached end
+        if new_reviews == 0: break              # Previous request returned all duplicates, reached end
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
     return reviews
