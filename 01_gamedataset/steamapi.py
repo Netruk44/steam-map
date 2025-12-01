@@ -90,19 +90,23 @@ def get_reviews(appid, params={'json':1}):
         logging.warning("Failed to get reviews for appid " + str(appid) + ". Retrying...")
         raise Exception("Failed to get reviews for appid " + str(appid))
 
-def get_n_reviews(appid, n=100, retries=True):
+def get_n_reviews(appid, n=100, retries=True, helpful_only=True):
     logging.debug("Getting reviews for appid " + str(appid))
     reviews = []
     seen_rec_ids = set()
     cursor = '*'
     params = {
             'json' : 1,
-            'filter' : 'all',
-            'day_range': 365, # Max value: 365
             'language' : 'english',
             'review_type' : 'all',
             'purchase_type' : 'all'
             }
+    
+    if helpful_only:
+        params['filter'] = 'all'
+        params['day_range'] = 365 # Max value: 365
+    else:
+        params['filter'] = 'recent' # This will get all reviews
 
     while n > 0:
         params['cursor'] = cursor.encode()
