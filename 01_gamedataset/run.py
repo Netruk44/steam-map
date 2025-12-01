@@ -103,8 +103,6 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
             last_appreviews_count = None
 
             try:
-                known_reviews = sqlite_helpers.get_appreview_recommendationids(conn, appid)
-                
                 appreviews = get_n_reviews(appid, n = review_count, retries = not fast_skip)
 
                 if len(appreviews) < review_count:
@@ -112,8 +110,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
                     recent_reviews = get_n_reviews(appid, n = review_count, helpful_only = False, retries = not fast_skip)
                     appreviews += recent_reviews
 
-                new_appreviews = [review for review in appreviews if int(review["recommendationid"]) not in known_reviews]
-                logging.debug("Found " + str(len(new_appreviews)) + " new reviews for appid " + str(appid) + ".")
+                logging.debug("Found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ".")
                 sqlite_helpers.insert_appreviews(conn, appid, new_appreviews)
                 last_appreviews_count = len(new_appreviews)
             finally:

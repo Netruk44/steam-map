@@ -230,7 +230,7 @@ def insert_appreviews(conn, appid, appreviews):
 
     for review in appreviews:
         c.execute('''
-            INSERT OR IGNORE INTO appreviews (datajson, recommendationid, appid, review)
+            INSERT OR REPLACE INTO appreviews (datajson, recommendationid, appid, review)
             VALUES (?, ?, ?, ?)
         ''', (json.dumps(review), review["recommendationid"], appid, review["review"]))           
 
