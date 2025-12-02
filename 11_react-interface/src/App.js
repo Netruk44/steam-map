@@ -183,7 +183,7 @@ function App() {
           </div>
           </form>
         </div>
-        <p className="note"><strong>Note:</strong> First query after idle can take ~45s. Subsequent queries are faster.</p>
+        <p className="note"><strong>Note:</strong> First query after idle can take ~45s. Queries after that are faster.</p>
       </div>
 
       <section className="results">
