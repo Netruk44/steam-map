@@ -124,13 +124,13 @@ function App() {
                 Get the appid from its <a href="https://store.steampowered.com/" target="_blank">Steam store</a> page. Try appids from games you like to surface similarly-reviewed titles.
               </p>
               <p><strong>Example:</strong><br /> https://store.steampowered.com/app/<strong class="appid-example">220</strong>/HalfLife_2/</p>
-              <p className="helper" style={{ fontSize: 'small' }}>(If it wasn't clear, the appid is the number.)</p>
+              <p className="helper" style={{ fontSize: 'small' }}>(If it wasn't clear, the number is the appid.)</p>
             </>
           )}
 
           {searchMode === 'description' && (
             <>
-              <label htmlFor="search">Describe the game you want</label>
+              <label htmlFor="search">Describe the game you want to find</label>
               <textarea
                 id="search"
                 rows="5"
@@ -141,9 +141,10 @@ function App() {
               <details className="tips" open>
                 <summary>Tips for better matches</summary>
                 <ul>
-                  <li>Longer descriptions tend to get better results.</li>
-                  <li>Describe the vibe, what you do, and what people enjoy.</li>
-                  <li>Writing a short “review” of the imaginary game works well.</li>
+                  <li>Long descriptions get better results. One sentence is often not enough.</li>
+                  <li>Try describing the vibe, what you do, and what people enjoy.</li>
+                  <li>Consider what a short review of the game might say.</li>
+                  <li>Perhaps ask an LLM to flesh out your idea into a paragraph and modify it from there.</li>
                 </ul>
               </details>
             </>
@@ -183,13 +184,13 @@ function App() {
           </div>
           </form>
         </div>
-        <p className="note"><strong>Note:</strong> First query after idle can take ~45s. Queries after that are faster.</p>
+        <p className="note"><strong>Note:</strong> First query may take ~45s while things load. Queries after that will be faster.</p>
       </div>
 
       <section className="results">
         <div className="results-header">
           <h2>Results</h2>
-          <p className="results-subhead">{searchResults.length === 0 ? 'No results yet. Try an AppID for best matches.' : `Showing ${searchResults.length} games`}</p>
+          <p className="results-subhead">{searchResults.length === 0 ? 'No results.' : `Showing ${searchResults.length} games`}</p>
         </div>
         <div className="results-container">
           {searchResults.map((result) => (

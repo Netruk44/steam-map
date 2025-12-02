@@ -7,7 +7,7 @@
   --panel-2: #111827;
   --border: #1f2937;
   --primary: #5b8bf7;
-  --primary-strong: #3a62c4;
+  --primary-strong: #2B61C4;
   --text: #e5e7eb;
   --muted: #94a3b8;
   --extra-muted: #5d7195;
@@ -107,7 +107,6 @@ a {
   border-radius: 10px 10px 0 0;
   overflow: hidden;
   background: var(--panel-2);
-  margin-bottom: 16px;
 }
 
 .tab {
@@ -126,7 +125,15 @@ a {
   background: var(--panel);
   color: var(--text);
   border-bottom-color: var(--panel);
-  box-shadow: inset 0 2px 0 rgba(91, 139, 247, 0.35);
+  box-shadow: inset 0 2px 0 rgba(91, 139, 247, 0.75);
+}
+
+.tab:hover {
+  transform: translateY(-0px);
+}
+
+.tab:hover:not(.active) {
+  box-shadow: inset 0 -2px 0 rgba(220, 230, 255, 0.55);
 }
 
 .tab:last-child {
@@ -135,7 +142,6 @@ a {
 
 .tab-panel {
   border: 1px solid var(--border);
-  border-top: none;
   border-radius: 0 0 12px 12px;
   background: var(--panel);
   padding: 16px;
@@ -183,6 +189,7 @@ input, textarea, select {
   border: 1px solid var(--border);
   padding: 14px;
   border-radius: 10px;
+  margin-top: 12px;
   margin-bottom: 12px;
 }
 
@@ -203,6 +210,7 @@ input, textarea, select {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  margin-top: 8px;
 }
 
 button {
@@ -219,10 +227,10 @@ button:disabled {
   cursor: not-allowed;
 }
 
-button:not(.secondary):not(.ghost) {
-  background: var(--primary);
+button:not(.secondary):not(.ghost):not(.tab) {
+  background: var(--primary-strong);
   color: #fff;
-  box-shadow: 0 6px 20px rgba(91, 139, 247, 0.3);
+  box-shadow: 0 6px 20px rgba(41, 98, 225, 0.3);
 }
 
 button.secondary {
