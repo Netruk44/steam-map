@@ -1,4 +1,5 @@
 import requests
+from requests.exceptions import JSONDecodeError
 import ratelimit
 import logging
 from tenacity import retry, stop_after_attempt, wait_exponential
@@ -112,10 +113,14 @@ def get_n_reviews(appid, n=100, retries=True, helpful_only=True):
         params['cursor'] = cursor.encode()
         params['num_per_page'] = min(100, n)
 
-        if retries:
-            response = get_reviews_with_retries(appid, params)
-        else:
-            response = get_reviews(appid, params)
+        try:
+            if retries:
+                response = get_reviews_with_retries(appid, params)
+            else:
+                response = get_reviews(appid, params)
+        except JSONDecodeError:
+            # Ignore error and continue to the next app
+            break
         
         if response['success'] != 1:
             # Error in response, don't continue
