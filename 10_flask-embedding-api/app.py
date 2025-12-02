@@ -102,7 +102,14 @@ def get_query_results():
 
     # TODO: Limit this to the domain of the frontend
     #response.headers['Access-Control-Allow-Origin'] = '*'
-    response.headers['Access-Control-Allow-Origin'] = 'https://storage.danieltperry.me'
+    #response.headers['Access-Control-Allow-Origin'] = 'https://storage.danieltperry.me'
+    origin = request.headers.get('Origin')
+    allowed = {
+        "https://storage.danieltperry.me",
+        "http://localhost:3000"
+    }
+    if origin in allowed:
+        response.headers["Access-Control-Allow-Origin"] = origin
 
     return response
 
@@ -140,7 +147,14 @@ def get_similar_games():
         mimetype='application/json'
     )
 
-    response.headers['Access-Control-Allow-Origin'] = '*'
+    #response.headers['Access-Control-Allow-Origin'] = '*'
+    origin = request.headers.get('Origin')
+    allowed = {
+        "https://storage.danieltperry.me",
+        "http://localhost:3000"
+    }
+    if origin in allowed:
+        response.headers["Access-Control-Allow-Origin"] = origin
     return response
 
 
