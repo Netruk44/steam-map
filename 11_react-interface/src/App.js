@@ -121,7 +121,7 @@ function App() {
                 onChange={(event) => setSearchTerm(event.target.value)}
               />
               <p className="helper">
-                Get the appid from its <a href="https://store.steampowered.com/" target="_blank">Steam store</a> page. Try appids for games you like to surface similarly-reviewed titles.
+                Get the appid from its <a href="https://store.steampowered.com/" target="_blank">Steam store</a> page. Try appids from games you like to surface similarly-reviewed titles.
               </p>
               <p><strong>Example:</strong><br /> https://store.steampowered.com/app/<strong class="appid-example">220</strong>/HalfLife_2/</p>
               <p className="helper" style={{ fontSize: 'small' }}>(If it wasn't clear, the appid is the number.)</p>
