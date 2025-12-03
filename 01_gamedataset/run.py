@@ -80,8 +80,9 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
                 sqlite_helpers.insert_appdetails(conn, appid, appdetails)
             except KeyboardInterrupt:
                 raise
-            except:
+            except Exception as e:
                 logging.warning("Failed to get app details for appid " + str(appid) + ". Skipping...")
+                logging.debug(e)
                 continue
             finally:
                 sqlite_helpers.mark_appdetails_updated(conn, appid)
