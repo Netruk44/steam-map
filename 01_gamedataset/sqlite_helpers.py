@@ -81,7 +81,7 @@ def create_tables(conn):
             appid INTEGER PRIMARY KEY,
             storedescription TEXT,
             type TEXT,
-            content_descriptors TEXT,
+            content_descriptors TEXT
         )
     ''')
 
