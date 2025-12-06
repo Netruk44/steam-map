@@ -153,11 +153,16 @@ def update_description_embeddings(conn, model):
         app_categories = [x["description"] for x in app_data.get("categories", [])]
         app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
 
+        app_publishers = app_data.get("publishers", ["Unknown"])
+        app_developers = app_data.get("developers", ["Unknown"])
+
         description_prefix = f"""
 Game Title: {app_name}
 Supported Platforms: {', '.join(app_platforms)}
 Game Genres: {', '.join(app_genres)}
 Game Categories: {', '.join(app_categories)}
+Publisher: {', '.join(app_publishers)}
+Developer: {', '.join(app_developers)}
 Game Description:
 
 """
