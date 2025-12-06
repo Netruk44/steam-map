@@ -2,3 +2,10 @@ click
 tqdm
 torch
 hnswlib
+
+# Notebook requirements:
+matplotlib
+scikit-learn
+umap-learn
+jupyter
+ipywidgets
