@@ -96,17 +96,29 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
 
 def generate_embeddings_for_contents(
         file_contents: str,
-        model: Any) -> List[List[float]]:
+        model: Any,
+        prefix: str = "") -> List[List[float]]:
     # Tokenize the file contents in chunks based on the model's max chunk length
     tokens = model.tokenize(file_contents)
+    prefix_tokens = model.tokenize(prefix)
+
+    prefix_length = len(prefix_tokens)
     max_chunk_length = model.get_max_document_chunk_length()
+
+    if prefix_length > max_chunk_length:
+        raise Exception("Prefix is too long for model, no room for content remains.")
+    
+    if prefix_length > max_chunk_length / 2:
+        logging.warning("Embedding prefix takes up half of available context.")
+    
+    max_chunk_length -= prefix_length
 
     # Split tokens into chunks
     all_embeddings: List[List[float]] = []
     for chunk_number, i in enumerate(range(0, len(tokens), max_chunk_length)):
 
         chunk = tokens[i:i + max_chunk_length]
-        chunk = model.detokenize(chunk)
+        chunk = prefix + model.detokenize(chunk)
         
         logging.debug(f'Chunk {chunk_number} token length: {min(max_chunk_length, len(tokens) - i)} | Chunk string length: {len(chunk)} | Max chunk length: {max_chunk_length}')
         all_embeddings.append(model.generate_embedding_for_document(chunk))
@@ -125,9 +137,33 @@ def update_description_embeddings(conn, model):
     for appid in bar:
         bar.set_postfix({'appid': appid})
         # Get description
-        description = sqlite_helpers.get_input_description_for_appid(conn, appid)
+        #description = sqlite_helpers.get_input_description_for_appid(conn, appid)
+
+        # Get input json
+        app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+
+        app_name = app_data["name"]
+        app_description = app_data["detailed_description"]
+        app_platforms = [key for key in app_data["platforms"].keys()]
+        app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
+
+        app_genres = [x["description"] for x in app_data.get("genres", [])]
+        app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
+
+        app_categories = [x["description"] for x in app_data.get("categories", [])]
+        app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
+
+        description_prefix = f"""
+Game Title: {app_name}
+Supported Platforms: {', '.join(app_platforms)}
+Game Genres: {', '.join(app_genres)}
+Game Categories: {', '.join(app_categories)}
+Game Description:
+
+"""
+
         # Generate embeddings
-        embeddings = generate_embeddings_for_contents(description, model)
+        embeddings = generate_embeddings_for_contents(app_description, model, prefix=description_prefix)
         # Insert embeddings
         sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
         clear_model_cache(model)

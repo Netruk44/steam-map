@@ -1,6 +1,6 @@
 import sqlite3
 import logging
-from typing import List, Optional, Set, Dict
+from typing import List, Optional, Set, Dict, Any
 import pickle
 import json
 
@@ -210,6 +210,36 @@ def get_input_description_for_appid(conn: sqlite3.Connection, appid: int) -> str
     c.close()
 
     return description
+
+def get_json_for_appid(conn: sqlite3.Connection, appid: int) -> Dict[str, Any]:
+    """
+    Gets the json data for a specific app id.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        appid (int): The appid to retrieve json data for
+    
+    Returns:
+        Dict[str, Any]: The json dict for the given app id. Empty if appid doesn't exist in the db.
+    """
+    logging.debug("Getting input josn from SQLite database")
+
+    c = conn.cursor()
+
+    c.execute('''
+        SELECT datajson FROM appdetails WHERE appid = ?
+    ''', (appid,))
+
+    result = c.fetchone()
+
+    if result is None:
+        return {}
+    
+    datajson = result[0]
+
+    c.close()
+
+    return json.loads(datajson)
 
 def get_input_appids_for_reviews(conn: sqlite3.Connection) -> Set[int]:
     """
