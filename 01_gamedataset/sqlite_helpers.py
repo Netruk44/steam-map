@@ -114,6 +114,18 @@ def create_tables(conn):
         CREATE INDEX IF NOT EXISTS appreviews_appid_index ON appreviews(appid)
     ''')
 
+    # Create table 'appdetails_reviewsumamry'
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS appdetails_reviewsummary (
+            appid INTEGER PRIMARY KEY,
+            review_score INTEGER,
+            review_score_desc TEXT,
+            total_positive INTEGER,
+            total_negative INTEGER,
+            total_reviews INTEGER
+        )
+    ''')
+
     # Create table 'lastupdate_appreviews'
     c.execute('''
         CREATE TABLE IF NOT EXISTS lastupdate_appreviews (
@@ -259,6 +271,43 @@ def mark_appreviews_updated(conn, appid):
         SET lastupdate = CAST(strftime('%s', 'now') AS INTEGER)
         WHERE appid = ?
     ''', (appid,))
+
+    conn.commit()
+    c.close()
+
+def insert_appdetails_reviewsummary(conn, appid, reviewsummary):
+    '''
+    Inserts or updates the review summary for an app.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        appid (int): The appid of the game.
+        reviewsummary (dict): A dict containing review_score, review_score_desc,
+                              total_positive, total_negative, total_reviews.
+                              (num_reviews is ignored if present)
+    '''
+    logging.debug("Inserting appdetails_reviewsummary for appid " + str(appid) + " into SQLite database")
+
+    c = conn.cursor()
+
+    if reviewsummary is None:
+        c.execute('''
+            INSERT OR REPLACE INTO appdetails_reviewsummary
+            (appid, review_score, review_score_desc, total_positive, total_negative, total_reviews)
+            VALUES (?, NULL, NULL, NULL, NULL, NULL)
+        ''', (appid,))
+    else:
+        review_score = reviewsummary.get('review_score')
+        review_score_desc = reviewsummary.get('review_score_desc')
+        total_positive = reviewsummary.get('total_positive')
+        total_negative = reviewsummary.get('total_negative')
+        total_reviews = reviewsummary.get('total_reviews')
+
+        c.execute('''
+            INSERT OR REPLACE INTO appdetails_reviewsummary
+            (appid, review_score, review_score_desc, total_positive, total_negative, total_reviews)
+            VALUES (?, ?, ?, ?, ?, ?)
+        ''', (appid, review_score, review_score_desc, total_positive, total_negative, total_reviews))
 
     conn.commit()
     c.close()

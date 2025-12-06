@@ -91,17 +91,35 @@ def get_reviews(appid, params={'json':1}):
         logging.warning("Failed to get reviews for appid " + str(appid) + ". Retrying...")
         raise Exception("Failed to get reviews for appid " + str(appid))
 
-def get_n_reviews(appid, n=100, retries=True, helpful_only=True):
+def get_app_review_summary(appid, retries=True):
+    logging.debug("Getting review summary for appid " + str(appid))
+    params = {
+            'json' : 1,
+            'review_type' : 'all',
+            'purchase_type' : 'all',
+            'filter': 'all',
+            'num_per_page': 0,
+            }
+    
+    if retries:
+        response = get_reviews_with_retries(appid, params)
+    else:
+        response = get_reviews(appid, params)
+    
+    return response['query_summary']
+
+
+def get_n_reviews(appid, n=100, retries=True, helpful_only=True, include_summary=False):
     logging.debug("Getting reviews for appid " + str(appid))
     reviews = []
     seen_rec_ids = set()
     cursor = '*'
     params = {
             'json' : 1,
-            'language' : 'english',
             'review_type' : 'all',
             'purchase_type' : 'all'
             }
+    review_summary = None
     
     if helpful_only:
         params['filter'] = 'all'
@@ -126,6 +144,9 @@ def get_n_reviews(appid, n=100, retries=True, helpful_only=True):
             # Error in response, don't continue
             break
 
+        if include_summary and review_summary is None and response.get('query_summary'):
+            review_summary = response['query_summary']
+
         new_reviews = 0
         for review in response['reviews']:
             if review['recommendationid'] not in seen_rec_ids:
@@ -144,4 +165,8 @@ def get_n_reviews(appid, n=100, retries=True, helpful_only=True):
         if new_reviews == 0: break              # Previous request returned all duplicates, reached end
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
-    return reviews
+
+    if include_summary:
+        return reviews, review_summary
+    else:
+        return reviews

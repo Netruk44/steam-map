@@ -108,7 +108,9 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
             should_mark_as_updated = True
 
             try:
-                appreviews = get_n_reviews(appid, n = review_count, retries = not fast_skip)
+                appreviews, review_summary = get_n_reviews(appid, n = review_count, retries = not fast_skip, include_summary=True)
+
+                sqlite_helpers.insert_appdetails_reviewsummary(conn, appid, review_summary)
 
                 # Additional review logic - get 'unhelpful' recent reviews.
                 # If...
