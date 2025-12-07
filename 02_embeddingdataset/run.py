@@ -189,6 +189,7 @@ def update_review_embeddings(conn, model):
         app_name = app_data["name"]
         app_platforms = [key for key in app_data["platforms"].keys()]
         app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
+        app_description = app_data["short_description"]
 
         app_genres = [x["description"] for x in app_data.get("genres", [])]
         app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
@@ -206,6 +207,15 @@ Game Genres: {', '.join(app_genres)}
 Game Categories: {', '.join(app_categories)}
 Publisher: {', '.join(app_publishers)}
 Developer: {', '.join(app_developers)}
+
+------
+
+Game Description:
+
+{app_description}
+
+------
+
 Game Review:
 
 """
