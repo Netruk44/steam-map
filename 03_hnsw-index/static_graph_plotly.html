@@ -261,7 +261,7 @@
   <div id="selection-banner" hidden>
     <div class="selection-left">
       <div class="selection-text">
-        <strong id="selection-title">Tap a point</strong>
+        <strong id="selection-title">Select a point</strong>
         <div id="selection-detail"></div>
         <div id="selection-meta" class="selection-meta"></div>
         <div id="selection-platforms" class="platforms"></div>
@@ -287,17 +287,20 @@
     f.write("const screenshots = " + json.dumps([get_screenshots(x) for x in html_data]) + ";\n")
     f.write("const categories = " + json.dumps([get_categories(x) for x in html_data]) + ";\n")
     f.write("const release_date = " + json.dumps([x.get("release_date", {}).get("date", "-") for x in html_data]) + ";\n")
-    ##//f.write("const total_reviews = " + json.dumps([x["review_summary"].get("total_reviews", -1) for x in html_data]) + ";\n")
+    f.write("const total_reviews = " + json.dumps([x["review_summary"].get("total_reviews", -1) for x in html_data]) + ";\n")
     ##//f.write("const positive_reviews = " + json.dumps([x["review_summary"].get("positive_reviews", -1) for x in html_data]) + ";\n")
     f.write("const review_description = " + json.dumps([x["review_summary"].get("review_score_desc", "<Unknown / Pending>") for x in html_data]) + ";\n")
     f.write("const review_score = " + json.dumps([x["review_summary"].get("review_score", -1) for x in html_data]) + ";\n")
   */
 
   const defaultColor    = "rgba(90, 150, 250, 0.6)";
-  const notEnoughDataColor = "rgba(255, 255, 255, 0.06)";
+  const notEnoughDataColor = "rgba(255, 255, 255, 0.15)";
   const highlightColor  = "#e74c3c"; // search highlight red
-  const defaultSize     = 4;
+  const smallSize       = 3;
+  const smallSizeScale  = 0.5;
+  const defaultSize     = 8;
   const highlightSize   = 11;
+  const highlightSizeScale = 1.375;
 
   const n = labels.length;
   /**
@@ -408,12 +411,21 @@
     return `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${alpha})`;
   }
 
+  function reviewToSize(total_reviews) {
+    const requiredCountForDefaultSize = 100;
+    
+    const logN = Math.log10(5 + total_reviews) / Math.log10(1 + requiredCountForDefaultSize);
+
+    return defaultSize * logN;
+  }
+
   //const baseColors = Array.from({ length: n }, (_, i) => recommendationToColor(recommendations?.[i]));
   const baseColors = Array.from({ length: n }, (_, i) => reviewToColor(review_score?.[i]));
   const baseLineColors = baseColors.slice(); // match alpha so outlines stay soft
   const baseHoverColors = baseColors.map(hoverFill);
   //const baseColors  = new Array(n).fill(defaultColor);
-  const baseSizes  = new Array(n).fill(8);
+  //const baseSizes  = new Array(n).fill(8);
+  const baseSizes = Array.from({ length: n }, (_, i) => reviewToSize(total_reviews?.[i]));
 
   const data = [
     {
@@ -507,6 +519,23 @@
 
   let pendingSelection = null; // { appid, label, url }
   let selectedIndex = null;    // numeric index for Plotly overlay
+  let currentSizes = baseSizes.slice(); // keep in sync with current marker sizing
+
+  function getSelectionSize(idx) {
+    const raw = Array.isArray(currentSizes) ? currentSizes[idx] : currentSizes;
+    const baseSize = Number.isFinite(Number(raw)) ? Number(raw) : defaultSize;
+    return Math.max(baseSize * highlightSizeScale, baseSize + 3);
+  }
+
+  function updateSelectionMarker(idx) {
+    if (idx == null) return;
+    const outlineSize = getSelectionSize(idx);
+    Plotly.restyle(plotDiv, {
+      x: [[xs[idx]]],
+      y: [[ys[idx]]],
+      "marker.size": [[outlineSize + 2.5]]
+    }, [1]);
+  }
 
   Plotly.newPlot(plotDiv, data, layout, config).then(() => {
     // After initial plot, we have real ranges
@@ -598,22 +627,23 @@
 
       // Update dedicated selection trace (trace index 1)
       selectedIndex = idx;
-      Plotly.restyle(plotDiv, {
-        x: [[xs[idx]]],
-        y: [[ys[idx]]]
-      }, [1]);
+      updateSelectionMarker(idx);
     });
   });
 
   let lastQuery = "";
 
   function resetStyles() {
+    currentSizes = baseSizes.slice();
     Plotly.restyle(plotDiv, {
       "marker.color": [baseColors],
-      "marker.size":  [baseSizes],
+      "marker.size":  [currentSizes],
       "hoverlabel.bgcolor": [baseHoverColors],
       "hoverlabel.bordercolor": [baseHoverColors]
     }, [0]); // only main scatter trace
+    if (selectedIndex != null) {
+      updateSelectionMarker(selectedIndex);
+    }
   }
 
   function applySearch(query) {
@@ -641,17 +671,22 @@
         hoverColors[i] = hoverFill(highlightColor);
       } else {
         colors[i] = baseColors[i];
-        sizes[i]  = defaultSize;
+        sizes[i]  = smallSize;
+        //sizes[i] = Math.max(2, baseSizes[i] * smallSizeScale);
         hoverColors[i] = baseHoverColors[i];
       }
     }
 
+    currentSizes = sizes;
     Plotly.restyle(plotDiv, {
       "marker.color": [colors],
-      "marker.size":  [sizes],
+      "marker.size":  [currentSizes],
       "hoverlabel.bgcolor": [hoverColors],
       "hoverlabel.bordercolor": [hoverColors]
     }, [0]); // only main scatter trace
+    if (selectedIndex != null) {
+      updateSelectionMarker(selectedIndex);
+    }
   }
 
   // Simple debounce helper
@@ -679,8 +714,11 @@
     // Clear selection overlay trace
     Plotly.restyle(plotDiv, {
       x: [[]],
-      y: [[]]
+      y: [[]],
+      "marker.size": [[]]
     }, [1]);
+    bannerTitle.textContent = "Select a point";
+    bannerDetail.textContent = "";
     bannerPlatforms.innerHTML = "";
     bannerImages.innerHTML = "";
     bannerMeta.innerHTML = "";
