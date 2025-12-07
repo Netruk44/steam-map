@@ -413,7 +413,7 @@ def get_recommendationids_without_embeddings(conn):
 
     return recommendationids
 
-def get_review_for_recommendationid(conn: sqlite3.Connection, recommendationid: int) -> str:
+def get_review_for_recommendationid(conn: sqlite3.Connection, recommendationid: int, include_appid: bool = False) -> str:
     """
     Gets the review for the given recommendationid from the input SQLite database.
 
@@ -429,13 +429,16 @@ def get_review_for_recommendationid(conn: sqlite3.Connection, recommendationid: 
     c = conn.cursor()
 
     c.execute('''
-        SELECT review FROM appreviews WHERE recommendationid = ?
+        SELECT review, appid FROM appreviews WHERE recommendationid = ?
     ''', (recommendationid,))
-    review = c.fetchone()[0]
+    (review, appid) = c.fetchone()
 
     c.close()
 
-    return review
+    if include_appid:
+        return review, appid
+    else:
+        return review
 
 def get_appid_for_recommendationid(conn: sqlite3.Connection, recommendationid: int) -> int:
     """

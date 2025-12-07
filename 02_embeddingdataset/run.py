@@ -181,7 +181,7 @@ def update_review_embeddings(conn, model):
     bar = tqdm.tqdm(new_recommendationids, desc = "Updating review embeddings", smoothing = 0.1)
     for recommendationid in bar:
         # Get review
-        review = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid)
+        review, appid = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid, include_appid=True)
 
         # Get input json
         app_data = sqlite_helpers.get_json_for_appid(conn, appid)
