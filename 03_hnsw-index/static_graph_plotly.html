@@ -179,31 +179,95 @@
     f.write("const platforms = " + json.dumps([x["platforms"] for x in html_data]) + ";\n")S
     f.write("const screenshots = " + json.dumps([get_screenshots(x) for x in html_data]) + ";\n")
     f.write("const categories = " + json.dumps([get_categories(x) for x in html_data]) + ";\n")
-    f.write("const recommendations = " + json.dumps([x.get("recommendations", {}).get("total", None) for x in html_data]) + ";\n")
     f.write("const release_date = " + json.dumps([x.get("release_date", {}).get("date", "-") for x in html_data]) + ";\n")
+    ##//f.write("const total_reviews = " + json.dumps([x["review_summary"].get("total_reviews", -1) for x in html_data]) + ";\n")
+    ##//f.write("const positive_reviews = " + json.dumps([x["review_summary"].get("positive_reviews", -1) for x in html_data]) + ";\n")
+    f.write("const review_description = " + json.dumps([x["review_summary"].get("review_score_desc", "<Unknown / Pending>") for x in html_data]) + ";\n")
+    f.write("const review_score = " + json.dumps([x["review_summary"].get("review_score", -1) for x in html_data]) + ";\n")
   */
 
   const defaultColor    = "rgba(90, 150, 250, 0.6)";
+  const notEnoughDataColor = "rgba(64, 64, 64, 0.05)";
   const highlightColor  = "red";
   const defaultSize     = 5;
   const highlightSize   = 11;
-  const recommendationCap = 100000; // cap rec counts for the color scale
 
   const n = labels.length;
-  function recommendationToColor(count) {
-    if (count == null) return defaultColor; // missing data
-    const num = Number(count);
+  /**
+   * Linearly interpolate between two hex colors.
+   * @param {string} a - Start color in hex format, e.g. "#ff0000" or "ff0000"
+   * @param {string} b - End color in hex format, e.g. "#00ff00" or "00ff00"
+   * @param {number} t - Interpolation factor in [0, 1]
+   * @returns {string} - Interpolated color in hex format "#rrggbb"
+   */
+  function lerpHexColor(a, b, t) {
+    // Clamp t to [0, 1]
+    t = Math.max(0, Math.min(1, t));
+
+    // Remove leading "#" if present
+    a = a.replace(/^#/, '');
+    b = b.replace(/^#/, '');
+
+    // Support short hex (#rgb) by expanding to full form (#rrggbb)
+    if (a.length === 3) {
+      a = a.split('').map(ch => ch + ch).join('');
+    }
+    if (b.length === 3) {
+      b = b.split('').map(ch => ch + ch).join('');
+    }
+
+    if (a.length !== 6 || b.length !== 6) {
+      throw new Error('Colors must be in 3- or 6-digit hex format.');
+    }
+
+    // Parse each channel
+    const ar = parseInt(a.slice(0, 2), 16);
+    const ag = parseInt(a.slice(2, 4), 16);
+    const ab = parseInt(a.slice(4, 6), 16);
+
+    const br = parseInt(b.slice(0, 2), 16);
+    const bg = parseInt(b.slice(2, 4), 16);
+    const bb = parseInt(b.slice(4, 6), 16);
+
+    // Interpolate each channel
+    const r = Math.round(ar + (br - ar) * t);
+    const g = Math.round(ag + (bg - ag) * t);
+    const bch = Math.round(ab + (bb - ab) * t);
+
+    // Convert back to hex and pad with zeros if needed
+    const toHex = (x) => x.toString(16).padStart(2, '0');
+
+    return `#${toHex(r)}${toHex(g)}${toHex(bch)}`;
+  }
+
+  function reviewToColor(review_score) {
+    if (review_score == null) return defaultColor; // missing data
+    const num = Number(review_score);
     if (!Number.isFinite(num)) return defaultColor;
-    // Clamp to avoid log(0) and keep a sensible upper bound.
-    const clamped = Math.min(Math.max(num, 1), recommendationCap);
-    const t = Math.log10(clamped) / Math.log10(recommendationCap); // 0 → low, 1 → high
-    const hue = 210 - 210 * t;   // blue to warm
-    const lightness = 35 + 25 * t;
-    return `hsl(${hue}, 70%, ${lightness}%)`;
+    
+    if (num <= 0) return notEnoughDataColor;
+    const t = num / 10.0;
+
+    if (t < 0.5) {
+      // Negative review gradient
+      const startColor = "#c85e2d";
+      const endColor = "#B9A074";
+
+      const adjustedT = Math.min(1.0, Math.max(0.0, (t- 0.25) * 4.0))
+      return lerpHexColor(startColor, endColor, adjustedT)
+    } else {
+      // Positive review gradient
+      const startColor = "#B9A074";
+      const endColor = "#66C0F4";
+      const adjustedT = Math.min(1.0, Math.max(0.0, (t- 0.5) * 4.0))
+      return lerpHexColor(startColor, endColor, adjustedT)
+    }
+
   }
 
   //const baseColors = Array.from({ length: n }, (_, i) => recommendationToColor(recommendations?.[i]));
-  const baseColors  = new Array(n).fill(defaultColor);
+  const baseColors = Array.from({ length: n }, (_, i) => reviewToColor(review_score?.[i]));
+  //const baseColors  = new Array(n).fill(defaultColor);
   const baseSizes  = new Array(n).fill(8);
 
   const data = [
@@ -302,15 +366,16 @@
       }
       bannerDetail.textContent = `Price: ${priceText} • Tags: ${tagsText}`;
 
-      // Release date + recommendations
+      // Release date + reviews
       const release = Array.isArray(release_date) ? release_date[idx] : null;
       const releaseText = (typeof release === "string" && release.trim()) ? release : "Release date unknown";
-      const rec = Array.isArray(recommendations) ? recommendations[idx] : null;
-      const recNum = Number(rec);
-      const recText = Number.isFinite(recNum) ? recNum.toLocaleString("en-US") : "N/A";
+      const review = Array.isArray(review_score) ? review_score[idx] : null;
+      const revNum = Number(review);
+      //const revText = Number.isFinite(recNum) ? recNum.toLocaleString("en-US") : "N/A";
+      const revText = Array.isArray(review_description) ? review_description[idx] : "ERROR: Something went wrong.";
       bannerMeta.innerHTML = `
         <span>Release: ${releaseText}</span>
-        <span>Recommendations: ${recText}</span>
+        <span>Reviews: ${revText}</span>
       `;
 
       // Platforms/icons
