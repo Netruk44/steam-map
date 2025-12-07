@@ -182,8 +182,36 @@ def update_review_embeddings(conn, model):
     for recommendationid in bar:
         # Get review
         review = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid)
+
+        # Get input json
+        app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+
+        app_name = app_data["name"]
+        app_platforms = [key for key in app_data["platforms"].keys()]
+        app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
+
+        app_genres = [x["description"] for x in app_data.get("genres", [])]
+        app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
+
+        app_categories = [x["description"] for x in app_data.get("categories", [])]
+        app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
+
+        app_publishers = app_data.get("publishers", ["Unknown"])
+        app_developers = app_data.get("developers", ["Unknown"])
+
+        review_prefix = f"""
+Game Title: {app_name}
+Supported Platforms: {', '.join(app_platforms)}
+Game Genres: {', '.join(app_genres)}
+Game Categories: {', '.join(app_categories)}
+Publisher: {', '.join(app_publishers)}
+Developer: {', '.join(app_developers)}
+Game Review:
+
+"""
+
         # Generate embeddings
-        embeddings = generate_embeddings_for_contents(review, model)
+        embeddings = generate_embeddings_for_contents(review, model, prefix=review_prefix)
         # Get appid
         appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
         # Insert embeddings
