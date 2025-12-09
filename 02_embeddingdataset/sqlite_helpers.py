@@ -404,6 +404,7 @@ def get_recommendationids_without_embeddings(conn):
         WHERE recommendationid NOT IN (
             SELECT recommendationid FROM review_embeddings
         ) AND type = 'game'
+        ORDER BY random() ASC 
     ''')
 
     ## Only return recommendationids for games whose content descriptors does not contain any banned descriptors
