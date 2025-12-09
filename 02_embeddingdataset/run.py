@@ -144,7 +144,7 @@ def update_description_embeddings(conn, model):
 
         app_name = app_data["name"]
         app_description = app_data["detailed_description"]
-        app_platforms = [key for key in app_data["platforms"].keys()]
+        app_platforms = [key for key, value in app_data["platforms"].items() if value]
         app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
 
         app_genres = [x["description"] for x in app_data.get("genres", [])]
