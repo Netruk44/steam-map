@@ -185,6 +185,7 @@ def update_review_embeddings(conn, model):
 
         # Get input json
         app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+        if not app_data: continue
 
         app_name = app_data["name"]
         app_platforms = [key for key, value in app_data["platforms"].items() if value]
