@@ -95,6 +95,22 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.35) inset;
     }
 
+    #about-btn {
+      width: 38px;
+      padding: 9px 0;
+      font-weight: 700;
+      text-align: center;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #233345, #1b2838);
+      border-color: rgba(102, 192, 244, 0.6);
+      color: #dfe9f3;
+    }
+
+    #about-btn:hover,
+    #about-btn:focus-visible {
+      border-color: rgba(102, 192, 244, 0.9);
+    }
+
     #plot {
       width: 100vw;
       height: 100vh;
@@ -248,14 +264,113 @@
     .selection-meta span {
       white-space: nowrap;
     }
+
+    #about-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #about-overlay.active {
+      display: flex;
+    }
+
+    .about-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 12, 18, 0.72);
+      backdrop-filter: blur(6px);
+    }
+
+    .about-card {
+      position: relative;
+      max-width: min(860px, 100%);
+      width: 100%;
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 18px 48px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.3) inset;
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .about-card h2 {
+      margin: 0 0 8px;
+      font-family: 'Rajdhani', 'Space Grotesk', sans-serif;
+      letter-spacing: 0.03em;
+    }
+
+    .about-card h3 {
+      margin: 16px 0 6px;
+      font-size: 15px;
+      color: #a5bed1;
+    }
+
+    .about-card p {
+      margin: 6px 0;
+      line-height: 1.5;
+      color: #cdd9e4;
+    }
+
+    .about-links {
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .about-links a {
+      color: var(--glow);
+      text-decoration: none;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(17, 27, 38, 0.85);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+      transition: border-color 120ms ease, color 120ms ease, transform 120ms ease;
+    }
+
+    .about-links a:hover,
+    .about-links a:focus-visible {
+      color: #fff;
+      border-color: rgba(102, 192, 244, 0.8);
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    #close-about-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      background: rgba(11, 20, 26, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.35);
+    }
+
+    #close-about-btn:hover,
+    #close-about-btn:focus-visible {
+      border-color: rgba(102, 192, 244, 0.9);
+      outline: none;
+    }
   </style>
 </head>
 <body>
   <div id="controls">
-    <input id="search-box" placeholder="Search…" />
+    <input id="search-box" placeholder="Search..." />
     <button id="clear-btn" type="button">Clear</button>
     <button id="zoom-in-btn" type="button">+</button>
-    <button id="zoom-out-btn" type="button">−</button>
+    <button id="zoom-out-btn" type="button">-</button>
+    <button id="about-btn" type="button" aria-label="About this graph">?</button>
   </div>
 
   <div id="selection-banner" hidden>
@@ -272,6 +387,26 @@
   </div>
 
   <div id="plot" style="width:100vw; height:100vh;"></div>
+
+  <div id="about-overlay" role="dialog" aria-modal="true" aria-labelledby="about-title" hidden>
+    <div class="about-backdrop"></div>
+    <div class="about-card">
+      <button id="close-about-btn" type="button" aria-label="Close about panel">Close</button>
+      <h2 id="about-title">Steam Game Map</h2>
+      <p id="about-intro">A quick tour of what you're looking at.</p>
+      <h3>What is this showing?</h3>
+      <p>This is an embedding-based map of every game in the Steam store, plotted in 2D so you can visually browse the landscape. Each point is a game: its size scales with review volume, its color reflects overall review sentiment, and its position comes from a learned embedding of the game's description and reviews.</p>
+      <p>The dataset covers more than 260,000 games and roughly 6 million reviews (final counts may shift slightly). Larger, brighter points often indicate widely played games with strong review scores; clusters reveal communities of similar titles.</p>
+      <h3>How does it work?</h3>
+      <p>Two embeddings are created per game: one from the store page (title, tags, genres, publisher, developer) and one from the most helpful reviews. Reviews are pooled (mean pooling with normalization; medoid experiments ongoing) to build a representative review vector. These two embeddings are combined with a 70/30 weight favoring reviews.</p>
+      <p>The combined 1024-dimensional vector is reduced with PCA to 50 dimensions and then flattened to 2D with UMAP. Points are rendered with Plotly in your browser. Review scores set point color; review counts set point size.</p>
+      <p>This map continues an earlier project: a simple HNSW-based search engine powered by the same embedding model (qwen3-embedding-0.6b, subject to change).</p>
+      <div class="about-links">
+        <a href="https://your-blog.example.com/steam-embedding-map" target="_blank" rel="noopener">Deep dive on the blog (placeholder)</a>
+        <a href="https://github.com/your-handle/steam-embedding-search" target="_blank" rel="noopener">Project source on GitHub (placeholder)</a>
+      </div>
+    </div>
+  </div>
 
   
   <script src="./data_mixed.js"></script>
@@ -516,10 +651,14 @@
   const bannerImages = document.getElementById("selection-images");
   const openLinkBtn = document.getElementById("open-link-btn");
   const bannerMeta = document.getElementById("selection-meta");
+  const aboutBtn = document.getElementById("about-btn");
+  const aboutOverlay = document.getElementById("about-overlay");
+  const closeAboutBtn = document.getElementById("close-about-btn");
 
   let pendingSelection = null; // { appid, label, url }
   let selectedIndex = null;    // numeric index for Plotly overlay
   let currentSizes = baseSizes.slice(); // keep in sync with current marker sizing
+  let aboutOpen = false;
 
   function getSelectionSize(idx) {
     const raw = Array.isArray(currentSizes) ? currentSizes[idx] : currentSizes;
@@ -566,7 +705,7 @@
       } else if (typeof tags === "string" && tags.trim()) {
         tagsText = tags;
       }
-      bannerDetail.textContent = `Price: ${priceText} • Tags: ${tagsText}`;
+      bannerDetail.textContent = `Price: ${priceText} | Tags: ${tagsText}`;
 
       // Release date + reviews
       const release = Array.isArray(release_date) ? release_date[idx] : null;
@@ -734,7 +873,7 @@
   // --- Mobile-friendly zoom buttons ---
 
   function zoomPlot(factor) {
-    // factor < 1 → zoom in, factor > 1 → zoom out
+    // factor < 1 -> zoom in, factor > 1 -> zoom out
     const lx = plotDiv.layout.xaxis;
     const ly = plotDiv.layout.yaxis;
 
@@ -772,6 +911,28 @@
   // Zoom out (factor > 1)
   zoomOutBtn.addEventListener("click", () => {
     zoomPlot(1.3); // 1.3 = 30% further
+  });
+
+  function toggleAbout(show) {
+    aboutOpen = show;
+    if (show) {
+      aboutOverlay.classList.add("active");
+      aboutOverlay.removeAttribute("hidden");
+    } else {
+      aboutOverlay.classList.remove("active");
+      aboutOverlay.setAttribute("hidden", "hidden");
+    }
+  }
+
+  aboutBtn.addEventListener("click", () => toggleAbout(true));
+  closeAboutBtn.addEventListener("click", () => toggleAbout(false));
+  aboutOverlay.addEventListener("click", (e) => {
+    if (e.target === aboutOverlay || e.target.classList.contains("about-backdrop")) {
+      toggleAbout(false);
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && aboutOpen) toggleAbout(false);
   });
 
   // === Custom pinch zoom (removable) ===
