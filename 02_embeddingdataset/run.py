@@ -46,22 +46,21 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
     # Update game reviews
     #   Same as above, but for reviews
 
-    # Load input sqlite database
-    if not os.path.exists(db):
-        logging.error(f"Input SQLite database {db} does not exist")
-        exit(1)
-    
-    conn = sqlite_helpers.create_connection(db)
+    with sqlite_helpers.create_connection(db) as conn:
+        # Load input sqlite database
+        if not os.path.exists(db):
+            logging.error(f"Input SQLite database {db} does not exist")
+            exit(1)
 
-    # Make sure input tables exist
-    if not sqlite_helpers.check_input_db_tables(conn):
-        logging.error(f"Input SQLite database {db} does not have the required tables")
-        exit(1)
-    
-    # Check output tables & create if necessary
-    if not sqlite_helpers.check_output_db_tables(conn):
-        logging.info(f"Output SQLite database {db} does not have the required tables. Creating them now.")
-        sqlite_helpers.create_output_db_tables(conn)
+        # Make sure input tables exist
+        if not sqlite_helpers.check_input_db_tables(conn):
+            logging.error(f"Input SQLite database {db} does not have the required tables")
+            exit(1)
+        
+        # Check output tables & create if necessary
+        if not sqlite_helpers.check_output_db_tables(conn):
+            logging.info(f"Output SQLite database {db} does not have the required tables. Creating them now.")
+            sqlite_helpers.create_output_db_tables(conn)
     
     # Load embedding model
     model_type = model_type.lower()
@@ -85,14 +84,11 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
 
     # Update game descriptions
     model.embedding_instruction = embed_description
-    update_description_embeddings(conn, model)
+    update_description_embeddings(db, model)
 
     # Update game reviews
     model.embedding_instruction = embed_review
-    update_review_embeddings(conn, model)
-
-    # Close connection
-    conn.close()
+    update_review_embeddings(db, model)
 
 def generate_embeddings_for_contents(
         file_contents: str,
@@ -125,38 +121,41 @@ def generate_embeddings_for_contents(
     
     return all_embeddings
 
-def update_description_embeddings(conn, model):
-    # Find game app ids that need embeddings
-    appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn)
+def update_description_embeddings(db, model):
 
-    # Update embeddings
-    logging.info(f"Updating {len(appids_need_updating)} description embeddings")
-    logging.info("NOTE: This only includes game appids, not all appids.")
+    with sqlite_helpers.create_connection(db) as conn:
 
-    bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.1)
-    for appid in bar:
-        bar.set_postfix({'appid': appid})
-        # Get description
-        #description = sqlite_helpers.get_input_description_for_appid(conn, appid)
+        # Find game app ids that need embeddings
+        appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn)
 
-        # Get input json
-        app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+        # Update embeddings
+        logging.info(f"Updating {len(appids_need_updating)} description embeddings")
+        logging.info("NOTE: This only includes game appids, not all appids.")
 
-        app_name = app_data["name"]
-        app_description = app_data["detailed_description"]
-        app_platforms = [key for key, value in app_data["platforms"].items() if value]
-        app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
+        bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.1)
+        for appid in bar:
+            bar.set_postfix({'appid': appid})
+            # Get description
+            #description = sqlite_helpers.get_input_description_for_appid(conn, appid)
 
-        app_genres = [x["description"] for x in app_data.get("genres", [])]
-        app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
+            # Get input json
+            app_data = sqlite_helpers.get_json_for_appid(conn, appid)
 
-        app_categories = [x["description"] for x in app_data.get("categories", [])]
-        app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
+            app_name = app_data["name"]
+            app_description = app_data["detailed_description"]
+            app_platforms = [key for key, value in app_data["platforms"].items() if value]
+            app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
 
-        app_publishers = app_data.get("publishers", ["Unknown"])
-        app_developers = app_data.get("developers", ["Unknown"])
+            app_genres = [x["description"] for x in app_data.get("genres", [])]
+            app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
 
-        description_prefix = f"""
+            app_categories = [x["description"] for x in app_data.get("categories", [])]
+            app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
+
+            app_publishers = app_data.get("publishers", ["Unknown"])
+            app_developers = app_data.get("developers", ["Unknown"])
+
+            description_prefix = f"""
 Game Title: {app_name}
 Supported Platforms: {', '.join(app_platforms)}
 Game Genres: {', '.join(app_genres)}
@@ -167,41 +166,43 @@ Game Description:
 
 """
 
-        # Generate embeddings
-        embeddings = generate_embeddings_for_contents(app_description, model, prefix=description_prefix)
-        # Insert embeddings
-        sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
-        clear_model_cache(model)
+            # Generate embeddings
+            embeddings = generate_embeddings_for_contents(app_description, model, prefix=description_prefix)
+            # Insert embeddings
+            sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
+            clear_model_cache(model)
 
-def update_review_embeddings(conn, model):
-    new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn)
-    logging.info(f"Updating {len(new_recommendationids)} review embeddings")
+def update_review_embeddings(db, model):
 
-    # Update reviews
-    bar = tqdm.tqdm(new_recommendationids, desc = "Updating review embeddings", smoothing = 0.1)
-    for recommendationid in bar:
-        # Get review
-        review, appid = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid, include_appid=True)
+    with sqlite_helpers.create_connection(db) as conn:
+        new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn)
+        logging.info(f"Updating {len(new_recommendationids)} review embeddings")
 
-        # Get input json
-        app_data = sqlite_helpers.get_json_for_appid(conn, appid)
-        if not app_data: continue
+        # Update reviews
+        bar = tqdm.tqdm(new_recommendationids, desc = "Updating review embeddings", smoothing = 0.1)
+        for recommendationid in bar:
+            # Get review
+            review, appid = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid, include_appid=True)
 
-        app_name = app_data["name"]
-        app_platforms = [key for key, value in app_data["platforms"].items() if value]
-        app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
-        app_description = app_data["short_description"]
+            # Get input json
+            app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+            if not app_data: continue
 
-        app_genres = [x["description"] for x in app_data.get("genres", [])]
-        app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
+            app_name = app_data["name"]
+            app_platforms = [key for key, value in app_data["platforms"].items() if value]
+            app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
+            app_description = app_data["short_description"]
 
-        app_categories = [x["description"] for x in app_data.get("categories", [])]
-        app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
+            app_genres = [x["description"] for x in app_data.get("genres", [])]
+            app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
 
-        app_publishers = app_data.get("publishers", ["Unknown"])
-        app_developers = app_data.get("developers", ["Unknown"])
+            app_categories = [x["description"] for x in app_data.get("categories", [])]
+            app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
 
-        review_prefix = f"""
+            app_publishers = app_data.get("publishers", ["Unknown"])
+            app_developers = app_data.get("developers", ["Unknown"])
+
+            review_prefix = f"""
 Game Title: {app_name}
 Supported Platforms: {', '.join(app_platforms)}
 Game Genres: {', '.join(app_genres)}
@@ -221,13 +222,13 @@ Game Review:
 
 """
 
-        # Generate embeddings
-        embeddings = generate_embeddings_for_contents(review, model, prefix=review_prefix)
-        # Get appid
-        appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
-        # Insert embeddings
-        sqlite_helpers.insert_review_embeddings(conn, recommendationid, embeddings, appid)
-        clear_model_cache(model)
+            # Generate embeddings
+            embeddings = generate_embeddings_for_contents(review, model, prefix=review_prefix)
+            # Get appid
+            appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
+            # Insert embeddings
+            sqlite_helpers.insert_review_embeddings(conn, recommendationid, embeddings, appid)
+            clear_model_cache(model)
 
 if __name__ == '__main__':
     main()
