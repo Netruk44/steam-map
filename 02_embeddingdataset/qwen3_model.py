@@ -45,13 +45,15 @@ class Qwen3Model:
         self.max_length = max_length if max_length is not None else getattr(self.model.config, "max_position_embeddings", 8192)
 
     def _embed_texts(self, texts: List[str]) -> torch.Tensor:
-        batch_dict = self.tokenizer(
-            texts,
-            padding=True,
-            truncation=True,
-            max_length=self.max_length,
-            return_tensors="pt",
-        )
+        # Tokenizer is not thread-safe; guard the call.
+        with self._tokenizer_lock:
+            batch_dict = self.tokenizer(
+                texts,
+                padding=True,
+                truncation=True,
+                max_length=self.max_length,
+                return_tensors="pt",
+            )
         batch_dict = batch_dict.to(self.model.device)
         with torch.inference_mode():
             outputs = self.model(**batch_dict)
