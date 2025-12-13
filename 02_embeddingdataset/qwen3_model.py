@@ -2,6 +2,7 @@ import gc
 import logging
 from typing import List, Optional
 
+import threading
 import torch
 import torch.nn.functional as F
 from torch import Tensor
@@ -30,6 +31,8 @@ class Qwen3Model:
 
         # Qwen3 expects left padding for embeddings.
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name, padding_side='left')
+        # Tokenizers are not thread-safe; guard encode/decode.
+        self._tokenizer_lock = threading.Lock()
         self.model = AutoModel.from_pretrained(self.model_name, device_map='auto')
         self.model.eval()
 
@@ -90,10 +93,14 @@ class Qwen3Model:
         return self.max_length - instruction_tokens
 
     def tokenize(self, text: str) -> List[int]:
-        return self.tokenizer.encode(text)
+        # Thread-safe wrapper around tokenizer.encode
+        with self._tokenizer_lock:
+            return self.tokenizer.encode(text)
 
     def detokenize(self, tokens: List[int]) -> str:
-        return self.tokenizer.decode(tokens)
+        # Thread-safe wrapper around tokenizer.decode
+        with self._tokenizer_lock:
+            return self.tokenizer.decode(tokens)
 
     @staticmethod
     def get_model_type() -> str:
