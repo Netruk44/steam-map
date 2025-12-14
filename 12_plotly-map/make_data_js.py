@@ -320,7 +320,7 @@ def get_mixed_by_appid_batched(page_size = 1000, review_weight = 0.5):
     yield page
 
 
-def get_exclusive_mixed_by_appid_batched(page_size = 1000, review_weight = 0.5):
+def get_exclusive_mixed_by_appid_batched(page_size = 100, review_weight = 0.5):
   appids_with_description_embeddings = set(get_appids_with_descriptions())
   appids_with_reviews = set(get_appids_with_reviews())
   appids = list(appids_with_description_embeddings.intersection(appids_with_reviews))
