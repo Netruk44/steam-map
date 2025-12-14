@@ -171,6 +171,27 @@ def reduce_embeddings(embeddings: np.ndarray) -> np.ndarray:
     return umap_reducer.fit_transform(embeddings_pca)
 
 
+def validate_embeddings(appids: List[int], embeddings: List[np.ndarray]) -> Tuple[np.ndarray, Tuple[int, ...]]:
+    if len(appids) != len(embeddings):
+        raise ValueError(f"Appid count ({len(appids)}) does not match embeddings count ({len(embeddings)})")
+    if not embeddings:
+        raise ValueError("No embeddings were generated")
+
+    expected_shape = None
+    validated = []
+    for appid, emb in zip(appids, embeddings):
+        arr = np.asarray(emb)
+        if arr.size == 0:
+            raise ValueError(f"Empty embedding for appid {appid}")
+        if expected_shape is None:
+            expected_shape = arr.shape
+        if arr.shape != expected_shape:
+            raise ValueError(f"Inconsistent embedding shape for appid {appid}: got {arr.shape}, expected {expected_shape}")
+        validated.append(arr)
+
+    return np.stack(validated), expected_shape
+
+
 def main():
     parser = argparse.ArgumentParser(description="Generate data.json for Plotly graph")
     parser.add_argument("--db", default=DEFAULT_DB_PATH, help="Path to SQLite database")
@@ -183,12 +204,13 @@ def main():
     conn = sqlite3.connect(args.db)
 
     start_time = time.time()
-    any_embedding = get_any_description_embedding(conn)
-    index_dim = len(any_embedding[0])
-    print(f"Index dimension: {index_dim}")
+    any_embedding = np.asarray(get_any_description_embedding(conn))
+    print(f"Sample stored embedding shape: {any_embedding.shape}")
 
     appids, embeddings = build_embeddings(conn, args.plot_type, args.review_weight, args.batch_size)
-    embeddings_np = np.array(embeddings)
+    embeddings_np, expected_shape = validate_embeddings(appids, embeddings)
+    print(f"Validated embedding shape: {expected_shape}")
+
     reduced = reduce_embeddings(embeddings_np)
 
     payload = {
