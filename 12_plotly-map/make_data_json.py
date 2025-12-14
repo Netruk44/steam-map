@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""
+Generate a Plotly-friendly dataset JSON with xs/ys/appids from the embeddings database.
+Outputs: {"xs": [...], "ys": [...], "appids": [...]}
+"""
+import argparse
+import json
+import pickle
+import sqlite3
+import time
+from typing import Iterable, List, Sequence, Tuple
+from pathlib import Path
+
+import numpy as np
+from tqdm import trange
+from sklearn.decomposition import PCA
+import umap
+
+# Defaults
+DEFAULT_DB_PATH = "../steam_qwen3.db"
+DEFAULT_OUTPUT = "data/data.json"
+DEFAULT_PLOT_TYPE = "mixed"  # description | reviews | mixed | exclusive-mixed
+DEFAULT_REVIEW_WEIGHT = 0.7
+DEFAULT_BATCH_SIZE = 100
+PCA_COMPONENTS = 50
+RANDOM_STATE = 42
+
+
+def mean_pooling(embeddings: Sequence[np.ndarray]) -> np.ndarray:
+    mean = np.sum(embeddings, axis=0) / len(embeddings)
+    return mean / np.linalg.norm(mean)
+
+
+def pool_description_embeddings(embeddings: Sequence[np.ndarray]) -> np.ndarray:
+    return mean_pooling(embeddings)
+
+
+def pool_review_embeddings(embeddings: dict) -> np.ndarray:
+    flat_embeddings = [review_embedding for review_id in embeddings for review_embedding in embeddings[review_id]]
+    return mean_pooling(flat_embeddings)
+
+
+def get_any_description_embedding(conn: sqlite3.Connection) -> np.ndarray:
+    cur = conn.cursor()
+    cur.execute("SELECT embedding FROM description_embeddings LIMIT 1")
+    row = cur.fetchone()
+    cur.close()
+    if not row:
+        raise RuntimeError("No description embeddings found")
+    return pickle.loads(row[0])
+
+
+def get_description_embeddings_for_appid(conn: sqlite3.Connection, appid: int) -> List[np.ndarray]:
+    cur = conn.cursor()
+    cur.execute("SELECT embedding FROM description_embeddings WHERE appid = ?", (appid,))
+    results = cur.fetchall()
+    cur.close()
+    return [pickle.loads(embedding) for embedding, in results]
+
+
+def get_review_embeddings_for_appid(conn: sqlite3.Connection, appid: int) -> dict:
+    cur = conn.cursor()
+    cur.execute("SELECT recommendationid, embedding FROM review_embeddings WHERE appid = ?", (appid,))
+    results = cur.fetchall()
+    cur.close()
+    return {recommendationid: pickle.loads(embedding) for recommendationid, embedding in results}
+
+
+def get_appids_with_reviews(conn: sqlite3.Connection) -> List[int]:
+    cur = conn.cursor()
+    cur.execute("SELECT DISTINCT appid FROM review_embeddings")
+    results = cur.fetchall()
+    cur.close()
+    return [appid for appid, in results]
+
+
+def get_appids_with_descriptions(conn: sqlite3.Connection) -> List[int]:
+    cur = conn.cursor()
+    cur.execute("SELECT DISTINCT appid FROM description_embeddings")
+    results = cur.fetchall()
+    cur.close()
+    return [appid for appid, in results]
+
+
+def get_reviews_by_appid_batched(conn: sqlite3.Connection, page_size: int = 1000) -> Iterable[List[Tuple[int, np.ndarray]]]:
+    appids = get_appids_with_reviews(conn)
+    for i in range(0, len(appids), page_size):
+        yield [(appid, pool_review_embeddings(get_review_embeddings_for_appid(conn, appid))) for appid in appids[i:i + page_size]]
+
+
+def get_mixed_by_appid_batched(conn: sqlite3.Connection, page_size: int, review_weight: float) -> Iterable[List[Tuple[int, np.ndarray]]]:
+    appids_with_description_embeddings = set(get_appids_with_descriptions(conn))
+    appids_with_reviews = set(get_appids_with_reviews(conn))
+    appids = list(appids_with_description_embeddings.union(appids_with_reviews))
+
+    for i in trange(0, len(appids), page_size, desc="Loading embeddings..."):
+        page = []
+        for appid in appids[i:i + page_size]:
+            all_description_embeddings = get_description_embeddings_for_appid(conn, appid)
+            all_review_embeddings = get_review_embeddings_for_appid(conn, appid)
+
+            if len(all_review_embeddings) == 0 and len(all_description_embeddings) == 0:
+                continue
+
+            if len(all_review_embeddings) == 0:
+                description_embedding = pool_description_embeddings(all_description_embeddings)
+                page.append((appid, description_embedding))
+            elif len(all_description_embeddings) == 0:
+                review_embedding = pool_review_embeddings(all_review_embeddings)
+                page.append((appid, review_embedding))
+            else:
+                description_embedding = pool_description_embeddings(all_description_embeddings)
+                review_embedding = pool_review_embeddings(all_review_embeddings)
+                final_embedding = review_weight * review_embedding + (1.0 - review_weight) * description_embedding
+                page.append((appid, final_embedding))
+        yield page
+
+
+def get_exclusive_mixed_by_appid_batched(conn: sqlite3.Connection, page_size: int, review_weight: float) -> Iterable[List[Tuple[int, np.ndarray]]]:
+    appids_with_description_embeddings = set(get_appids_with_descriptions(conn))
+    appids_with_reviews = set(get_appids_with_reviews(conn))
+    appids = list(appids_with_description_embeddings.intersection(appids_with_reviews))
+
+    for i in trange(0, len(appids), page_size, desc="Loading embeddings..."):
+        page = []
+        for appid in appids[i:i + page_size]:
+            description_embedding = pool_description_embeddings(get_description_embeddings_for_appid(conn, appid))
+            review_embedding = pool_review_embeddings(get_review_embeddings_for_appid(conn, appid))
+            final_embedding = review_weight * review_embedding + (1.0 - review_weight) * description_embedding
+            final_embedding = final_embedding / np.linalg.norm(final_embedding)
+            page.append((appid, final_embedding))
+        yield page
+
+
+def build_embeddings(conn: sqlite3.Connection, plot_type: str, review_weight: float, batch_size: int) -> Tuple[List[int], List[np.ndarray]]:
+    appids: List[int] = []
+    embeddings: List[np.ndarray] = []
+
+    if plot_type == "description":
+        for appid in get_appids_with_descriptions(conn):
+            appids.append(appid)
+            embeddings.append(pool_description_embeddings(get_description_embeddings_for_appid(conn, appid)))
+    elif plot_type == "reviews":
+        for batch in get_reviews_by_appid_batched(conn, batch_size):
+            for appid, pooled in batch:
+                appids.append(appid)
+                embeddings.append(pooled)
+    elif plot_type == "exclusive-mixed":
+        for batch in get_exclusive_mixed_by_appid_batched(conn, batch_size, review_weight):
+            batch_appids, batch_embeddings = zip(*batch)
+            appids.extend(batch_appids)
+            embeddings.extend(batch_embeddings)
+    else:
+        for batch in get_mixed_by_appid_batched(conn, batch_size, review_weight):
+            if not batch:
+                continue
+            batch_appids, batch_embeddings = zip(*batch)
+            appids.extend(batch_appids)
+            embeddings.extend(batch_embeddings)
+
+    return appids, embeddings
+
+
+def reduce_embeddings(embeddings: np.ndarray) -> np.ndarray:
+    print("Running PCA to reduce dimensionality to 50...")
+    pca = PCA(n_components=PCA_COMPONENTS, random_state=RANDOM_STATE)
+    embeddings_pca = pca.fit_transform(embeddings)
+
+    print("Running UMAP to reduce dimensionality to 2D...")
+    umap_reducer = umap.UMAP(n_components=2)
+    return umap_reducer.fit_transform(embeddings_pca)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate data.json for Plotly graph")
+    parser.add_argument("--db", default=DEFAULT_DB_PATH, help="Path to SQLite database")
+    parser.add_argument("--output", default=DEFAULT_OUTPUT, help="Output JSON path")
+    parser.add_argument("--plot-type", default=DEFAULT_PLOT_TYPE, choices=["description", "reviews", "mixed", "exclusive-mixed"], help="Embedding combination strategy")
+    parser.add_argument("--review-weight", type=float, default=DEFAULT_REVIEW_WEIGHT, help="Weight for review embeddings when mixing")
+    parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size for loading embeddings")
+    args = parser.parse_args()
+
+    conn = sqlite3.connect(args.db)
+
+    start_time = time.time()
+    any_embedding = get_any_description_embedding(conn)
+    index_dim = len(any_embedding[0])
+    print(f"Index dimension: {index_dim}")
+
+    appids, embeddings = build_embeddings(conn, args.plot_type, args.review_weight, args.batch_size)
+    embeddings_np = np.array(embeddings)
+    reduced = reduce_embeddings(embeddings_np)
+
+    payload = {
+      "xs": reduced[:, 0].tolist(),
+      "ys": reduced[:, 1].tolist(),
+      "appids": list(map(int, appids))
+    }
+
+    output_path = Path(args.output)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with output_path.open("w") as f:
+        json.dump(payload, f)
+
+    elapsed = time.time() - start_time
+    print(f"Wrote {len(appids)} points to {args.output} in {elapsed:.2f}s")
+
+
+if __name__ == "__main__":
+    main()

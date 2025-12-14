@@ -35,14 +35,16 @@
       left: 14px;
       z-index: 10;
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
-      padding: 10px 12px;
+      padding: 8px 10px;
       border-radius: 12px;
       background: var(--panel);
       border: 1px solid var(--border);
       box-shadow: 0 10px 30px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.35) inset;
       backdrop-filter: blur(10px);
+      flex-wrap: wrap;
+      max-width: min(94vw, 960px);
     }
 
     #controls input, #controls button {
@@ -50,12 +52,12 @@
     }
 
     #controls input {
-      padding: 9px 12px;
+      padding: 8px 11px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: rgba(11, 20, 26, 0.8);
       color: var(--text);
-      min-width: 200px;
+      min-width: 170px;
       outline: none;
       box-shadow: 0 6px 16px rgba(0,0,0,0.35) inset;
       transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -71,7 +73,7 @@
     }
 
     #controls button {
-      padding: 9px 12px;
+      padding: 8px 10px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: linear-gradient(135deg, rgba(32,55,78,0.95), rgba(21,35,52,0.95));
@@ -324,6 +326,74 @@
       flex-wrap: wrap;
     }
 
+    .dataset-section {
+      margin-top: 18px;
+      padding: 12px 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(12, 21, 30, 0.9);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.4) inset;
+    }
+
+    .dataset-section h3 {
+      margin-top: 0;
+      margin-bottom: 10px;
+    }
+
+    .dataset-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    #dataset-select {
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(11, 20, 26, 0.8);
+      color: var(--text);
+      outline: none;
+      font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+    }
+
+    #dataset-notes {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+      min-height: 1.4em;
+    }
+
+    .dataset-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    #dataset-load-btn {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(32,55,78,0.95), rgba(21,35,52,0.95));
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.01em;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+
+    #dataset-load-btn[disabled] {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #dataset-error {
+      color: #e74c3c;
+      font-size: 13px;
+      min-height: 1.2em;
+    }
+
     .about-links a {
       color: var(--glow);
       text-decoration: none;
@@ -405,22 +475,23 @@
         <a href="https://your-blog.example.com/steam-embedding-map" target="_blank" rel="noopener">Deep dive on the blog (placeholder)</a>
         <a href="https://github.com/your-handle/steam-embedding-search" target="_blank" rel="noopener">Project source on GitHub (placeholder)</a>
       </div>
+      <div class="dataset-section" aria-label="Dataset selector">
+        <h3>Datasets</h3>
+        <div class="dataset-field">
+          <label for="dataset-select">Choose dataset</label>
+          <select id="dataset-select"></select>
+        </div>
+        <div id="dataset-notes"></div>
+        <div class="dataset-actions">
+          <button id="dataset-load-btn" type="button">Load dataset</button>
+          <span id="dataset-status"></span>
+        </div>
+        <div id="dataset-error" role="alert"></div>
+      </div>
     </div>
   </div>
 
-  
-  <script src="./data.js"></script>
-
   <script>
-  /* data.js looks like:
-    f.write("const xs = " + json.dumps(embeddings_2d[:, 0].tolist()) + ";\n")
-    f.write("const ys = " + json.dumps(embeddings_2d[:, 1].tolist()) + ";\n")
-    f.write("const labels = " + json.dumps([x["name"] for x in html_data]) + ";\n")
-    f.write("const appids = " + json.dumps(list(map(int, appids))) + ";\n")
-    f.write("const total_reviews = " + json.dumps([x["review_summary"].get("total_reviews", -1) for x in html_data]) + ";\n")
-    f.write("const review_score = " + json.dumps([x["review_summary"].get("review_score", -1) for x in html_data]) + ";\n")
-  */
-
   const defaultColor    = "rgba(90, 150, 250, 0.6)";
   const notEnoughDataColor = "rgba(255, 255, 255, 0.15)";
   const highlightColor  = "#e74c3c"; // search highlight red
@@ -430,268 +501,60 @@
   const highlightSize   = 11;
   const highlightSizeScale = 1.375;
 
-  const n = labels.length;
-  /**
-   * Linearly interpolate between two hex colors.
-   * @param {string} a - Start color in hex format, e.g. "#ff0000" or "ff0000"
-   * @param {string} b - End color in hex format, e.g. "#00ff00" or "00ff00"
-   * @param {number} t - Interpolation factor in [0, 1]
-   * @returns {string} - Interpolated color in hex format "#rrggbb"
-   */
-  function lerpHexColor(a, b, t) {
-    // Clamp t to [0, 1]
-    t = Math.max(0, Math.min(1, t));
-
-    // Remove leading "#" if present
-    a = a.replace(/^#/, '');
-    b = b.replace(/^#/, '');
-
-    // Support short hex (#rgb) by expanding to full form (#rrggbb)
-    if (a.length === 3) {
-      a = a.split('').map(ch => ch + ch).join('');
-    }
-    if (b.length === 3) {
-      b = b.split('').map(ch => ch + ch).join('');
-    }
-
-    if (a.length !== 6 || b.length !== 6) {
-      throw new Error('Colors must be in 3- or 6-digit hex format.');
-    }
-
-    // Parse each channel
-    const ar = parseInt(a.slice(0, 2), 16);
-    const ag = parseInt(a.slice(2, 4), 16);
-    const ab = parseInt(a.slice(4, 6), 16);
-
-    const br = parseInt(b.slice(0, 2), 16);
-    const bg = parseInt(b.slice(2, 4), 16);
-    const bb = parseInt(b.slice(4, 6), 16);
-
-    // Interpolate each channel
-    const r = Math.round(ar + (br - ar) * t);
-    const g = Math.round(ag + (bg - ag) * t);
-    const bch = Math.round(ab + (bb - ab) * t);
-
-    // Convert back to hex and pad with zeros if needed
-    const toHex = (x) => x.toString(16).padStart(2, '0');
-
-    return `#${toHex(r)}${toHex(g)}${toHex(bch)}`;
-  }
-
-  function reviewToColor(review_score) {
-    if (review_score == null) return defaultColor; // missing data
-    const num = Number(review_score);
-    if (!Number.isFinite(num)) return defaultColor;
-    
-    if (num <= 0) return notEnoughDataColor;
-    const t = num / 10.0;
-
-    if (t < 0.5) {
-      // Negative review gradient
-      const startColor = "#c85e2d";
-      const endColor = "#B9A074";
-
-      const adjustedT = Math.min(1.0, Math.max(0.0, (t- 0.25) * 4.0))
-      return lerpHexColor(startColor, endColor, adjustedT)
-    } else {
-      // Positive review gradient
-      const startColor = "#B9A074";
-      const endColor = "#66C0F4";
-      const adjustedT = Math.min(1.0, Math.max(0.0, (t- 0.5) * 4.0))
-      return lerpHexColor(startColor, endColor, adjustedT)
-    }
-
-  }
-
-  function parseColorToRgba(color) {
-    if (!color || typeof color !== "string") return null;
-    if (color.startsWith("#")) {
-      const hex = color.replace("#", "");
-      const value = hex.length === 3
-        ? hex.split("").map(ch => ch + ch).join("")
-        : hex;
-      if (value.length !== 6) return null;
-      const r = parseInt(value.slice(0, 2), 16);
-      const g = parseInt(value.slice(2, 4), 16);
-      const b = parseInt(value.slice(4, 6), 16);
-      return { r, g, b, a: 1 };
-    }
-
-    const match = color.match(/rgba?\s*\(([^)]+)\)/i);
-    if (match) {
-      const parts = match[1].split(",").map(v => v.trim());
-      if (parts.length < 3) return null;
-      const r = Number(parts[0]);
-      const g = Number(parts[1]);
-      const b = Number(parts[2]);
-      const a = parts.length >= 4 ? Number(parts[3]) : 1;
-      if ([r, g, b].some(v => Number.isNaN(v))) return null;
-      return { r, g, b, a: Number.isNaN(a) ? 1 : a };
-    }
-    return null;
-  }
-
-  function hoverFill(color) {
-    const parsed = parseColorToRgba(color);
-    if (!parsed) return "rgba(15, 26, 36, 0.85)";
-    // Raise low alphas to keep tooltips legible without changing marker opacity.
-    const alpha = Math.min(0.9, Math.max(0.6, (parsed.a ?? 1) * 2));
-    return `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${alpha})`;
-  }
-
-  function reviewToSize(total_reviews) {
-    const requiredCountForDefaultSize = 100;
-    
-    const logN = Math.log10(5 + total_reviews) / Math.log10(1 + requiredCountForDefaultSize);
-
-    return defaultSize * logN;
-  }
-
-  //const baseColors = Array.from({ length: n }, (_, i) => recommendationToColor(recommendations?.[i]));
-  const baseColors = Array.from({ length: n }, (_, i) => reviewToColor(review_score?.[i]));
-  const baseLineColors = baseColors.slice(); // match alpha so outlines stay soft
-  const baseHoverColors = baseColors.map(hoverFill);
-  //const baseColors  = new Array(n).fill(defaultColor);
-  //const baseSizes  = new Array(n).fill(8);
-  const baseSizes = Array.from({ length: n }, (_, i) => reviewToSize(total_reviews?.[i]));
-
-  function shardPath(appid) {
-    const s = String(appid);
-    const first = s[0] || "0";
-    const firstTwo = s.slice(0, 2) || first;
-    return `${first}/${firstTwo}/${appid}.json`;
-    // yields "4/46/463150.json" for appid 463150
-  }
-
-  const appDataCache = new Map();
-  let selectionRequestId = 0;
-
-  async function fetchAppJson(appid) {
-    if (appDataCache.has(appid)) return appDataCache.get(appid);
-    const resp = await fetch(`./data/${shardPath(appid)}`);
-    if (!resp.ok) {
-      throw new Error(`Failed to fetch app data for ${appid} (${resp.status})`);
-    }
-    const data = await resp.json();
-    appDataCache.set(appid, data);
-    return data;
-  }
-
-  function renderPlatforms(platformsList) {
-    bannerPlatforms.innerHTML = "";
-    const normalized = Array.isArray(platformsList)
-      ? platformsList.map((p) => String(p).toLowerCase())
-      : [];
-    const platIcons = [
-      { key: "windows", src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_win.svg", alt: "Windows" },
-      { key: "mac",     src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_mac.svg", alt: "Mac" },
-      { key: "linux",   src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_linux.svg", alt: "Linux" }
-    ];
-
-    const added = [];
-    platIcons.forEach(({ key, src, alt }) => {
-      if (normalized.includes(key)) {
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = alt;
-        bannerPlatforms.appendChild(img);
-        added.push(key);
-      }
-    });
-
-    if (!added.length) {
-      const text = normalized.length ? normalized.join(", ") : "Platforms: N/A";
-      const span = document.createElement("span");
-      span.textContent = text;
-      bannerPlatforms.appendChild(span);
-    }
-  }
-
-  function renderImages(appid, name, screenshots) {
-    bannerImages.innerHTML = "";
-    const headerUrl = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
-    const imgUrls = [headerUrl];
-    if (Array.isArray(screenshots)) {
-      screenshots.forEach((s) => {
-        if (typeof s === "string" && s.trim()) imgUrls.push(s);
-      });
-    } else if (typeof screenshots === "string" && screenshots.trim()) {
-      imgUrls.push(screenshots);
-    }
-    imgUrls.forEach((src, i) => {
-      const img = document.createElement("img");
-      img.src = src;
-      img.alt = name ? `${name} image ${i === 0 ? "(header)" : i}` : "Game image";
-      bannerImages.appendChild(img);
-    });
-  }
-
-  function renderSelectionDetails(appid, label, data) {
-    const priceRaw = data?.price;
-    const priceText = priceRaw && priceRaw !== "unknown" ? priceRaw : "Price unavailable";
-
-    const catList = Array.isArray(data?.categories)
-      ? data.categories.filter((c) => typeof c === "string" && c.trim())
-      : [];
-    const tagsText = catList.length ? catList.slice(0, 5).join(", ") : "Tags unavailable";
-    bannerDetail.textContent = `Price: ${priceText} | Tags: ${tagsText}`;
-
-    const releaseRaw = data?.release_date;
-    const releaseText = (typeof releaseRaw === "string" && releaseRaw.trim() && releaseRaw !== "-")
-      ? releaseRaw
-      : "Release date unknown";
-    const reviewText = data?.review_description && data.review_description !== "unknown"
-      ? data.review_description
-      : "Reviews unavailable";
-    bannerMeta.innerHTML = `
-      <span>Release: ${releaseText}</span>
-      <span>Reviews: ${reviewText}</span>
-    `;
-
-    renderPlatforms(data?.platforms);
-    renderImages(appid, label, data?.screenshots);
-  }
-
-  const data = [
-    {
-      x: xs,
-      y: ys,
-      text: labels,
-      hoverinfo: "text",
-      mode: "markers",
-      type: "scattergl",
-      marker: {
-        size: baseSizes,
-        color: baseColors,
-        line: {
-          color: baseLineColors,
-          width: 0.6
-        }
-      },
-      hoverlabel: {
-        bgcolor: baseHoverColors,
-        bordercolor: baseHoverColors,
-        font: { color: "#0b141a", family: "'Space Grotesk','Segoe UI',sans-serif" }
-      }
-    },
-    {
-      // Selection outline stays separate from search highlighting
-      x: [],
-      y: [],
-      mode: "markers",
-      type: "scattergl",
-      hoverinfo: "skip",
-      marker: {
-        size: 16,
-        color: "rgba(255, 215, 0, 0.6)", // soft gold fill
-        line: {
-          color: "rgba(0, 0, 0, 0.9)",
-          width: 2
-        }
-      },
-      showlegend: false
-    }
+  const datasetManifest = [
+    { id: "default", label: "Default layout", file: "./data/data.json", notes: "Primary embedding layout." },
+    { id: "mixed",   label: "Mixed sources", file: "./data/data_mixed.json", notes: "Alternate mix of embeddings." },
+    { id: "8b",      label: "8B model layout", file: "./data/data_8b.json", notes: "Coordinates from the 8B model." }
   ];
+  const sharedDataUrl = "./shared.json";
+  const datasetStorageKey = "steam-map-dataset-id";
+
+  let sharedByAppId = null;
+  let sharedLoadPromise = null;
+
+  let xs = [];
+  let ys = [];
+  let labels = [];
+  let appids = [];
+  let totalReviews = [];
+  let reviewScores = [];
+  let n = 0;
+  let baseColors = [];
+  let baseLineColors = [];
+  let baseHoverColors = [];
+  let baseSizes = [];
+  let currentSizes = [];
+
+  let pendingSelection = null; // { appid, label, url }
+  let selectedIndex = null;    // numeric index for Plotly overlay
+  let aboutOpen = false;
+  let appDataCache = new Map();
+  let selectionRequestId = 0;
+  let plotInitialized = false;
+  let datasetLoading = false;
+  let activeDatasetId = null;
+  let lastQuery = "";
+
+  const plotDiv   = document.getElementById("plot");
+  const searchBox = document.getElementById("search-box");
+  const clearBtn  = document.getElementById("clear-btn");
+  const zoomInBtn = document.getElementById("zoom-in-btn");
+  const zoomOutBtn= document.getElementById("zoom-out-btn");
+  const banner    = document.getElementById("selection-banner");
+  const bannerTitle = document.getElementById("selection-title");
+  const bannerDetail= document.getElementById("selection-detail");
+  const bannerPlatforms = document.getElementById("selection-platforms");
+  const bannerImages = document.getElementById("selection-images");
+  const openLinkBtn = document.getElementById("open-link-btn");
+  const bannerMeta = document.getElementById("selection-meta");
+  const aboutBtn = document.getElementById("about-btn");
+  const aboutOverlay = document.getElementById("about-overlay");
+  const closeAboutBtn = document.getElementById("close-about-btn");
+  const datasetSelectEl = document.getElementById("dataset-select");
+  const datasetNotesEl = document.getElementById("dataset-notes");
+  const datasetLoadBtn = document.getElementById("dataset-load-btn");
+  const datasetStatusEl = document.getElementById("dataset-status");
+  const datasetErrorEl = document.getElementById("dataset-error");
 
   const layout = {
     dragmode: "pan",          // 1-finger drag pans
@@ -729,26 +592,175 @@
     responsive: true
   };
 
-  const plotDiv   = document.getElementById("plot");
-  const searchBox = document.getElementById("search-box");
-  const clearBtn  = document.getElementById("clear-btn");
-  const zoomInBtn = document.getElementById("zoom-in-btn");
-  const zoomOutBtn= document.getElementById("zoom-out-btn");
-  const banner    = document.getElementById("selection-banner");
-  const bannerTitle = document.getElementById("selection-title");
-  const bannerDetail= document.getElementById("selection-detail");
-  const bannerPlatforms = document.getElementById("selection-platforms");
-  const bannerImages = document.getElementById("selection-images");
-  const openLinkBtn = document.getElementById("open-link-btn");
-  const bannerMeta = document.getElementById("selection-meta");
-  const aboutBtn = document.getElementById("about-btn");
-  const aboutOverlay = document.getElementById("about-overlay");
-  const closeAboutBtn = document.getElementById("close-about-btn");
+  function setDatasetStatus(text) {
+    datasetStatusEl.textContent = text || "";
+  }
 
-  let pendingSelection = null; // { appid, label, url }
-  let selectedIndex = null;    // numeric index for Plotly overlay
-  let currentSizes = baseSizes.slice(); // keep in sync with current marker sizing
-  let aboutOpen = false;
+  function setDatasetError(text) {
+    datasetErrorEl.textContent = text || "";
+  }
+
+  function fetchJson(url) {
+    return fetch(url).then((resp) => {
+      if (!resp.ok) throw new Error(`Failed to fetch ${url} (${resp.status})`);
+      return resp.json();
+    });
+  }
+
+  function lerpHexColor(a, b, t) {
+    t = Math.max(0, Math.min(1, t));
+    a = a.replace(/^#/, "");
+    b = b.replace(/^#/, "");
+    if (a.length === 3) a = a.split("").map((ch) => ch + ch).join("");
+    if (b.length === 3) b = b.split("").map((ch) => ch + ch).join("");
+    if (a.length !== 6 || b.length !== 6) {
+      throw new Error("Colors must be in 3- or 6-digit hex format.");
+    }
+    const ar = parseInt(a.slice(0, 2), 16);
+    const ag = parseInt(a.slice(2, 4), 16);
+    const ab = parseInt(a.slice(4, 6), 16);
+    const br = parseInt(b.slice(0, 2), 16);
+    const bg = parseInt(b.slice(2, 4), 16);
+    const bb = parseInt(b.slice(4, 6), 16);
+    const r = Math.round(ar + (br - ar) * t);
+    const g = Math.round(ag + (bg - ag) * t);
+    const bch = Math.round(ab + (bb - ab) * t);
+    const toHex = (x) => x.toString(16).padStart(2, "0");
+    return `#${toHex(r)}${toHex(g)}${toHex(bch)}`;
+  }
+
+  function reviewToColor(review_score) {
+    if (review_score == null) return defaultColor; // missing data
+    const num = Number(review_score);
+    if (!Number.isFinite(num)) return defaultColor;
+    if (num <= 0) return notEnoughDataColor;
+    const t = num / 10.0;
+    if (t < 0.5) {
+      const startColor = "#c85e2d";
+      const endColor = "#B9A074";
+      const adjustedT = Math.min(1.0, Math.max(0.0, (t - 0.25) * 4.0));
+      return lerpHexColor(startColor, endColor, adjustedT);
+    } else {
+      const startColor = "#B9A074";
+      const endColor = "#66C0F4";
+      const adjustedT = Math.min(1.0, Math.max(0.0, (t - 0.5) * 4.0));
+      return lerpHexColor(startColor, endColor, adjustedT);
+    }
+  }
+
+  function parseColorToRgba(color) {
+    if (!color || typeof color !== "string") return null;
+    if (color.startsWith("#")) {
+      const hex = color.replace("#", "");
+      const value = hex.length === 3 ? hex.split("").map((ch) => ch + ch).join("") : hex;
+      if (value.length !== 6) return null;
+      const r = parseInt(value.slice(0, 2), 16);
+      const g = parseInt(value.slice(2, 4), 16);
+      const b = parseInt(value.slice(4, 6), 16);
+      return { r, g, b, a: 1 };
+    }
+    const match = color.match(/rgba?\s*\(([^)]+)\)/i);
+    if (match) {
+      const parts = match[1].split(",").map((v) => v.trim());
+      if (parts.length < 3) return null;
+      const r = Number(parts[0]);
+      const g = Number(parts[1]);
+      const b = Number(parts[2]);
+      const a = parts.length >= 4 ? Number(parts[3]) : 1;
+      if ([r, g, b].some((v) => Number.isNaN(v))) return null;
+      return { r, g, b, a: Number.isNaN(a) ? 1 : a };
+    }
+    return null;
+  }
+
+  function hoverFill(color) {
+    const parsed = parseColorToRgba(color);
+    if (!parsed) return "rgba(15, 26, 36, 0.85)";
+    const alpha = Math.min(0.9, Math.max(0.6, (parsed.a ?? 1) * 2));
+    return `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${alpha})`;
+  }
+
+  function reviewToSize(total_reviews) {
+    const requiredCountForDefaultSize = 100;
+    const logN = Math.log10(5 + total_reviews) / Math.log10(1 + requiredCountForDefaultSize);
+    return defaultSize * logN;
+  }
+
+  function shardPath(appid) {
+    const s = String(appid);
+    const first = s[0] || "0";
+    const firstTwo = s.slice(0, 2) || first;
+    return `${first}/${firstTwo}/${appid}.json`;
+  }
+
+  async function fetchAppJson(appid) {
+    if (appDataCache.has(appid)) return appDataCache.get(appid);
+    const resp = await fetch(`./data/${shardPath(appid)}`);
+    if (!resp.ok) {
+      throw new Error(`Failed to fetch app data for ${appid} (${resp.status})`);
+    }
+    const data = await resp.json();
+    appDataCache.set(appid, data);
+    return data;
+  }
+
+  function normalizeSharedMap(rawShared) {
+    const map = new Map();
+    const source = Array.isArray(rawShared?.apps)
+      ? rawShared.apps
+      : Array.isArray(rawShared)
+        ? rawShared
+        : (rawShared && typeof rawShared === "object")
+          ? Object.entries(rawShared).map(([appid, value]) => ({ ...(value || {}), appid }))
+          : [];
+    source.forEach((entry) => {
+      const appid = entry?.appid ?? entry?.appId ?? entry?.id;
+      if (appid == null) return;
+      map.set(String(appid), {
+        label: entry?.label ?? entry?.name ?? entry?.title ?? "",
+        total_reviews: entry?.total_reviews ?? entry?.review_count ?? entry?.reviews ?? -1,
+        review_score: entry?.review_score ?? entry?.score ?? -1
+      });
+    });
+    return map;
+  }
+
+  async function loadSharedData(force = false) {
+    if (sharedByAppId && !force) return sharedByAppId;
+    if (sharedLoadPromise && !force) return sharedLoadPromise;
+    sharedLoadPromise = fetchJson(sharedDataUrl)
+      .then((raw) => {
+        sharedByAppId = normalizeSharedMap(raw);
+        return sharedByAppId;
+      })
+      .catch((err) => {
+        sharedLoadPromise = null;
+        throw err;
+      });
+    return sharedLoadPromise;
+  }
+
+  function hydrateSharedArrays(appidList) {
+    const labelsArr = new Array(appidList.length);
+    const totalsArr = new Array(appidList.length);
+    const scoresArr = new Array(appidList.length);
+    for (let i = 0; i < appidList.length; i++) {
+      const appid = appidList[i];
+      const shared = sharedByAppId?.get(String(appid)) || {};
+      labelsArr[i] = shared.label || `App ${appid}`;
+      totalsArr[i] = Number.isFinite(Number(shared.total_reviews)) ? Number(shared.total_reviews) : -1;
+      scoresArr[i] = Number.isFinite(Number(shared.review_score)) ? Number(shared.review_score) : -1;
+    }
+    return { labelsArr, totalsArr, scoresArr };
+  }
+
+  function recomputeBaseStyles() {
+    baseColors = Array.from({ length: n }, (_, i) => reviewToColor(reviewScores?.[i]));
+    baseLineColors = baseColors.slice();
+    baseHoverColors = baseColors.map(hoverFill);
+    baseSizes = Array.from({ length: n }, (_, i) => reviewToSize(totalReviews?.[i]));
+    currentSizes = baseSizes.slice();
+  }
 
   function getSelectionSize(idx) {
     const raw = Array.isArray(currentSizes) ? currentSizes[idx] : currentSizes;
@@ -766,20 +778,187 @@
     }, [1]);
   }
 
-  Plotly.newPlot(plotDiv, data, layout, config).then(() => {
-    // After initial plot, we have real ranges
-    // Clicking a point opens its Steam store page using the aligned appid
+  function buildPlotTraces() {
+    return [
+      {
+        x: xs,
+        y: ys,
+        text: labels,
+        hoverinfo: "text",
+        mode: "markers",
+        type: "scattergl",
+        marker: {
+          size: baseSizes,
+          color: baseColors,
+          line: {
+            color: baseLineColors,
+            width: 0.6
+          }
+        },
+        hoverlabel: {
+          bgcolor: baseHoverColors,
+          bordercolor: baseHoverColors,
+          font: { color: "#0b141a", family: "'Space Grotesk','Segoe UI',sans-serif" }
+        }
+      },
+      {
+        x: [],
+        y: [],
+        mode: "markers",
+        type: "scattergl",
+        hoverinfo: "skip",
+        marker: {
+          size: 16,
+          color: "rgba(255, 215, 0, 0.6)",
+          line: {
+            color: "rgba(0, 0, 0, 0.9)",
+            width: 2
+          }
+        },
+        showlegend: false
+      }
+    ];
+  }
+
+  function resetSelectionUi() {
+    pendingSelection = null;
+    selectedIndex = null;
+    if (plotInitialized) {
+      Plotly.restyle(plotDiv, {
+        x: [[]],
+        y: [[]],
+        "marker.size": [[]]
+      }, [1]);
+    }
+    bannerTitle.textContent = "Select a point";
+    bannerDetail.textContent = "";
+    bannerPlatforms.innerHTML = "";
+    bannerImages.innerHTML = "";
+    bannerMeta.innerHTML = "";
+    openLinkBtn.disabled = true;
+    banner.hidden = true;
+  }
+
+  function resetStyles() {
+    if (!plotInitialized || !n) return;
+    currentSizes = baseSizes.slice();
+    Plotly.restyle(plotDiv, {
+      "marker.color": [baseColors],
+      "marker.size":  [currentSizes],
+      "hoverlabel.bgcolor": [baseHoverColors],
+      "hoverlabel.bordercolor": [baseHoverColors]
+    }, [0]);
+    if (selectedIndex != null) {
+      updateSelectionMarker(selectedIndex);
+    }
+  }
+
+  function applySearch(query) {
+    if (!plotInitialized || !n) return;
+    const q = query.toLowerCase().trim();
+    if (!q || q.length < 2) {
+      lastQuery = q;
+      resetStyles();
+      return;
+    }
+    if (q === lastQuery) return;
+    lastQuery = q;
+    const colors = new Array(n);
+    const sizes  = new Array(n);
+    const hoverColors = new Array(n);
+    for (let i = 0; i < n; i++) {
+      const text = String(labels[i]).toLowerCase();
+      if (text.includes(q)) {
+        colors[i] = highlightColor;
+        sizes[i]  = highlightSize;
+        hoverColors[i] = hoverFill(highlightColor);
+      } else {
+        colors[i] = baseColors[i];
+        sizes[i]  = smallSize;
+        hoverColors[i] = baseHoverColors[i];
+      }
+    }
+    currentSizes = sizes;
+    Plotly.restyle(plotDiv, {
+      "marker.color": [colors],
+      "marker.size":  [currentSizes],
+      "hoverlabel.bgcolor": [hoverColors],
+      "hoverlabel.bordercolor": [hoverColors]
+    }, [0]);
+    if (selectedIndex != null) {
+      updateSelectionMarker(selectedIndex);
+    }
+  }
+
+  function debounce(fn, delay) {
+    let timeout;
+    return (...args) => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => fn(...args), delay);
+    };
+  }
+
+  async function loadDataset(datasetId) {
+    if (datasetLoading) return;
+    const manifestEntry = datasetManifest.find((d) => d.id === datasetId) || datasetManifest[0];
+    if (!manifestEntry) {
+      setDatasetError("No datasets are defined.");
+      return;
+    }
+    datasetLoading = true;
+    datasetLoadBtn.disabled = true;
+    setDatasetStatus("Loading…");
+    setDatasetError("");
+    try {
+      await loadSharedData();
+      appDataCache = new Map();
+      const payload = await fetchJson(manifestEntry.file);
+      if (!payload?.xs || !payload?.ys || !payload?.appids) {
+        throw new Error("Dataset missing xs/ys/appids");
+      }
+      if (payload.xs.length !== payload.ys.length || payload.xs.length !== payload.appids.length) {
+        throw new Error("Dataset arrays differ in length");
+      }
+      xs = payload.xs;
+      ys = payload.ys;
+      appids = payload.appids;
+      const shared = hydrateSharedArrays(appids);
+      labels = shared.labelsArr;
+      totalReviews = shared.totalsArr;
+      reviewScores = shared.scoresArr;
+      n = labels.length;
+      recomputeBaseStyles();
+      lastQuery = "";
+      resetSelectionUi();
+      const traces = buildPlotTraces();
+      if (!plotInitialized) {
+        await Plotly.newPlot(plotDiv, traces, layout, config);
+        plotInitialized = true;
+        wirePlotClickHandler();
+      } else {
+        await Plotly.react(plotDiv, traces, layout, config);
+      }
+      activeDatasetId = manifestEntry.id;
+      setDatasetStatus(`Loaded ${manifestEntry.label}`);
+      localStorage.setItem(datasetStorageKey, activeDatasetId);
+    } catch (err) {
+      console.error(err);
+      setDatasetError(err.message || "Failed to load dataset.");
+      setDatasetStatus("");
+    } finally {
+      datasetLoading = false;
+      datasetLoadBtn.disabled = false;
+    }
+  }
+
+  function wirePlotClickHandler() {
     plotDiv.on("plotly_click", async (evt) => {
       const pt = evt.points && evt.points[0];
       if (!pt) return;
-
       const idx = pt.pointIndex;
       const appid = Array.isArray(appids) ? appids[idx] : null;
       if (appid == null) return;
-
       const url = `https://store.steampowered.com/app/${appid}/`;
-
-      // Require a second explicit click/tap to open to avoid accidental new tabs.
       pendingSelection = { appid, label: labels[idx], url };
       bannerTitle.textContent = labels[idx] || "Selected item";
       bannerDetail.textContent = "Loading details…";
@@ -788,7 +967,6 @@
       bannerImages.innerHTML = "";
       openLinkBtn.disabled = false;
       banner.hidden = false;
-
       const requestId = ++selectionRequestId;
       try {
         const appJson = await fetchAppJson(appid);
@@ -807,83 +985,82 @@
           renderImages(appid, labels[idx], []);
         }
       }
-
-      // Update dedicated selection trace (trace index 1)
       selectedIndex = idx;
       updateSelectionMarker(idx);
     });
-  });
-
-  let lastQuery = "";
-
-  function resetStyles() {
-    currentSizes = baseSizes.slice();
-    Plotly.restyle(plotDiv, {
-      "marker.color": [baseColors],
-      "marker.size":  [currentSizes],
-      "hoverlabel.bgcolor": [baseHoverColors],
-      "hoverlabel.bordercolor": [baseHoverColors]
-    }, [0]); // only main scatter trace
-    if (selectedIndex != null) {
-      updateSelectionMarker(selectedIndex);
-    }
   }
 
-  function applySearch(query) {
-    const q = query.toLowerCase().trim();
-
-    // Avoid huge highlight operations on single characters
-    if (!q || q.length < 2) {
-      lastQuery = q;
-      resetStyles();
-      return;
-    }
-
-    if (q === lastQuery) return;
-    lastQuery = q;
-
-    const colors = new Array(n);
-    const sizes  = new Array(n);
-    const hoverColors = new Array(n);
-
-    for (let i = 0; i < n; i++) {
-      const text = String(labels[i]).toLowerCase();
-      if (text.includes(q)) {
-        colors[i] = highlightColor;
-        sizes[i]  = highlightSize;
-        hoverColors[i] = hoverFill(highlightColor);
-      } else {
-        colors[i] = baseColors[i];
-        sizes[i]  = smallSize;
-        //sizes[i] = Math.max(2, baseSizes[i] * smallSizeScale);
-        hoverColors[i] = baseHoverColors[i];
+  function renderPlatforms(platformsList) {
+    bannerPlatforms.innerHTML = "";
+    const normalized = Array.isArray(platformsList)
+      ? platformsList.map((p) => String(p).toLowerCase())
+      : [];
+    const platIcons = [
+      { key: "windows", src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_win.svg", alt: "Windows" },
+      { key: "mac",     src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_mac.svg", alt: "Mac" },
+      { key: "linux",   src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_linux.svg", alt: "Linux" }
+    ];
+    const added = [];
+    platIcons.forEach(({ key, src, alt }) => {
+      if (normalized.includes(key)) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = alt;
+        bannerPlatforms.appendChild(img);
+        added.push(key);
       }
-    }
-
-    currentSizes = sizes;
-    Plotly.restyle(plotDiv, {
-      "marker.color": [colors],
-      "marker.size":  [currentSizes],
-      "hoverlabel.bgcolor": [hoverColors],
-      "hoverlabel.bordercolor": [hoverColors]
-    }, [0]); // only main scatter trace
-    if (selectedIndex != null) {
-      updateSelectionMarker(selectedIndex);
+    });
+    if (!added.length) {
+      const text = normalized.length ? normalized.join(", ") : "Platforms: N/A";
+      const span = document.createElement("span");
+      span.textContent = text;
+      bannerPlatforms.appendChild(span);
     }
   }
 
-  // Simple debounce helper
-  function debounce(fn, delay) {
-    let timeout;
-    return (...args) => {
-      clearTimeout(timeout);
-      timeout = setTimeout(() => fn(...args), delay);
-    };
+  function renderImages(appid, name, screenshots) {
+    bannerImages.innerHTML = "";
+    const headerUrl = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+    const imgUrls = [headerUrl];
+    if (Array.isArray(screenshots)) {
+      screenshots.forEach((s) => {
+        if (typeof s === "string" && s.trim()) imgUrls.push(s);
+      });
+    } else if (typeof screenshots === "string" && screenshots.trim()) {
+      imgUrls.push(screenshots);
+    }
+    imgUrls.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = name ? `${name} image ${i === 0 ? "(header)" : i}` : "Game image";
+      bannerImages.appendChild(img);
+    });
   }
 
-  const debouncedSearch = debounce(() => {
-    applySearch(searchBox.value);
-  }, 250);
+  function renderSelectionDetails(appid, label, data) {
+    const priceRaw = data?.price;
+    const priceText = priceRaw && priceRaw !== "unknown" ? priceRaw : "Price unavailable";
+    const catList = Array.isArray(data?.categories)
+      ? data.categories.filter((c) => typeof c === "string" && c.trim())
+      : [];
+    const tagsText = catList.length ? catList.slice(0, 5).join(", ") : "Tags unavailable";
+    bannerDetail.textContent = `Price: ${priceText} | Tags: ${tagsText}`;
+    const releaseRaw = data?.release_date;
+    const releaseText = (typeof releaseRaw === "string" && releaseRaw.trim() && releaseRaw !== "-")
+      ? releaseRaw
+      : "Release date unknown";
+    const reviewText = data?.review_description && data.review_description !== "unknown"
+      ? data.review_description
+      : "Reviews unavailable";
+    bannerMeta.innerHTML = `
+      <span>Release: ${releaseText}</span>
+      <span>Reviews: ${reviewText}</span>
+    `;
+    renderPlatforms(data?.platforms);
+    renderImages(appid, label, data?.screenshots);
+  }
+
+  const debouncedSearch = debounce(() => applySearch(searchBox.value), 250);
 
   searchBox.addEventListener("input", debouncedSearch);
 
@@ -891,22 +1068,7 @@
     searchBox.value = "";
     lastQuery = "";
     resetStyles();
-
-    pendingSelection = null;
-    selectedIndex = null;
-    // Clear selection overlay trace
-    Plotly.restyle(plotDiv, {
-      x: [[]],
-      y: [[]],
-      "marker.size": [[]]
-    }, [1]);
-    bannerTitle.textContent = "Select a point";
-    bannerDetail.textContent = "";
-    bannerPlatforms.innerHTML = "";
-    bannerImages.innerHTML = "";
-    bannerMeta.innerHTML = "";
-    openLinkBtn.disabled = true;
-    banner.hidden = true;
+    resetSelectionUi();
   });
 
   openLinkBtn.addEventListener("click", () => {
@@ -914,48 +1076,32 @@
     window.open(pendingSelection.url, "_blank", "noopener");
   });
 
-  // --- Mobile-friendly zoom buttons ---
-
   function zoomPlot(factor) {
-    // factor < 1 -> zoom in, factor > 1 -> zoom out
+    if (!plotDiv.layout?.xaxis || !plotDiv.layout?.yaxis) return;
     const lx = plotDiv.layout.xaxis;
     const ly = plotDiv.layout.yaxis;
-
-    // Ensure we have ranges (autorange initializes them)
     if (!lx.range || !ly.range) {
       Plotly.relayout(plotDiv, {
         "xaxis.autorange": true,
         "yaxis.autorange": true
       });
     }
-
     const xRange = lx.range ? lx.range.slice() : [-1, 1];
     const yRange = ly.range ? ly.range.slice() : [-1, 1];
-
     const xCenter = (xRange[0] + xRange[1]) / 2;
     const yCenter = (yRange[0] + yRange[1]) / 2;
-
     const xHalf = (xRange[1] - xRange[0]) / 2 * factor;
     const yHalf = (yRange[1] - yRange[0]) / 2 * factor;
-
     const newX = [xCenter - xHalf, xCenter + xHalf];
     const newY = [yCenter - yHalf, yCenter + yHalf];
-
     Plotly.relayout(plotDiv, {
       "xaxis.range": newX,
       "yaxis.range": newY
     });
   }
 
-  // Zoom in a bit (factor < 1)
-  zoomInBtn.addEventListener("click", () => {
-    zoomPlot(0.7); // 0.7 = 30% closer
-  });
-
-  // Zoom out (factor > 1)
-  zoomOutBtn.addEventListener("click", () => {
-    zoomPlot(1.3); // 1.3 = 30% further
-  });
+  zoomInBtn.addEventListener("click", () => zoomPlot(0.7));
+  zoomOutBtn.addEventListener("click", () => zoomPlot(1.3));
 
   function toggleAbout(show) {
     aboutOpen = show;
@@ -979,16 +1125,36 @@
     if (e.key === "Escape" && aboutOpen) toggleAbout(false);
   });
 
+  function initDatasetControls() {
+    datasetSelectEl.innerHTML = datasetManifest.map((entry) => {
+      return `<option value="${entry.id}">${entry.label}</option>`;
+    }).join("");
+    datasetSelectEl.addEventListener("change", () => {
+      const selected = datasetManifest.find((d) => d.id === datasetSelectEl.value);
+      datasetNotesEl.textContent = selected?.notes || "";
+      setDatasetError("");
+    });
+    datasetLoadBtn.addEventListener("click", () => loadDataset(datasetSelectEl.value));
+    const saved = localStorage.getItem(datasetStorageKey);
+    const initial = datasetManifest.find((d) => d.id === saved) ? saved : datasetManifest[0]?.id;
+    if (initial) {
+      datasetSelectEl.value = initial;
+      const selected = datasetManifest.find((d) => d.id === initial);
+      datasetNotesEl.textContent = selected?.notes || "";
+      loadDataset(initial);
+    } else {
+      datasetNotesEl.textContent = "No datasets available.";
+      setDatasetError("Please add a dataset entry.");
+    }
+  }
+
   // === Custom pinch zoom (removable) ===
   // Wrap everything in a single helper so it is easy to delete if it misbehaves.
   function enableCustomPinchZoom(div) {
     const activePointers = new Map();
-    let pinchState = null; // stores last distance to make the gesture incremental
-    let blockPlotly = false; // when true, stop events reaching Plotly to avoid unintended pan
-
-    // Stop the browser from handling pinch zoom so we can take over.
+    let pinchState = null;
+    let blockPlotly = false;
     div.style.touchAction = "none";
-
     function ensureRanges() {
       const lx = div.layout.xaxis;
       const ly = div.layout.yaxis;
@@ -999,85 +1165,59 @@
         });
       }
     }
-
-    // Capture listener to optionally block Plotly's own handlers during pinch
     div.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "touch") return;
       activePointers.set(e.pointerId, e);
       div.setPointerCapture(e.pointerId);
-
       if (activePointers.size >= 2) {
         blockPlotly = true;
         e.stopImmediatePropagation();
         e.preventDefault();
       }
     }, true);
-
     div.addEventListener("pointermove", (e) => {
       if (!activePointers.has(e.pointerId)) return;
       activePointers.set(e.pointerId, e);
-
-      // If we are in a pinch gesture, keep Plotly from also handling it.
       if (blockPlotly) {
         e.stopImmediatePropagation();
         e.preventDefault();
       }
-
       if (activePointers.size !== 2) return;
-
-      // Prevent the browser from also interpreting the gesture.
       e.preventDefault();
-
       const pts = Array.from(activePointers.values());
       const dist = Math.hypot(
         pts[0].clientX - pts[1].clientX,
         pts[0].clientY - pts[1].clientY
       );
-
-      // Midpoint between touches (screen space)
       const mid = {
         x: (pts[0].clientX + pts[1].clientX) / 2,
         y: (pts[0].clientY + pts[1].clientY) / 2
       };
-
       ensureRanges();
-
       const { xaxis, yaxis } = div._fullLayout || {};
       if (!xaxis || !yaxis) return;
-
-      // Convert midpoint from viewport pixels into plot-local pixels (0.._length)
       const bbox = div.getBoundingClientRect();
       const plotX = mid.x - bbox.left - xaxis._offset;
       const plotY = mid.y - bbox.top  - yaxis._offset;
-
-      // Current ranges (after any prior pinch steps)
       const curXRange = div.layout.xaxis.range.slice();
       const curYRange = div.layout.yaxis.range.slice();
-
       const xFrac = plotX / xaxis._length;
       const yFrac = plotY / yaxis._length;
       const cx = curXRange[0] + xFrac * (curXRange[1] - curXRange[0]);
-      const cy = curYRange[1] - yFrac * (curYRange[1] - curYRange[0]); // y pixels go down
-
-      // Initialize pinch state on first frame of the gesture
+      const cy = curYRange[1] - yFrac * (curYRange[1] - curYRange[0]);
       if (!pinchState) {
         pinchState = { dist };
         return;
       }
-
-      const scale = pinchState.dist / dist; // < 1 zooms in, > 1 zooms out based on last frame
+      const scale = pinchState.dist / dist;
       const xHalf = ((curXRange[1] - curXRange[0]) / 2) * scale;
       const yHalf = ((curYRange[1] - curYRange[0]) / 2) * scale;
-
       Plotly.relayout(div, {
         "xaxis.range": [cx - xHalf, cx + xHalf],
         "yaxis.range": [cy - yHalf, cy + yHalf]
       });
-
-      // Update last distance for incremental scaling
       pinchState.dist = dist;
     }, { passive: false });
-
     ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => {
       div.addEventListener(ev, (e) => {
         activePointers.delete(e.pointerId);
@@ -1091,6 +1231,8 @@
 
   //enableCustomPinchZoom(plotDiv);
   // === End custom pinch zoom block ===
+
+  initDatasetControls();
 </script>
 </body>
 
