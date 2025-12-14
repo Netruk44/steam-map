@@ -140,6 +140,9 @@ def update_description_embeddings(db, model, require_tags):
 
             # Get input json
             app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+            user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
+            if len(user_tags == 0):
+                user_tags = ["Unknown"]
 
             app_name = app_data["name"]
             app_description = app_data["detailed_description"]
@@ -162,6 +165,7 @@ Game Genres: {', '.join(app_genres)}
 Game Categories: {', '.join(app_categories)}
 Publisher: {', '.join(app_publishers)}
 Developer: {', '.join(app_developers)}
+Game Tags: {', '.join(user_tags)}
 Game Description:
 
 """
@@ -189,6 +193,10 @@ def update_review_embeddings(db, model, require_tags):
             app_data = sqlite_helpers.get_json_for_appid(conn, appid)
             if not app_data: continue
 
+            user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
+            if len(user_tags == 0):
+                user_tags = ["Unknown"]
+
             app_name = app_data["name"]
             app_platforms = [key for key, value in app_data["platforms"].items() if value]
             app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
@@ -210,6 +218,7 @@ Game Genres: {', '.join(app_genres)}
 Game Categories: {', '.join(app_categories)}
 Publisher: {', '.join(app_publishers)}
 Developer: {', '.join(app_developers)}
+Game Tags: {', '.join(user_tags)}
 
 ------
 
