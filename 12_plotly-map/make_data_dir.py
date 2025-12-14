@@ -59,6 +59,16 @@ def _safe_load_json(raw_json: str) -> Dict[str, Any]:
         return {}
 
 
+def _sharded_relpath(appid: int) -> str:
+    """
+    Build a sharded relative path like "4/46/463150.json" to avoid huge single directories.
+    """
+    s = str(appid)
+    first = s[0] if s else "0"
+    first_two = s[:2] if len(s) >= 2 else s or "0"
+    return os.path.join(first, first_two, f"{appid}.json")
+
+
 def _extract_fields(app_data: Dict[str, Any]) -> Dict[str, Any]:
     price = (
         app_data.get("price_overview", {}) or {}
@@ -155,7 +165,8 @@ def main(db_path: str, out_dir: str, verbose: bool):
                     "review_description": review_description,
                 }
 
-                out_path = os.path.join(out_dir, f"{appid}.json")
+                out_path = os.path.join(out_dir, _sharded_relpath(appid))
+                os.makedirs(os.path.dirname(out_path), exist_ok=True)
                 with open(out_path, "w", encoding="utf-8") as f:
                     json.dump(output_payload, f, ensure_ascii=True, indent=2)
 

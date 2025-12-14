@@ -409,7 +409,7 @@
   </div>
 
   
-  <script src="./data_mixed.js"></script>
+  <script src="./data.js"></script>
 
   <script>
   /* data.js looks like:
@@ -417,14 +417,7 @@
     f.write("const ys = " + json.dumps(embeddings_2d[:, 1].tolist()) + ";\n")
     f.write("const labels = " + json.dumps([x["name"] for x in html_data]) + ";\n")
     f.write("const appids = " + json.dumps(list(map(int, appids))) + ";\n")
-    f.write("const prices = " + json.dumps([x.get("price_overview", {}).get("final_formatted","No Price") for x in html_data]) + ";\n")
-    f.write("const platforms = " + json.dumps([x["platforms"] for x in html_data]) + ";\n")S
-    f.write("const screenshots = " + json.dumps([get_screenshots(x) for x in html_data]) + ";\n")
-    f.write("const categories = " + json.dumps([get_categories(x) for x in html_data]) + ";\n")
-    f.write("const release_date = " + json.dumps([x.get("release_date", {}).get("date", "-") for x in html_data]) + ";\n")
     f.write("const total_reviews = " + json.dumps([x["review_summary"].get("total_reviews", -1) for x in html_data]) + ";\n")
-    ##//f.write("const positive_reviews = " + json.dumps([x["review_summary"].get("positive_reviews", -1) for x in html_data]) + ";\n")
-    f.write("const review_description = " + json.dumps([x["review_summary"].get("review_score_desc", "<Unknown / Pending>") for x in html_data]) + ";\n")
     f.write("const review_score = " + json.dumps([x["review_summary"].get("review_score", -1) for x in html_data]) + ";\n")
   */
 
@@ -562,6 +555,103 @@
   //const baseSizes  = new Array(n).fill(8);
   const baseSizes = Array.from({ length: n }, (_, i) => reviewToSize(total_reviews?.[i]));
 
+  function shardPath(appid) {
+    const s = String(appid);
+    const first = s[0] || "0";
+    const firstTwo = s.slice(0, 2) || first;
+    return `${first}/${firstTwo}/${appid}.json`;
+    // yields "4/46/463150.json" for appid 463150
+  }
+
+  const appDataCache = new Map();
+  let selectionRequestId = 0;
+
+  async function fetchAppJson(appid) {
+    if (appDataCache.has(appid)) return appDataCache.get(appid);
+    const resp = await fetch(`./data/${shardPath(appid)}`);
+    if (!resp.ok) {
+      throw new Error(`Failed to fetch app data for ${appid} (${resp.status})`);
+    }
+    const data = await resp.json();
+    appDataCache.set(appid, data);
+    return data;
+  }
+
+  function renderPlatforms(platformsList) {
+    bannerPlatforms.innerHTML = "";
+    const normalized = Array.isArray(platformsList)
+      ? platformsList.map((p) => String(p).toLowerCase())
+      : [];
+    const platIcons = [
+      { key: "windows", src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_win.svg", alt: "Windows" },
+      { key: "mac",     src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_mac.svg", alt: "Mac" },
+      { key: "linux",   src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_linux.svg", alt: "Linux" }
+    ];
+
+    const added = [];
+    platIcons.forEach(({ key, src, alt }) => {
+      if (normalized.includes(key)) {
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = alt;
+        bannerPlatforms.appendChild(img);
+        added.push(key);
+      }
+    });
+
+    if (!added.length) {
+      const text = normalized.length ? normalized.join(", ") : "Platforms: N/A";
+      const span = document.createElement("span");
+      span.textContent = text;
+      bannerPlatforms.appendChild(span);
+    }
+  }
+
+  function renderImages(appid, name, screenshots) {
+    bannerImages.innerHTML = "";
+    const headerUrl = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
+    const imgUrls = [headerUrl];
+    if (Array.isArray(screenshots)) {
+      screenshots.forEach((s) => {
+        if (typeof s === "string" && s.trim()) imgUrls.push(s);
+      });
+    } else if (typeof screenshots === "string" && screenshots.trim()) {
+      imgUrls.push(screenshots);
+    }
+    imgUrls.forEach((src, i) => {
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = name ? `${name} image ${i === 0 ? "(header)" : i}` : "Game image";
+      bannerImages.appendChild(img);
+    });
+  }
+
+  function renderSelectionDetails(appid, label, data) {
+    const priceRaw = data?.price;
+    const priceText = priceRaw && priceRaw !== "unknown" ? priceRaw : "Price unavailable";
+
+    const catList = Array.isArray(data?.categories)
+      ? data.categories.filter((c) => typeof c === "string" && c.trim())
+      : [];
+    const tagsText = catList.length ? catList.slice(0, 5).join(", ") : "Tags unavailable";
+    bannerDetail.textContent = `Price: ${priceText} | Tags: ${tagsText}`;
+
+    const releaseRaw = data?.release_date;
+    const releaseText = (typeof releaseRaw === "string" && releaseRaw.trim() && releaseRaw !== "-")
+      ? releaseRaw
+      : "Release date unknown";
+    const reviewText = data?.review_description && data.review_description !== "unknown"
+      ? data.review_description
+      : "Reviews unavailable";
+    bannerMeta.innerHTML = `
+      <span>Release: ${releaseText}</span>
+      <span>Reviews: ${reviewText}</span>
+    `;
+
+    renderPlatforms(data?.platforms);
+    renderImages(appid, label, data?.screenshots);
+  }
+
   const data = [
     {
       x: xs,
@@ -679,7 +769,7 @@
   Plotly.newPlot(plotDiv, data, layout, config).then(() => {
     // After initial plot, we have real ranges
     // Clicking a point opens its Steam store page using the aligned appid
-    plotDiv.on("plotly_click", (evt) => {
+    plotDiv.on("plotly_click", async (evt) => {
       const pt = evt.points && evt.points[0];
       if (!pt) return;
 
@@ -692,77 +782,31 @@
       // Require a second explicit click/tap to open to avoid accidental new tabs.
       pendingSelection = { appid, label: labels[idx], url };
       bannerTitle.textContent = labels[idx] || "Selected item";
-
-      // Price
-      const price = Array.isArray(prices) ? prices[idx] : null;
-      const priceText = price || "Price unavailable";
-
-      // Tags / categories
-      const tags = Array.isArray(categories) ? categories[idx] : null;
-      let tagsText = "Tags unavailable";
-      if (Array.isArray(tags) && tags.length) {
-        tagsText = tags.slice(0, 5).join(", ");
-      } else if (typeof tags === "string" && tags.trim()) {
-        tagsText = tags;
-      }
-      bannerDetail.textContent = `Price: ${priceText} | Tags: ${tagsText}`;
-
-      // Release date + reviews
-      const release = Array.isArray(release_date) ? release_date[idx] : null;
-      const releaseText = (typeof release === "string" && release.trim()) ? release : "Release date unknown";
-      const review = Array.isArray(review_score) ? review_score[idx] : null;
-      const revNum = Number(review);
-      //const revText = Number.isFinite(recNum) ? recNum.toLocaleString("en-US") : "N/A";
-      const revText = Array.isArray(review_description) ? review_description[idx] : "ERROR: Something went wrong.";
-      bannerMeta.innerHTML = `
-        <span>Release: ${releaseText}</span>
-        <span>Reviews: ${revText}</span>
-      `;
-
-      // Platforms/icons
+      bannerDetail.textContent = "Loading details…";
+      bannerMeta.textContent = "";
       bannerPlatforms.innerHTML = "";
-      const plat = Array.isArray(platforms) ? platforms[idx] : null;
-      const platIcons = [
-        { key: "windows", src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_win.svg", alt: "Windows" },
-        { key: "mac",     src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_mac.svg", alt: "Mac" },
-        { key: "linux",   src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_linux.svg", alt: "Linux" }
-      ];
-      if (plat && typeof plat === "object") {
-        platIcons.forEach(({ key, src, alt }) => {
-          if (plat[key]) {
-            const img = document.createElement("img");
-            img.src = src;
-            img.alt = alt;
-            bannerPlatforms.appendChild(img);
-          }
-        });
-      }
-      if (!bannerPlatforms.children.length) {
-        const span = document.createElement("span");
-        span.textContent = "Platforms: N/A";
-        bannerPlatforms.appendChild(span);
-      }
-
-      // Banner images: header first, then all screenshots
       bannerImages.innerHTML = "";
-      const headerUrl = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
-      const imgUrls = [headerUrl];
-      const shots = Array.isArray(screenshots) ? screenshots[idx] : null;
-      if (Array.isArray(shots)) {
-        shots.forEach((s) => {
-          if (typeof s === "string" && s.trim()) imgUrls.push(s);
-        });
-      } else if (typeof shots === "string" && shots.trim()) {
-        imgUrls.push(shots);
-      }
-      imgUrls.forEach((src, i) => {
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = labels[idx] ? `${labels[idx]} image ${i === 0 ? "(header)" : i}` : "Game image";
-        bannerImages.appendChild(img);
-      });
       openLinkBtn.disabled = false;
       banner.hidden = false;
+
+      const requestId = ++selectionRequestId;
+      try {
+        const appJson = await fetchAppJson(appid);
+        if (requestId === selectionRequestId) {
+          renderSelectionDetails(appid, labels[idx], appJson);
+        }
+      } catch (err) {
+        console.error(err);
+        if (requestId === selectionRequestId) {
+          bannerDetail.textContent = "Details unavailable";
+          bannerMeta.innerHTML = `
+            <span>Release: -</span>
+            <span>Reviews: unknown</span>
+          `;
+          renderPlatforms([]);
+          renderImages(appid, labels[idx], []);
+        }
+      }
 
       // Update dedicated selection trace (trace index 1)
       selectedIndex = idx;
