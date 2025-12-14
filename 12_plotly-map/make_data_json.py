@@ -19,7 +19,7 @@ import umap
 # Defaults
 DEFAULT_DB_PATH = "../steam_qwen3.db"
 DEFAULT_OUTPUT = "data/data.json"
-DEFAULT_PLOT_TYPE = "mixed"  # description | reviews | mixed | exclusive-mixed
+DEFAULT_PLOT_TYPE = "exclusive-mixed"  # description | reviews | mixed | exclusive-mixed
 DEFAULT_REVIEW_WEIGHT = 0.7
 DEFAULT_BATCH_SIZE = 100
 PCA_COMPONENTS = 50
@@ -149,7 +149,6 @@ def get_exclusive_mixed_by_appid_batched(conn: sqlite3.Connection, page_size: in
             final_embedding = final_embedding / np.linalg.norm(final_embedding)
             page.append((appid, final_embedding))
         yield page
-
 
 def build_embeddings(conn: sqlite3.Connection, plot_type: str, review_weight: float, batch_size: int) -> Tuple[List[int], List[np.ndarray]]:
     appids: List[int] = []
