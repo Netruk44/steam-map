@@ -3,7 +3,7 @@ import numpy as np
 import sqlite3
 import pickle
 #import tqdm
-from tqdm.notebook import tqdm, trange
+from tqdm import tqdm, trange
 import time
 import json
 import multiprocessing
@@ -424,19 +424,11 @@ def get_screenshots(input_json):
 def get_categories(input_json):
     return [category_data["description"] for category_data in (input_json.get("genres", []) + input_json.get("categories", []))]
 
-with open("data_mixed.js", "w") as f:
+with open("data_trimmed.js", "w") as f:
     f.write("const xs = " + json.dumps(embeddings_2d[:, 0].tolist()) + ";\n")
     f.write("const ys = " + json.dumps(embeddings_2d[:, 1].tolist()) + ";\n")
     f.write("const labels = " + json.dumps([x["name"] for x in html_data]) + ";\n")
     f.write("const appids = " + json.dumps(list(map(int, appids))) + ";\n")
-    f.write("const prices = " + json.dumps([x.get("price_overview", {}).get("final_formatted","No Price") for x in html_data]) + ";\n")
-    f.write("const platforms = " + json.dumps([x["platforms"] for x in html_data]) + ";\n")
-    f.write("const screenshots = " + json.dumps([get_screenshots(x) for x in html_data]) + ";\n")
-    f.write("const categories = " + json.dumps([get_categories(x) for x in html_data]) + ";\n")
-    #f.write("const recommendations = " + json.dumps([x.get("recommendations", {}).get("total", None) for x in html_data]) + ";\n")
-    f.write("const release_date = " + json.dumps([x.get("release_date", {}).get("date", "-") for x in html_data]) + ";\n")
-    f.write("const total_reviews = " + json.dumps([x.get("review_summary", {}).get("total_reviews", -1) for x in html_data]) + ";\n")
-    #f.write("const positive_reviews = " + json.dumps([x["review_summary"].get("positive_reviews", -1) for x in html_data]) + ";\n")
-    f.write("const review_description = " + json.dumps([x.get("review_summary", {}).get("review_description", "[Unknown / Pending]") for x in html_data]) + ";\n")
-    f.write("const review_score = " + json.dumps([x.get("review_summary", {}).get("review_score", -1) for x in html_data]) + ";\n")
+    f.write("const total_reviews = " + json.dumps([x["review_summary"].get("total_reviews", -1) for x in html_data]) + ";\n")
+    f.write("const review_score = " + json.dumps([x["review_summary"].get("review_score", -1) for x in html_data]) + ";\n")
 
