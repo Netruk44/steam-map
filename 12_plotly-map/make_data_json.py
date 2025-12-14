@@ -21,23 +21,42 @@ DEFAULT_DB_PATH = "../steam_qwen3.db"
 DEFAULT_OUTPUT = "data/data.json"
 DEFAULT_PLOT_TYPE = "mixed"  # description | reviews | mixed | exclusive-mixed
 DEFAULT_REVIEW_WEIGHT = 0.7
-DEFAULT_BATCH_SIZE = 100
+DEFAULT_BATCH_SIZE = 1000
 PCA_COMPONENTS = 50
 RANDOM_STATE = 42
 
 
-def mean_pooling(embeddings: Sequence[np.ndarray]) -> np.ndarray:
-    mean = np.sum(embeddings, axis=0) / len(embeddings)
+def pool_description_embeddings(embeddings: Sequence[np.ndarray]) -> np.ndarray:
+    """
+    Description embeddings should be 2-D (chunks x dim). Mean-pool across chunks.
+    """
+    rows: List[np.ndarray] = []
+    for emb in embeddings:
+        arr = np.asarray(emb)
+        if arr.size == 0:
+            raise ValueError("Empty description embedding array")
+        if arr.ndim != 2:
+            raise ValueError(f"Description embedding has rank {arr.ndim}, expected 2; shape={arr.shape}")
+        rows.extend([arr[i] for i in range(arr.shape[0])])
+    mean = np.sum(rows, axis=0) / len(rows)
     return mean / np.linalg.norm(mean)
 
 
-def pool_description_embeddings(embeddings: Sequence[np.ndarray]) -> np.ndarray:
-    return mean_pooling(embeddings)
-
-
 def pool_review_embeddings(embeddings: dict) -> np.ndarray:
-    flat_embeddings = [review_embedding for review_id in embeddings for review_embedding in embeddings[review_id]]
-    return mean_pooling(flat_embeddings)
+    """
+    Review embeddings should be 3-D: (reviews, chunks, dim). Mean-pool across all reviews/chunks.
+    """
+    rows: List[np.ndarray] = []
+    for review_embedding in embeddings.values():
+        arr = np.asarray(review_embedding)
+        if arr.size == 0:
+            raise ValueError("Empty review embedding array")
+        if arr.ndim != 3:
+            raise ValueError(f"Review embedding has rank {arr.ndim}, expected 3; shape={arr.shape}")
+        reshaped = arr.reshape(-1, arr.shape[-1])
+        rows.extend([reshaped[i] for i in range(reshaped.shape[0])])
+    mean = np.sum(rows, axis=0) / len(rows)
+    return mean / np.linalg.norm(mean)
 
 
 def get_any_description_embedding(conn: sqlite3.Connection) -> np.ndarray:
