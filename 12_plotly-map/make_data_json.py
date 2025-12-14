@@ -44,17 +44,17 @@ def pool_description_embeddings(embeddings: Sequence[np.ndarray]) -> np.ndarray:
 
 def pool_review_embeddings(embeddings: dict) -> np.ndarray:
     """
-    Review embeddings should be 3-D: (reviews, chunks, dim). Mean-pool across all reviews/chunks.
+    Review embeddings arrive as a dict of review_id -> 2-D array (chunks x dim).
+    Mean-pool across all review chunks.
     """
     rows: List[np.ndarray] = []
     for review_embedding in embeddings.values():
         arr = np.asarray(review_embedding)
         if arr.size == 0:
             raise ValueError("Empty review embedding array")
-        if arr.ndim != 3:
-            raise ValueError(f"Review embedding has rank {arr.ndim}, expected 3; shape={arr.shape}")
-        reshaped = arr.reshape(-1, arr.shape[-1])
-        rows.extend([reshaped[i] for i in range(reshaped.shape[0])])
+        if arr.ndim != 2:
+            raise ValueError(f"Review embedding has rank {arr.ndim}, expected 2; shape={arr.shape}")
+        rows.extend([arr[i] for i in range(arr.shape[0])])
     mean = np.sum(rows, axis=0) / len(rows)
     return mean / np.linalg.norm(mean)
 
