@@ -355,7 +355,7 @@ def insert_review_embeddings(conn: sqlite3.Connection, recommendationid: int, em
     conn.commit()
     c.close()
 
-def get_game_appids_without_description_embeddings(conn: sqlite3.Connection) -> Set[int]:
+def get_game_appids_without_description_embeddings(conn: sqlite3.Connection, require_tags: bool = False) -> Set[int]:
     """
     Gets all appids from the input SQLite database that do not have description embeddings.
 
@@ -369,13 +369,21 @@ def get_game_appids_without_description_embeddings(conn: sqlite3.Connection) -> 
 
     c = conn.cursor()
 
-    c.execute('''
-        SELECT appid, content_descriptors FROM appdetails 
-        WHERE appid NOT IN (
-            SELECT appid FROM description_embeddings
-        )
-        AND type = 'game'
-    ''')
+    if require_tags:        
+        c.execute('''
+            SELECT appid, content_descriptors FROM appdetails 
+            WHERE appid NOT IN (SELECT appid FROM description_embeddings)
+                AND type = 'game'
+                AND EXISTS (SELECT 1 FROM app_tags WHERE app_tags.appid = appdetails.appid) 
+        ''')
+    else:
+        c.execute('''
+            SELECT appid, content_descriptors FROM appdetails 
+            WHERE appid NOT IN (
+                SELECT appid FROM description_embeddings
+            )
+            AND type = 'game'
+        ''')
 
     # Only return appids for games whose content descriptors does not contain any banned descriptors
     appids = [appid[0] for appid in c.fetchall() if not any(descriptor in banned_descriptors for descriptor in json.loads(appid[1]))]
@@ -384,7 +392,7 @@ def get_game_appids_without_description_embeddings(conn: sqlite3.Connection) -> 
 
     return set(appids)
 
-def get_recommendationids_without_embeddings(conn):
+def get_recommendationids_without_embeddings(conn, require_tags: bool = False):
     """
     Gets all recommendationids from the input SQLite database that do not have embeddings.
 
@@ -398,14 +406,24 @@ def get_recommendationids_without_embeddings(conn):
 
     c = conn.cursor()
 
-    c.execute('''
-        SELECT recommendationid, content_descriptors FROM appreviews
-        JOIN appdetails USING (appid)
-        WHERE recommendationid NOT IN (
-            SELECT recommendationid FROM review_embeddings
-        ) AND type = 'game'
-        ORDER BY random() ASC 
-    ''')
+    if require_tags:
+        c.execute('''
+            SELECT recommendationid, content_descriptors FROM appreviews
+            JOIN appdetails USING (appid)
+            WHERE recommendationid NOT IN (SELECT recommendationid FROM review_embeddings) 
+                AND type = 'game'
+                AND EXISTS (SELECT 1 FROM app_tags WHERE app_tags.appid = appreviews.appid)
+            ORDER BY random() ASC 
+        ''')
+    else:
+        c.execute('''
+            SELECT recommendationid, content_descriptors FROM appreviews
+            JOIN appdetails USING (appid)
+            WHERE recommendationid NOT IN (
+                SELECT recommendationid FROM review_embeddings
+            ) AND type = 'game'
+            ORDER BY random() ASC 
+        ''')
 
     ## Only return recommendationids for games whose content descriptors does not contain any banned descriptors
     recommendationids = [recommendationid[0] for recommendationid in c.fetchall() if not any(descriptor in banned_descriptors for descriptor in json.loads(recommendationid[1]))]

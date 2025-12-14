@@ -14,6 +14,9 @@ COLOR_RESET = "\x1b[0m"
 LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + COLOR_BOLD + ' %(levelname)s:' + COLOR_RESET + ' %(message)s'
 
 
+REQUIRE_TAGS = False
+
+
 def clear_model_cache(model: Any):
     """
     Free cached inference buffers so long runs do not balloon memory usage.
@@ -126,11 +129,10 @@ def update_description_embeddings(db, model):
     with sqlite_helpers.create_connection(db) as conn:
 
         # Find game app ids that need embeddings
-        appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn)
+        appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn, require_tags=REQUIRE_TAGS)
 
         # Update embeddings
         logging.info(f"Updating {len(appids_need_updating)} description embeddings")
-        logging.info("NOTE: This only includes game appids, not all appids.")
 
         bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.1)
         for appid in bar:
@@ -175,7 +177,8 @@ Game Description:
 def update_review_embeddings(db, model):
 
     with sqlite_helpers.create_connection(db) as conn:
-        new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn)
+        new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn, require_tags = REQUIRE_TAGS)
+
         logging.info(f"Updating {len(new_recommendationids)} review embeddings")
 
         # Update reviews
