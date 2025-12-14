@@ -141,7 +141,7 @@ def update_description_embeddings(db, model, require_tags):
             # Get input json
             app_data = sqlite_helpers.get_json_for_appid(conn, appid)
             user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
-            if len(user_tags == 0):
+            if len(user_tags) == 0:
                 user_tags = ["Unknown"]
 
             app_name = app_data["name"]
@@ -194,7 +194,7 @@ def update_review_embeddings(db, model, require_tags):
             if not app_data: continue
 
             user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
-            if len(user_tags == 0):
+            if len(user_tags) == 0:
                 user_tags = ["Unknown"]
 
             app_name = app_data["name"]

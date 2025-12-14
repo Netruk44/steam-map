@@ -241,6 +241,38 @@ def get_json_for_appid(conn: sqlite3.Connection, appid: int) -> Dict[str, Any]:
 
     return json.loads(datajson)
 
+def get_tags_for_appid(conn: sqlite3.Connection, appid: int) -> List[str]:
+    """
+    Gets the tags for an app id.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        appid (int): The appid to retrieve tag data for
+    
+    Returns:
+        List[str]: The list of tags for the game. Empty if none exist in the db.
+    """
+    logging.debug("Getting tags from SQLite database")
+
+    c = conn.cursor()
+
+    c.execute('''
+        SELECT tags.name
+        FROM app_tags
+        JOIN tags USING (tagid)
+        WHERE appid = ?
+    ''', (appid,))
+
+    result = c.fetchall()
+
+    if result is None:
+        return []
+
+    tags = [row[0] for row in result]
+    c.close()
+
+    return tags
+
 def get_input_appids_for_reviews(conn: sqlite3.Connection) -> Set[int]:
     """
     Gets all appids from the input SQLite database that have reviews.
