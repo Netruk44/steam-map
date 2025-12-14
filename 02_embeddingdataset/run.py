@@ -14,9 +14,6 @@ COLOR_RESET = "\x1b[0m"
 LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + COLOR_BOLD + ' %(levelname)s:' + COLOR_RESET + ' %(message)s'
 
 
-REQUIRE_TAGS = False
-
-
 def clear_model_cache(model: Any):
     """
     Free cached inference buffers so long runs do not balloon memory usage.
@@ -35,8 +32,9 @@ def clear_model_cache(model: Any):
 @click.option('--embed-review', default='Represent a video game that a player would review as: ', help='Embedding instruction for game reviews')
 @click.option('--model-name', default=None, help='Name of the embedding model to use (defaults depend on --model-type)')
 @click.option('--model-type', default='qwen3', type=click.Choice(['qwen3'], case_sensitive=False), help='Embedding model family to use')
+@click.option('--require-tags', is_flag=True, help='Whether a game needs to have tags in order to be embedded.')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, embed_description, embed_review, model_name, model_type, verbose):
+def main(db, embed_description, embed_review, model_name, model_type, require_tags, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     # Load input sqlite database
     # Check output tables & create if necessary
@@ -87,11 +85,11 @@ def main(db, embed_description, embed_review, model_name, model_type, verbose):
 
     # Update game descriptions
     model.embedding_instruction = embed_description
-    update_description_embeddings(db, model)
+    update_description_embeddings(db, model, require_tags)
 
     # Update game reviews
     model.embedding_instruction = embed_review
-    update_review_embeddings(db, model)
+    update_review_embeddings(db, model, require_tags)
 
 def generate_embeddings_for_contents(
         file_contents: str,
@@ -124,12 +122,12 @@ def generate_embeddings_for_contents(
     
     return all_embeddings
 
-def update_description_embeddings(db, model):
+def update_description_embeddings(db, model, require_tags):
 
     with sqlite_helpers.create_connection(db) as conn:
 
         # Find game app ids that need embeddings
-        appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn, require_tags=REQUIRE_TAGS)
+        appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn, require_tags)
 
         # Update embeddings
         logging.info(f"Updating {len(appids_need_updating)} description embeddings")
@@ -174,10 +172,10 @@ Game Description:
             sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
             clear_model_cache(model)
 
-def update_review_embeddings(db, model):
+def update_review_embeddings(db, model, require_tags):
 
     with sqlite_helpers.create_connection(db) as conn:
-        new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn, require_tags = REQUIRE_TAGS)
+        new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn, require_tags)
 
         logging.info(f"Updating {len(new_recommendationids)} review embeddings")
 
