@@ -492,7 +492,7 @@
         </div>
         <div id="dataset-error" role="alert"></div>
       </div>
-      <h3>Work In Progress!</h3>
+      <h3>IMPORTANT: Early Work In Progress!</h3>
       <p>This whole thing is still a work-in-progress. Lots of data isn't fetched yet, so current positions might look a little strange, especially if it's a gray dot.</p>
       <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>
       <h3>What is this showing?</h3>
@@ -535,7 +535,8 @@
     //{ id: "8b",      label: "8B model layout", file: "./data/data_8b.json", notes: "Coordinates from the 8B model." }
     { id: "06n-notags", label: "0.6B model - no user tags", file: "./data/data_06b_notags.json", notes: "(~60% complete, paused) Positions on map created by qwen3-embedding-0.6b.\n\nWas supplied with game title, description, steam categories and user reviews.\n\nNotably missing from this text is the user-generated tags which describe the game (e.g. 2D, Roguelike, etc.)" },
     //{ id: "06b-tags", label: "0.6B model - no user tags", file: "./data/data.json", notes: "The smaller model, was shown the game's tags." },
-    { id: "4b-notags", label: "4B model - no user tags", file: "./data/data_4b_notags.json", notes: "(~11% complete, reviews are processing) Positions on map created by qwen3-embedding-4b.\n\nWas supplied with game title, description, steam categories and user reviews.\n\nNotably missing from this text is the user-generated tags which describe the game (e.g. 2D, Roguelike, etc.)" },
+    { id: "4b-ex-nt", label: "4B model - no user tags", file: "./data/data_4b_exclusive_notags.json", notes: "(~11% complete, reviews are processing) Positions on map created by qwen3-embedding-4b.\n\nWas supplied with game title, description, steam categories and user reviews.\n\nNotably missing from this text is the user-generated tags which describe the game (e.g. 2D, Roguelike, etc.)" },
+    { id: "4b-notags", label: "4B model (alt) - no user tags", file: "./data/data_4b_notags.json", notes: "Same as regular 4B model, but when a game has no reviews or its reviews aren't processed yet its position is based entirely off of its store description (instead of leaving it out from the map). All games are represented, but point positions are strange, not recommended." },
     //{ id: "4b-tags", label: "4B model - no user tags", file: "./data/data_4b_notags.json", notes: "The larger model, was shown the game's tags." },
   ];
   const sharedDataUrl = "./data/shared.json";
