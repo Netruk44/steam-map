@@ -21,7 +21,7 @@ DEFAULT_DB_PATH = "../steam_qwen3.db"
 DEFAULT_OUTPUT = "data/data.json"
 DEFAULT_PLOT_TYPE = "mixed"  # description | reviews | mixed | exclusive-mixed
 DEFAULT_REVIEW_WEIGHT = 0.7
-DEFAULT_BATCH_SIZE = 1000
+DEFAULT_BATCH_SIZE = 100
 PCA_COMPONENTS = 50
 RANDOM_STATE = 42
 

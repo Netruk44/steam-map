@@ -10,7 +10,7 @@ from typing import Dict, Tuple
 from pathlib import Path
 
 DEFAULT_DB_PATH = "../steam_qwen3.db"
-DEFAULT_OUTPUT = "shared.json"
+DEFAULT_OUTPUT = "data/shared.json"
 
 
 def load_review_summary_map(conn: sqlite3.Connection) -> Dict[int, Tuple[int, int]]:

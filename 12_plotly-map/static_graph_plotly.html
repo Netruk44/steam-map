@@ -502,11 +502,15 @@
   const highlightSizeScale = 1.375;
 
   const datasetManifest = [
-    { id: "default", label: "Default layout", file: "./data/data.json", notes: "Primary embedding layout." },
-    { id: "mixed",   label: "Mixed sources", file: "./data/data_mixed.json", notes: "Alternate mix of embeddings." },
-    { id: "8b",      label: "8B model layout", file: "./data/data_8b.json", notes: "Coordinates from the 8B model." }
+    //{ id: "default", label: "Default layout", file: "./data/data.json", notes: "Primary embedding layout." },
+    //{ id: "mixed",   label: "Mixed sources", file: "./data/data_mixed.json", notes: "Alternate mix of embeddings." },
+    //{ id: "8b",      label: "8B model layout", file: "./data/data_8b.json", notes: "Coordinates from the 8B model." }
+    { id: "06n-notags", label: "0.6B model - no user tags", file: "./data/data_06b_notags.json", notes: "(~60% complete, discontinued) The smaller model, was not shown the game's tags." },
+    //{ id: "06b-tags", label: "0.6B model - no user tags", file: "./data/data.json", notes: "The smaller model, was shown the game's tags." },
+    { id: "4b-notags", label: "4B model - no user tags", file: "./data/data_4b_notags.json", notes: "(~10% complete) The larger model, was not shown the game's tags." },
+    //{ id: "4b-tags", label: "4B model - no user tags", file: "./data/data_4b_notags.json", notes: "The larger model, was shown the game's tags." },
   ];
-  const sharedDataUrl = "./shared.json";
+  const sharedDataUrl = "./data/shared.json";
   const datasetStorageKey = "steam-map-dataset-id";
 
   let sharedByAppId = null;
