@@ -478,6 +478,9 @@
       <button id="close-about-btn" type="button" aria-label="Close about panel">Close</button>
       <h2 id="about-title">Steam Game Map</h2>
       <p id="about-intro">An experiment in Steam game discovery.</p>
+      <h3>IMPORTANT: Early Work In Progress!</h3>
+      <p>This whole thing is still a work-in-progress. Lots of data isn't fetched yet, so current positions might look a little strange, especially when the game is represented as a gray dot.</p>
+      <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>
       <h3>Dataset Selection</h3>
       <p>Select from a number of different ways of looking at the same list of games on the Steam Store. Different datasets use different 'perspectives', so points which are close in one dataset may be distant in another.</p>
       <div class="dataset-section" aria-label="Dataset selector">
@@ -493,9 +496,6 @@
         </div>
         <div id="dataset-error" role="alert"></div>
       </div>
-      <h3>IMPORTANT: Early Work In Progress!</h3>
-      <p>This whole thing is still a work-in-progress. Lots of data isn't fetched yet, so current positions might look a little strange, especially when the game is represented as a gray dot.</p>
-      <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>
       <h3>What is this showing?</h3>
       <p>This is an embedding-based map of every game in the Steam store, plotted in 2D so you can visually browse the landscape. Each point is a game: its size scales with review volume, its color reflects overall review sentiment, and its position comes from a learned embedding of the game's description and reviews. The dataset's description shows you which model generated the positions.</p>
       <p>The dataset covers more than 160,000 games and encompasses roughly 6 million reviews (final counts TBD, this is just my current final estimate).</p>
