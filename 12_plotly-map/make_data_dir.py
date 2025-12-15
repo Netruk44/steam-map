@@ -4,13 +4,14 @@ Generates a sharded data directory containing steam store information about each
 Requires:
 - appdetails table populated
 - appdetails_reviewsummary populated (technically optional, but basically required)
+- app_tags table populated (technically optional, but basically required)
 """
 
 import json
 import logging
 import os
 import sqlite3
-from typing import Dict, Any, Iterable
+from typing import Dict, Any, Iterable, List
 
 import click
 import tqdm
@@ -115,6 +116,32 @@ def _extract_fields(app_data: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def _load_app_tags(conn: sqlite3.Connection) -> Dict[int, List[str]]:
+    """Returns mapping of appid -> list of tag names."""
+    cur = conn.cursor()
+    try:
+        cur.execute(
+            """
+            SELECT at.appid, t.name
+            FROM app_tags AS at
+            JOIN tags AS t ON t.tagid = at.tagid
+            """
+        )
+        rows = cur.fetchall()
+    except sqlite3.Error:
+        # Tables may not exist; fall back to empty mapping
+        return {}
+    finally:
+        cur.close()
+
+    tag_map: Dict[int, List[str]] = {}
+    for appid, tag_name in rows:
+        if not tag_name:
+            continue
+        tag_map.setdefault(appid, []).append(tag_name)
+    return tag_map
+
+
 @click.command()
 @click.option("--db", "db_path", required=True, help="Path to SQLite database file")
 @click.option(
@@ -139,6 +166,8 @@ def main(db_path: str, out_dir: str, verbose: bool):
     with _connect(db_path) as conn:
         review_map = _load_review_descriptions(conn)
         logging.info("Loaded %d review summaries", len(review_map))
+        tags_map = _load_app_tags(conn)
+        logging.info("Loaded tags for %d apps", len(tags_map))
 
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) FROM appdetails")
@@ -171,6 +200,7 @@ def main(db_path: str, out_dir: str, verbose: bool):
                     "appid": appid,
                     **extracted,
                     "review_description": review_description,
+                    "tags": tags_map.get(appid, []),
                 }
 
                 out_path = os.path.join(out_dir, _sharded_relpath(appid))

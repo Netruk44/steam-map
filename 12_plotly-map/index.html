@@ -143,13 +143,16 @@
       gap: 12px;
       align-items: center;
       min-width: 0;
+      flex: 1;
     }
 
     #selection-banner .selection-text {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
       min-width: 0;
+      max-width: 400pt;
+      flex: 1;
     }
 
     #selection-banner strong {
@@ -162,20 +165,91 @@
     }
 
     #selection-detail {
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
-    }
-
-    #selection-platforms {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
       align-items: center;
     }
 
-    #selection-platforms img {
-      width: 18px;
-      height: 18px;
-      filter: brightness(1.1) drop-shadow(0 0 6px rgba(102,192,244,0.35));
+    #selection-detail .detail-pill {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      color: #e5eef7;
+      border-radius: 10px;
+      padding: 3px 7px;
+      font-size: 11px;
+      display: inline-flex;
+      gap: 5px;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,0,0,0.3) inset;
+    }
+
+    #selection-detail .detail-pill strong {
+      font-weight: 700;
+      color: #9dd5ff;
+      letter-spacing: 0.01em;
+      font-size: 11px;
+    }
+
+    #selection-tags {
+      margin-top: 2px;
+    }
+
+    #selection-tags .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    #selection-tags .tag-label {
+      font-weight: 600;
+      color: #c7d5e0;
+      letter-spacing: 0.01em;
+    }
+
+    #selection-tags .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    #selection-tags .tag-pill {
+      background: linear-gradient(180deg, #1b2838 0%, #0f1a26 100%);
+      border: 1px solid rgba(102, 192, 244, 0.35);
+      color: #c7d5e0;
+      border-radius: 14px;
+      padding: 3px 9px;
+      font-size: 11px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+
+    .platform-pill .platform-icons {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .platform-pill img {
+      width: 16px;
+      height: 16px;
+      filter: brightness(1.1) drop-shadow(0 0 4px rgba(102,192,244,0.25));
+    }
+
+    #selection-tags .tag-pill:focus-visible {
+      outline: 1px solid #66c0f4;
+      outline-offset: 2px;
+    }
+
+    #selection-tags .tag-empty {
+      color: var(--muted);
+    }
+
+    #selection-platforms {
+      display: none;
     }
 
     .banner-strip {
@@ -184,7 +258,8 @@
       align-items: center;
       overflow-x: auto;
       padding: 4px 0;
-      max-width: 360px;
+      flex: 1;
+      justify-content: flex-end;
     }
 
     .banner-strip img {
@@ -215,6 +290,8 @@
       }
       .banner-strip {
         max-width: 100%;
+        width: 100%;
+        justify-content: flex-start;
       }
       #open-link-btn {
         width: 100%;
@@ -261,6 +338,10 @@
       gap: 10px;
       font-size: 12px;
       color: #c7d5e0;
+    }
+
+    .selection-meta:empty {
+      display: none;
     }
 
     .selection-meta span {
@@ -462,8 +543,9 @@
       <div class="selection-text">
         <strong id="selection-title">Select a point</strong>
         <div id="selection-detail"></div>
-        <div id="selection-meta" class="selection-meta"></div>
         <div id="selection-platforms" class="platforms"></div>
+        <div id="selection-meta" class="selection-meta"></div>
+        <div id="selection-tags"></div>
       </div>
       <div id="selection-images" class="banner-strip"></div>
     </div>
@@ -581,6 +663,7 @@
   const banner    = document.getElementById("selection-banner");
   const bannerTitle = document.getElementById("selection-title");
   const bannerDetail= document.getElementById("selection-detail");
+  const bannerTags  = document.getElementById("selection-tags");
   const bannerPlatforms = document.getElementById("selection-platforms");
   const bannerImages = document.getElementById("selection-images");
   const openLinkBtn = document.getElementById("open-link-btn");
@@ -873,6 +956,7 @@
     bannerPlatforms.innerHTML = "";
     bannerImages.innerHTML = "";
     bannerMeta.innerHTML = "";
+    bannerTags.innerHTML = "";
     openLinkBtn.disabled = true;
     banner.hidden = true;
   }
@@ -1003,6 +1087,7 @@
       bannerMeta.textContent = "";
       bannerPlatforms.innerHTML = "";
       bannerImages.innerHTML = "";
+      bannerTags.innerHTML = "";
       openLinkBtn.disabled = false;
       banner.hidden = false;
       const requestId = ++selectionRequestId;
@@ -1014,12 +1099,19 @@
       } catch (err) {
         console.error(err);
         if (requestId === selectionRequestId) {
-          bannerDetail.textContent = "Details unavailable";
-          bannerMeta.innerHTML = `
-            <span>Release: -</span>
-            <span>Reviews: unknown</span>
+          bannerDetail.innerHTML = `
+            <span class="detail-pill"><strong>Price</strong><span>Unavailable</span></span>
+            <span class="detail-pill"><strong>Release</strong><span>-</span></span>
+            <span class="detail-pill"><strong>Reviews</strong><span>unknown</span></span>
           `;
-          renderPlatforms([]);
+          bannerMeta.innerHTML = "";
+          bannerTags.innerHTML = `
+            <div class="tag-row">
+              <span class="tag-label">Tags:</span>
+              <div class="tag-list"><span class="tag-empty">Tags unavailable</span></div>
+            </div>
+          `;
+          bannerDetail.appendChild(renderPlatforms([]));
           renderImages(appid, labels[idx], []);
         }
       }
@@ -1029,7 +1121,6 @@
   }
 
   function renderPlatforms(platformsList) {
-    bannerPlatforms.innerHTML = "";
     const normalized = Array.isArray(platformsList)
       ? platformsList.map((p) => String(p).toLowerCase())
       : [];
@@ -1038,22 +1129,36 @@
       { key: "mac",     src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_mac.svg", alt: "Mac" },
       { key: "linux",   src: "https://cdn.akamai.steamstatic.com/store/icons/icon_platform_linux.svg", alt: "Linux" }
     ];
+    const pill = document.createElement("span");
+    pill.className = "detail-pill platform-pill";
+    const label = document.createElement("strong");
+    label.textContent = "Platforms";
+    pill.appendChild(label);
+
+    const iconsWrap = document.createElement("span");
+    iconsWrap.className = "platform-icons";
     const added = [];
     platIcons.forEach(({ key, src, alt }) => {
       if (normalized.includes(key)) {
         const img = document.createElement("img");
         img.src = src;
         img.alt = alt;
-        bannerPlatforms.appendChild(img);
+        img.width = 16;
+        img.height = 16;
+        iconsWrap.appendChild(img);
         added.push(key);
       }
     });
+
     if (!added.length) {
-      const text = normalized.length ? normalized.join(", ") : "Platforms: N/A";
+      const text = normalized.length ? normalized.join(", ") : "N/A";
       const span = document.createElement("span");
       span.textContent = text;
-      bannerPlatforms.appendChild(span);
+      iconsWrap.appendChild(span);
     }
+
+    pill.appendChild(iconsWrap);
+    return pill;
   }
 
   function renderImages(appid, name, screenshots) {
@@ -1078,11 +1183,6 @@
   function renderSelectionDetails(appid, label, data) {
     const priceRaw = data?.price;
     const priceText = priceRaw && priceRaw !== "unknown" ? priceRaw : "Price unavailable";
-    const catList = Array.isArray(data?.categories)
-      ? data.categories.filter((c) => typeof c === "string" && c.trim())
-      : [];
-    const tagsText = catList.length ? catList.slice(0, 5).join(", ") : "Tags unavailable";
-    bannerDetail.textContent = `Price: ${priceText} | Tags: ${tagsText}`;
     const releaseRaw = data?.release_date;
     const releaseText = (typeof releaseRaw === "string" && releaseRaw.trim() && releaseRaw !== "-")
       ? releaseRaw
@@ -1090,11 +1190,62 @@
     const reviewText = data?.review_description && data.review_description !== "unknown"
       ? data.review_description
       : "Reviews unavailable";
-    bannerMeta.innerHTML = `
-      <span>Release: ${releaseText}</span>
-      <span>Reviews: ${reviewText}</span>
-    `;
-    renderPlatforms(data?.platforms);
+    const tagsList = Array.isArray(data?.tags)
+      ? data.tags.filter((t) => typeof t === "string" && t.trim())
+      : [];
+    const catList = Array.isArray(data?.categories)
+      ? data.categories.filter((c) => typeof c === "string" && c.trim())
+      : [];
+    const chosenTags = tagsList.length ? tagsList : catList;
+    bannerDetail.innerHTML = "";
+    bannerMeta.innerHTML = "";
+    bannerTags.innerHTML = "";
+
+    const detailItems = [
+      { label: "Price", value: priceText },
+      { label: "Release", value: releaseText },
+      { label: "Reviews", value: reviewText },
+    ];
+    detailItems.forEach(({ label, value }) => {
+      const pill = document.createElement("span");
+      pill.className = "detail-pill";
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      const text = document.createElement("span");
+      text.textContent = value;
+      pill.appendChild(strong);
+      pill.appendChild(text);
+      bannerDetail.appendChild(pill);
+    });
+
+    const platformsPill = renderPlatforms(data?.platforms);
+    bannerDetail.appendChild(platformsPill);
+
+    const tagsRow = document.createElement("div");
+    tagsRow.className = "tag-row";
+    const tagLabel = document.createElement("span");
+    tagLabel.className = "tag-label";
+    tagLabel.textContent = "Tags:";
+    tagsRow.appendChild(tagLabel);
+
+    const tagListEl = document.createElement("div");
+    tagListEl.className = "tag-list";
+    if (chosenTags.length) {
+      chosenTags.slice(0, 6).forEach((tag) => {
+        const pill = document.createElement("span");
+        pill.className = "tag-pill";
+        pill.textContent = tag;
+        tagListEl.appendChild(pill);
+      });
+    } else {
+      const noTags = document.createElement("span");
+      noTags.className = "tag-empty";
+      noTags.textContent = "Tags unavailable";
+      tagListEl.appendChild(noTags);
+    }
+    tagsRow.appendChild(tagListEl);
+    bannerTags.appendChild(tagsRow);
+
     renderImages(appid, label, data?.screenshots);
   }
 
