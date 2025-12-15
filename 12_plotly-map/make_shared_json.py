@@ -2,6 +2,8 @@
 """
 Generate shared.json mapping appid -> {label, total_reviews, review_score}
 for use by the Plotly front-end.
+Requirements:
+- appdetails populated with json
 """
 import argparse
 import json
