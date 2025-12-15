@@ -1,5 +1,4 @@
 data/
-*.js
 *.json
 *.zip
 *.zstd
