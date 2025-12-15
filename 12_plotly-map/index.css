@@ -272,6 +272,34 @@ body {
   box-shadow: 0 12px 22px rgba(0,0,0,0.55), 0 0 0 1px rgba(102,192,244,0.35) inset;
 }
 
+#image-popover {
+  position: fixed;
+  z-index: 30;
+  border: 1px solid var(--border);
+  background: rgba(9, 15, 22, 0.94);
+  box-shadow: 0 14px 32px rgba(0,0,0,0.55), 0 0 0 1px rgba(102,192,244,0.35) inset;
+  padding: 6px;
+  border-radius: 12px;
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 140ms ease, transform 140ms ease;
+  pointer-events: none;
+}
+
+#image-popover.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+#image-popover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+}
+
 @media (max-width: 640px) {
   #selection-banner {
     flex-direction: column;
