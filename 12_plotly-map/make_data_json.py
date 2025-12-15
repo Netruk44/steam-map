@@ -2,6 +2,8 @@
 """
 Generate a Plotly-friendly dataset JSON with xs/ys/appids from the embeddings database.
 Outputs: {"xs": [...], "ys": [...], "appids": [...]}
+Requires:
+- At least some description and/or review embeddings generated (depending on settings)
 """
 import argparse
 import json

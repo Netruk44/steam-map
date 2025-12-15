@@ -1,3 +1,11 @@
+
+"""
+Generates a sharded data directory containing steam store information about each app.
+Requires:
+- appdetails table populated
+- appdetails_reviewsummary populated (technically optional, but basically required)
+"""
+
 import json
 import logging
 import os
