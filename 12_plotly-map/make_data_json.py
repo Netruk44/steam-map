@@ -10,6 +10,7 @@ import sqlite3
 import time
 from typing import Iterable, List, Sequence, Tuple
 from pathlib import Path
+import os
 
 import numpy as np
 from tqdm import trange
@@ -219,6 +220,10 @@ def main():
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE, help="Batch size for loading embeddings")
     args = parser.parse_args()
 
+    if not os.path.exists(args.db):
+        print(f"ERROR: Input database \"{args.db}\" does not exist.")
+        return
+    
     conn = sqlite3.connect(args.db)
 
     start_time = time.time()
