@@ -100,8 +100,10 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
         last_appreviews_count = None
 
         for appid in bar:
-            if last_appid is not None:
-                bar.set_postfix(appid=str(last_appid), reviews=str(last_appreviews_count))
+            if last_appid is not None and last_appreviews_count is not None:
+                bar.set_postfix(prev_appid=str(last_appid), prev_reviews=str(last_appreviews_count))
+            else:
+                bar.set_postfix(curr_appid=str(appid))
             
             last_appid = appid
             last_appreviews_count = None

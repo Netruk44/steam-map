@@ -134,9 +134,9 @@ def main(db, limit, update_all, language, verbose):
 
     for appid in bar:
         if last_appid is not None and last_tagcount is not None:
-            bar.set_postfix(appid=str(appid), tagcount=str(last_tagcount))
+            bar.set_postfix(prev_appid=str(appid), prev_tagcount=str(last_tagcount))
         else:
-            bar.set_postfix(appid=str(appid))
+            bar.set_postfix(curr_appid=str(appid))
         should_mark_as_updated = True
         try:
             tag_ids = fetch_tag_ids_for_app(client, appid)
@@ -149,6 +149,7 @@ def main(db, limit, update_all, language, verbose):
             raise
         except Exception as e:
             logging.warning("Failed to get tags for appid %s. Skipping...", appid)
+            last_tagcount = None
             logging.debug(e)
         finally:
             if should_mark_as_updated:
