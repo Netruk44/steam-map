@@ -24,7 +24,7 @@ def table_exists(conn: sqlite3.Connection, table: str, schema: str = "main") -> 
     ).fetchone()
     return row is not None
 
-def merge_table(dest_db: str, src_db: str, table: str) -> int:
+def merge_table(dest_db: str, src_db: str, table: str, replace: bool = False) -> int:
     conn = sqlite3.connect(dest_db)
     try:
         conn.execute("PRAGMA foreign_keys=ON")
@@ -46,10 +46,10 @@ def merge_table(dest_db: str, src_db: str, table: str) -> int:
             )
 
         col_list = ", ".join(qident(c) for c in dest_cols)
+        conflict_action = "REPLACE" if replace else "IGNORE"
 
-        # Insert or ignore relies on a UNIQUE constraint / PRIMARY KEY to detect duplicates.
         sql = (
-            f"INSERT OR IGNORE INTO {qident('main')}.{qident(table)} ({col_list}) "
+            f"INSERT OR {conflict_action} INTO {qident('main')}.{qident(table)} ({col_list}) "
             f"SELECT {col_list} FROM {qident('src')}.{qident(table)}"
         )
 
@@ -63,16 +63,22 @@ def merge_table(dest_db: str, src_db: str, table: str) -> int:
         conn.close()
 
 def main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(description="Merge one SQLite table from source DB into destination DB (INSERT OR IGNORE).")
+    p = argparse.ArgumentParser(description="Merge one SQLite table from source DB into destination DB (INSERT OR IGNORE by default).")
     p.add_argument("destination_db", help="Path to destination .db file (will be modified)")
     p.add_argument("source_db", help="Path to source .db file (read-only)")
     p.add_argument("table", help="Table name to merge")
+    p.add_argument(
+        "--replace",
+        action="store_true",
+        help="Use INSERT OR REPLACE to update existing rows instead of INSERT OR IGNORE.",
+    )
     args = p.parse_args(argv)
 
     try:
-        inserted = merge_table(args.destination_db, args.source_db, args.table)
-        print(f"Done. Inserted (or kept) rows into {args.destination_db}:{args.table}. Inserted count: {inserted}")
-        print("Note: duplicates are only ignored if the table has a PRIMARY KEY or UNIQUE constraint.")
+        inserted = merge_table(args.destination_db, args.source_db, args.table, replace=args.replace)
+        action = "Inserted/replaced" if args.replace else "Inserted (or kept)"
+        print(f"Done. {action} rows into {args.destination_db}:{args.table}. Inserted count: {inserted}")
+        print("Note: a PRIMARY KEY or UNIQUE constraint is required to detect duplicates.")
         return 0
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
