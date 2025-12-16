@@ -193,22 +193,21 @@ body {
 
 #selection-tags .tag-row {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 6px;
 }
 
 #selection-tags .tag-label {
   font-weight: 600;
   color: #c7d5e0;
   letter-spacing: 0.01em;
+  margin-right: 2px;
 }
 
 #selection-tags .tag-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  flex: 1;
-  min-width: 0;
+  display: contents;
 }
 
 #selection-tags .tag-pill {
