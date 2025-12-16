@@ -193,9 +193,8 @@ body {
 
 #selection-tags .tag-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
 #selection-tags .tag-label {
@@ -208,6 +207,8 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  flex: 1;
+  min-width: 0;
 }
 
 #selection-tags .tag-pill {
