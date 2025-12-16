@@ -356,7 +356,6 @@ def get_appdetails_to_update(conn, count=100):
         FROM gamelist
         LEFT JOIN lastupdate_appdetails ON gamelist.appid = lastupdate_appdetails.appid
         LEFT JOIN appdetails ON gamelist.appid = appdetails.appid
-        WHERE appdetails.appid IS NULL              -- appdetails do not exist in the DB
         ORDER BY IFNULL(lastupdate, 0) ASC,         -- order by least recently updated
                 random() ASC                        -- randomize order of appids that have not been updated
         LIMIT ?
