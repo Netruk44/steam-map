@@ -134,7 +134,7 @@ def main(db, limit, update_all, language, verbose):
 
     for appid in bar:
         if last_appid is not None and last_tagcount is not None:
-            bar.set_postfix(prev_appid=str(appid), prev_tagcount=str(last_tagcount))
+            bar.set_postfix(prev_appid=str(last_appid), prev_tagcount=str(last_tagcount))
         else:
             bar.set_postfix(curr_appid=str(appid))
         should_mark_as_updated = True
