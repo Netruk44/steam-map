@@ -98,9 +98,9 @@ def get_review_embeddings_for_appid(conn: sqlite3.Connection, appid: int) -> dic
     cur.close()
     return {recommendationid: pickle.loads(embedding) for recommendationid, embedding in results}
 
-def get_review_document_embeddings_for_appid(conn: sqlite3.Connection, appid: int) -> List[np.ndarray]:
+def get_review_singledocument_embeddings_for_appid(conn: sqlite3.Connection, appid: int) -> List[np.ndarray]:
     cur = conn.cursor()
-    cur.execute("SELECT embedding FROM review_document_embeddings WHERE appid = ?", (appid,))
+    cur.execute("SELECT embedding FROM review_singledocument_embeddings WHERE appid = ?", (appid,))
     results = cur.fetchall()
     cur.close()
     return [pickle.loads(embedding) for embedding, in results]
@@ -108,7 +108,7 @@ def get_review_document_embeddings_for_appid(conn: sqlite3.Connection, appid: in
 def get_appids_with_reviews(conn: sqlite3.Connection, use_single_review_doc: bool = False) -> List[int]:
     cur = conn.cursor()
     if use_single_review_doc:
-        cur.execute("SELECT DISTINCT appid FROM review_document_embeddings")
+        cur.execute("SELECT DISTINCT appid FROM review_singledocument_embeddings")
     else:
         cur.execute("SELECT DISTINCT appid FROM review_embeddings")
     results = cur.fetchall()
@@ -134,7 +134,7 @@ def get_reviews_by_appid_batched(
         page: List[Tuple[int, np.ndarray]] = []
         for appid in appids[i:i + page_size]:
             if use_single_review_doc:
-                pooled = pool_description_embeddings(get_review_document_embeddings_for_appid(conn, appid))
+                pooled = pool_description_embeddings(get_review_singledocument_embeddings_for_appid(conn, appid))
             else:
                 pooled = pool_review_embeddings(get_review_embeddings_for_appid(conn, appid))
             page.append((appid, pooled))
@@ -156,8 +156,8 @@ def get_mixed_by_appid_batched(
         for appid in appids[i:i + page_size]:
             all_description_embeddings = get_description_embeddings_for_appid(conn, appid)
             if use_single_review_doc:
-                all_review_document_embeddings = get_review_document_embeddings_for_appid(conn, appid)
-                has_reviews = len(all_review_document_embeddings) > 0
+                all_review_singledocument_embeddings = get_review_singledocument_embeddings_for_appid(conn, appid)
+                has_reviews = len(all_review_singledocument_embeddings) > 0
             else:
                 all_review_embeddings = get_review_embeddings_for_appid(conn, appid)
                 has_reviews = len(all_review_embeddings) > 0
@@ -170,14 +170,14 @@ def get_mixed_by_appid_batched(
                 page.append((appid, description_embedding))
             elif len(all_description_embeddings) == 0:
                 if use_single_review_doc:
-                    review_embedding = pool_description_embeddings(all_review_document_embeddings)
+                    review_embedding = pool_description_embeddings(all_review_singledocument_embeddings)
                 else:
                     review_embedding = pool_review_embeddings(all_review_embeddings)
                 page.append((appid, review_embedding))
             else:
                 description_embedding = pool_description_embeddings(all_description_embeddings)
                 if use_single_review_doc:
-                    review_embedding = pool_description_embeddings(all_review_document_embeddings)
+                    review_embedding = pool_description_embeddings(all_review_singledocument_embeddings)
                 else:
                     review_embedding = pool_review_embeddings(all_review_embeddings)
                 final_embedding = review_weight * review_embedding + (1.0 - review_weight) * description_embedding
@@ -200,7 +200,7 @@ def get_exclusive_mixed_by_appid_batched(
         for appid in appids[i:i + page_size]:
             description_embedding = pool_description_embeddings(get_description_embeddings_for_appid(conn, appid))
             if use_single_review_doc:
-                review_embedding = pool_description_embeddings(get_review_document_embeddings_for_appid(conn, appid))
+                review_embedding = pool_description_embeddings(get_review_singledocument_embeddings_for_appid(conn, appid))
             else:
                 review_embedding = pool_review_embeddings(get_review_embeddings_for_appid(conn, appid))
             final_embedding = review_weight * review_embedding + (1.0 - review_weight) * description_embedding
@@ -284,7 +284,7 @@ def main():
     parser.add_argument(
         "--use-single-review-doc",
         action="store_true",
-        help="Use aggregated per-app review embeddings from review_document_embeddings (instead of per-review review_embeddings).",
+        help="Use aggregated per-app review embeddings from review_singledocument_embeddings (instead of per-review review_embeddings).",
     )
     args = parser.parse_args()
 
@@ -293,9 +293,9 @@ def main():
         return
     
     conn = sqlite3.connect(args.db)
-    if args.use_single_review_doc and not table_exists(conn, "review_document_embeddings"):
+    if args.use_single_review_doc and not table_exists(conn, "review_singledocument_embeddings"):
         raise RuntimeError(
-            "Requested --use-single-review-doc but table review_document_embeddings does not exist in this DB. "
+            "Requested --use-single-review-doc but table review_singledocument_embeddings does not exist in this DB. "
             "Re-run 02_embeddingdataset/run.py with --single-review-doc to populate it."
         )
 
