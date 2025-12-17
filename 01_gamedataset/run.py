@@ -23,7 +23,11 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_count, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     
-    if update_type not in ["all", "details", "reviews"]:
+    # review_summaries is a bit of a hidden option. It's because review summaries
+    # are normally added while fetching reviews. However, I added it later in development,
+    # which caused issues when an app already had more than the target number of reviews.
+    # Normally, you don't need to update review_summaries.
+    if update_type not in ["all", "details", "reviews", "review_summaries"]:
         logging.error("Invalid update type. Must be one of: all, details, reviews")
         exit(1)
 
@@ -63,6 +67,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
     logging.info("Missing app details for " + str(sqlite_helpers.get_count_appids_without_details(conn)) + " games.")
     logging.info("Missing app reviews for " + str(sqlite_helpers.get_count_appids_without_reviews(conn)) + " games.")
     logging.info("Apps with not enough (< " + str(review_count) + ") reviews: " + str(sqlite_helpers.get_count_appids_with_less_than_n_reviews(conn, n=review_count)))
+    logging.info("Apps with missing review summaries" + str(sqlite_helpers.get_count_appids_missing_review_summaries(conn)))
     logging.info("Game list contains " + str(len(known_appids)) + " games total.")
 
     if update_all:
@@ -147,6 +152,32 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
 
                 if last_appreviews_count is None:
                     last_appreviews_count = 'Failed'
+    
+
+    # Update app review summaries
+    if update_type == "all" or update_type == "review_summaries":
+        if update_all:
+            appids_to_update_reviews = sqlite_helpers.get_known_appids(conn)
+        else:
+            appids_to_update_reviews = sqlite_helpers.get_appsummaries_to_update(conn, output_count = limit)
+
+        bar = tqdm.tqdm(appids_to_update_reviews, desc = "Getting app reviews", smoothing = 0.0)
+
+        for appid in bar:
+            bar.set_postfix(appid=str(appid))
+            should_mark_as_updated = True
+
+            try:
+                appreviews, review_summary = get_n_reviews(appid, n = 1, retries = not fast_skip, include_summary=True)
+                sqlite_helpers.insert_appdetails_reviewsummary(conn, appid, review_summary)
+            except KeyboardInterrupt:
+                # When interrupting the program, don't mark the last appid as updated, since we didn't finish processing it.
+                should_mark_as_updated = False
+                raise
+            finally:
+                if should_mark_as_updated:
+                    sqlite_helpers.mark_appreviews_updated(conn, appid)
+    
 
     conn.close()
 

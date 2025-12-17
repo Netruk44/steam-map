@@ -401,6 +401,35 @@ def get_appreviews_to_update(conn, minimum_review_count = 100, output_count=100)
 
     return appids
 
+def get_appsummaries_to_update(conn, output_count=100):
+    '''
+    Returns a list of appids that need a review summary in the SQLite database.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        count (int): The number of appids to return.
+
+    Returns:
+        list: A list of appids that do not have review summaries, ordered by least recently updated.
+    '''
+    logging.debug("Getting " + str(output_count) + " appids to update from SQLite database")
+
+    c = conn.cursor()
+
+    c.execute('''
+        SELECT appdetails.appid -- Use appdetails so we don't fetch review summaries for non-existent apps
+        FROM appdetails
+        LEFT JOIN appdetails_reviewsummary ON appdetails.appid = appdetails_reviewsummary.appid
+        WHERE appdetails_reviewsummary.appid IS NULL
+        ORDER BY random() ASC                              -- randomize order
+        LIMIT ?
+    ''', (output_count,))
+    appids = [appid[0] for appid in c.fetchall()]
+
+    c.close()
+
+    return appids
+
 def get_count_appids_without_details(conn):
     '''
     Returns the count of appids that do not have details in the SQLite database.
@@ -463,6 +492,26 @@ def get_count_appids_with_less_than_n_reviews(conn, n):
         ) AS review_count ON gamelist.appid = review_count.appid
         WHERE IFNULL(review_count.review_count, 0) < ?
     ''', (n,))
+    count = c.fetchone()[0]
+    c.close()
+    return count
+
+def get_count_appids_missing_review_summaries(conn):
+    '''
+    Returns the count of appids that do not have review summaries in the SQLite database.
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+    Returns:
+        int: The count of appids that do not have review summaries in the SQLite database.
+    '''
+    logging.debug("Getting count of appids without review summaries from SQLite database")
+    c = conn.cursor()
+    c.execute('''
+        SELECT COUNT(gamelist.appid)
+        FROM gamelist
+        LEFT JOIN appdetails_reviewsummary ON gamelist.appid = appdetails_reviewsummary.appid
+        WHERE appdetails_reviewsummary.appid IS NULL
+    ''')
     count = c.fetchone()[0]
     c.close()
     return count
