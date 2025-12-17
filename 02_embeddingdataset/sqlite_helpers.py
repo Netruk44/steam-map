@@ -38,7 +38,7 @@ def create_connection(db_file: str = "steam.db") -> sqlite3.Connection:
     """
     logging.debug("Creating connection to SQLite database")
     connection = sqlite3.connect(db_file)
-    connection.execute('PRAGMA busy_timeout = 5000')  # 5 seconds
+    connection.execute('PRAGMA busy_timeout = 30000')  # 30 seconds
     connection.execute('PRAGMA journal_mode = WAL')  # Use Write-Ahead Logging mode
     return connection
 
@@ -94,7 +94,7 @@ def check_output_db_tables(conn: sqlite3.Connection) -> bool:
         bool: True if the tables exist, False otherwise.
     """
     logging.debug(f"Checking if required tables exist in output SQLite database.")
-    required_tables = ["description_embeddings", "review_embeddings"]
+    required_tables = ["description_embeddings", "review_embeddings", "review_singledocument_embeddings"]
     
     tables_exist = [check_table(conn, table_name) for table_name in required_tables]
     
@@ -112,23 +112,36 @@ def create_output_db_tables(conn: sqlite3.Connection):
     c = conn.cursor()
 
     c.execute('''
-        CREATE TABLE description_embeddings (
+        CREATE TABLE IF NOT EXISTS description_embeddings (
             appid INTEGER PRIMARY KEY,
             embedding BLOB NOT NULL
         )
     ''')
 
     c.execute('''
-        CREATE TABLE review_embeddings (
+        CREATE TABLE IF NOT EXISTS review_embeddings (
             recommendationid INTEGER PRIMARY KEY,
             embedding BLOB NOT NULL,
             appid INTEGER NOT NULL
         )
     ''')
 
+    c.execute('''
+        CREATE TABLE IF NOT EXISTS review_singledocument_embeddings (
+            appid INTEGER PRIMARY KEY,
+            embedding BLOB NOT NULL,
+            review_count INTEGER NOT NULL
+        )
+    ''')
+
     # Add index to appid column in review_embeddings table
     c.execute('''
-        CREATE INDEX review_embeddings_appid_index ON review_embeddings (appid)
+        CREATE INDEX IF NOT EXISTS review_embeddings_appid_index ON review_embeddings (appid)
+    ''')
+
+    # Handy for joins by appid (mirrors review_embeddings)
+    c.execute('''
+        CREATE INDEX IF NOT EXISTS review_singledocument_embeddings_appid_index ON review_singledocument_embeddings (appid)
     ''')
 
     c.close()
@@ -313,7 +326,7 @@ def get_input_reviews_for_appid(conn: sqlite3.Connection, appid: int) -> Dict[in
     c = conn.cursor()
 
     c.execute('''
-        SELECT recommendationid, review FROM appreviews WHERE appid = ?
+        SELECT recommendationid, review FROM appreviews WHERE appid = ? ORDER BY recommendationid ASC
     ''', (appid,))
     reviews = {recommendationid: review for recommendationid, review in c.fetchall()}
 
@@ -383,6 +396,28 @@ def insert_review_embeddings(conn: sqlite3.Connection, recommendationid: int, em
         INSERT INTO review_embeddings (recommendationid, embedding, appid)
         VALUES (?, ?, ?)
     ''', (recommendationid, pickle.dumps(embeddings), appid))
+
+    conn.commit()
+    c.close()
+
+def insert_review_singledocument_embeddings(conn: sqlite3.Connection, appid: int, embeddings: List[List[float]], review_count: int):
+    """
+    Inserts the review-document embeddings for the given appid into the output SQLite database.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        appid (int): The appid to insert the review-document embeddings for.
+        embeddings (List[List[float]]): A list of embeddings for the full review document.
+        review_count (int): How many reviews were included in the document.
+    """
+    logging.debug(f"Inserting review-document embeddings for appid {appid} into output SQLite database")
+
+    c = conn.cursor()
+
+    c.execute('''
+        INSERT INTO review_singledocument_embeddings (appid, embedding, review_count)
+        VALUES (?, ?, ?)
+    ''', (appid, pickle.dumps(embeddings), review_count))
 
     conn.commit()
     c.close()
@@ -463,6 +498,50 @@ def get_recommendationids_without_embeddings(conn, require_tags: bool = False):
     c.close()
 
     return recommendationids
+
+def get_appids_without_review_singledocument_embeddings(conn: sqlite3.Connection, require_tags: bool = False) -> List[int]:
+    """
+    Gets all appids from the input SQLite database that do not have review-document embeddings.
+
+    Args:
+        conn (sqlite3.Connection): A connection to the SQLite database.
+        require_tags (bool): If True, only include apps that have tags.
+
+    Returns:
+        List[int]: A list of appids that have reviews but no aggregated review-document embeddings.
+    """
+    logging.debug("Getting all appids from input SQLite database that do not have review-document embeddings")
+
+    c = conn.cursor()
+
+    if require_tags:
+        c.execute('''
+            SELECT DISTINCT appreviews.appid, content_descriptors
+            FROM appreviews
+            JOIN appdetails USING (appid)
+            WHERE appreviews.appid NOT IN (SELECT appid FROM review_singledocument_embeddings)
+                AND type = 'game'
+                AND EXISTS (SELECT 1 FROM app_tags WHERE app_tags.appid = appreviews.appid)
+            ORDER BY random() ASC
+        ''')
+    else:
+        c.execute('''
+            SELECT DISTINCT appreviews.appid, content_descriptors
+            FROM appreviews
+            JOIN appdetails USING (appid)
+            WHERE appreviews.appid NOT IN (SELECT appid FROM review_singledocument_embeddings)
+                AND type = 'game'
+            ORDER BY random() ASC
+        ''')
+
+    appids = [
+        row[0]
+        for row in c.fetchall()
+        if not any(descriptor in banned_descriptors for descriptor in json.loads(row[1]))
+    ]
+
+    c.close()
+    return appids
 
 def get_review_for_recommendationid(conn: sqlite3.Connection, recommendationid: int, include_appid: bool = False) -> str:
     """

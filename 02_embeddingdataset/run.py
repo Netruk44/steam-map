@@ -33,8 +33,9 @@ def clear_model_cache(model: Any):
 @click.option('--model-name', default=None, help='Name of the embedding model to use (defaults depend on --model-type)')
 @click.option('--model-type', default='qwen3', type=click.Choice(['qwen3'], case_sensitive=False), help='Embedding model family to use')
 @click.option('--require-tags', is_flag=True, help='Whether a game needs to have tags in order to be embedded.')
+@click.option('--single-review-doc', is_flag=True, help='Embed all reviews for an app as one chunked document (stored in review_singledocument_embeddings).')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, embed_description, embed_review, model_name, model_type, require_tags, verbose):
+def main(db, embed_description, embed_review, model_name, model_type, require_tags, single_review_doc, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
     # Load input sqlite database
     # Check output tables & create if necessary
@@ -89,7 +90,10 @@ def main(db, embed_description, embed_review, model_name, model_type, require_ta
 
     # Update game reviews
     model.embedding_instruction = embed_review
-    update_review_embeddings(db, model, require_tags)
+    if single_review_doc:
+        update_review_singledocument_embeddings(db, model, require_tags)
+    else:
+        update_review_embeddings(db, model, require_tags)
 
 def generate_embeddings_for_contents(
         file_contents: str,
@@ -238,6 +242,85 @@ Game Review:
             appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
             # Insert embeddings
             sqlite_helpers.insert_review_embeddings(conn, recommendationid, embeddings, appid)
+            clear_model_cache(model)
+
+def _build_review_prefix(app_data: dict, user_tags: List[str]) -> str:
+    app_name = app_data["name"]
+    app_platforms = [key for key, value in app_data["platforms"].items() if value]
+    app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
+    app_description = app_data["short_description"]
+
+    app_genres = [x["description"] for x in app_data.get("genres", [])]
+    app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
+
+    app_categories = [x["description"] for x in app_data.get("categories", [])]
+    app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
+
+    app_publishers = app_data.get("publishers", ["Unknown"])
+    app_developers = app_data.get("developers", ["Unknown"])
+
+    return f"""
+Game Title: {app_name}
+Supported Platforms: {', '.join(app_platforms)}
+Game Genres: {', '.join(app_genres)}
+Game Categories: {', '.join(app_categories)}
+Publisher: {', '.join(app_publishers)}
+Developer: {', '.join(app_developers)}
+Game Tags: {', '.join(user_tags)}
+
+------
+
+Game Description:
+
+{app_description}
+
+------
+
+Game Reviews:
+
+"""
+
+
+def update_review_singledocument_embeddings(db, model, require_tags):
+    """
+    Alternative review embedding strategy: embed all reviews for an app as a single document.
+
+    The resulting (chunked) embeddings are stored in the `review_singledocument_embeddings` table.
+    """
+    with sqlite_helpers.create_connection(db) as conn:
+        appids_need_updating = sqlite_helpers.get_appids_without_review_singledocument_embeddings(conn, require_tags)
+
+        logging.info(f"Updating {len(appids_need_updating)} aggregated review-document embeddings")
+
+        bar = tqdm.tqdm(appids_need_updating, desc="Updating review-document embeddings", smoothing=0.1)
+        for appid in bar:
+            bar.set_postfix({'appid': appid})
+
+            app_data = sqlite_helpers.get_json_for_appid(conn, appid)
+            if not app_data:
+                continue
+
+            user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
+            if len(user_tags) == 0:
+                user_tags = ["Unknown"]
+
+            reviews_by_id = sqlite_helpers.get_input_reviews_for_appid(conn, appid)
+            if len(reviews_by_id) == 0:
+                continue
+
+            included_reviews: List[str] = []
+            for recommendationid, review_text in reviews_by_id.items():
+                if not review_text:
+                    continue
+                included_reviews.append(f"Review {recommendationid}:\n{review_text}".strip())
+
+            review_document = "\n\n-----\n\n".join(included_reviews)
+            if len(review_document.strip()) == 0:
+                continue
+
+            review_prefix = _build_review_prefix(app_data, user_tags)
+            embeddings = generate_embeddings_for_contents(review_document, model, prefix=review_prefix)
+            sqlite_helpers.insert_review_singledocument_embeddings(conn, appid, embeddings, review_count=len(included_reviews))
             clear_model_cache(model)
 
 if __name__ == '__main__':
