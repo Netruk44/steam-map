@@ -98,6 +98,36 @@ def review_progress(conn, allowed_appids: Set[int]) -> Tuple[int, int]:
     return embedded_reviews, total_reviews
 
 
+def review_singledocument_progress(conn, allowed_appids: Set[int]) -> Tuple[int, int]:
+    """
+    Compute single-document review embedding progress.
+
+    In this mode, each eligible app with reviews contributes a single embedding row.
+    """
+    cursor = conn.cursor()
+    embedded_appids: Set[int] = set()
+    for (appid,) in cursor.execute("SELECT appid FROM review_singledocument_embeddings"):
+        if appid in allowed_appids:
+            embedded_appids.add(appid)
+    cursor.close()
+
+    cursor = conn.cursor()
+    total_appids: Set[int] = set()
+    for (appid,) in cursor.execute(
+        """
+        SELECT DISTINCT appreviews.appid
+        FROM appreviews
+        JOIN appdetails USING(appid)
+        WHERE appdetails.type = 'game'
+        """
+    ):
+        if appid in allowed_appids:
+            total_appids.add(appid)
+    cursor.close()
+
+    return len(embedded_appids), len(total_appids)
+
+
 def pct(part: int, whole: int) -> float:
     if whole == 0:
         return 0.0
@@ -117,18 +147,28 @@ def main(db: str, verbose: bool) -> None:
         if not sqlite_helpers.check_input_db_tables(conn):
             raise SystemExit("Input database is missing required tables.")
         if not sqlite_helpers.check_output_db_tables(conn):
-            raise SystemExit("Output embedding tables are missing. Run embedding first.")
+            logging.info("Output embedding tables are missing. Creating them now.")
+            sqlite_helpers.create_output_db_tables(conn)
 
         allowed_appids = get_allowed_game_appids(conn)
         desc_done, desc_total = description_progress(conn, allowed_appids)
         review_done, review_total = review_progress(conn, allowed_appids)
+        singledoc_done, singledoc_total = review_singledocument_progress(conn, allowed_appids)
 
         overall_done = desc_done + review_done
         overall_total = desc_total + review_total
 
         click.echo(f"Description embeddings: {desc_done}/{desc_total} ({pct(desc_done, desc_total):.2f}%)")
         click.echo(f"Review embeddings:      {review_done}/{review_total} ({pct(review_done, review_total):.2f}%)")
-        click.echo(f"Overall completion:     {overall_done}/{overall_total} ({pct(overall_done, overall_total):.2f}%)")
+        click.echo(f"Review singledoc:       {singledoc_done}/{singledoc_total} ({pct(singledoc_done, singledoc_total):.2f}%)")
+        click.echo(f"Overall (per-review):   {overall_done}/{overall_total} ({pct(overall_done, overall_total):.2f}%)")
+
+        overall_singledoc_done = desc_done + singledoc_done
+        overall_singledoc_total = desc_total + singledoc_total
+        click.echo(
+            f"Overall (singledoc):    {overall_singledoc_done}/{overall_singledoc_total} "
+            f"({pct(overall_singledoc_done, overall_singledoc_total):.2f}%)"
+        )
 
 
 if __name__ == "__main__":
