@@ -8,6 +8,7 @@ import requests
 import tqdm
 from steam.client import SteamClient
 from steam.enums.common import EResult
+import gevent
 
 import sqlite_helpers
 
@@ -137,23 +138,33 @@ def main(db, limit, update_all, language, verbose):
             bar.set_postfix(prev_appid=str(last_appid), prev_tagcount=str(last_tagcount))
         else:
             bar.set_postfix(curr_appid=str(appid))
+
         should_mark_as_updated = True
-        try:
-            tag_ids = fetch_tag_ids_for_app(client, appid)
-            logging.debug("appid %s has %d tags", appid, len(tag_ids))
-            sqlite_helpers.replace_app_tags(conn, appid, tag_ids)
-            last_appid = appid
-            last_tagcount = len(tag_ids)
-        except KeyboardInterrupt:
-            should_mark_as_updated = False
-            raise
-        except Exception as e:
-            logging.warning("Failed to get tags for appid %s. Skipping...", appid)
-            last_tagcount = None
-            logging.debug(e)
-        finally:
-            if should_mark_as_updated:
-                sqlite_helpers.mark_apptags_updated(conn, appid)
+        retry_count = 3
+        
+        while retry_count > 0:
+            try:
+                tag_ids = fetch_tag_ids_for_app(client, appid)
+                logging.debug("appid %s has %d tags", appid, len(tag_ids))
+                sqlite_helpers.replace_app_tags(conn, appid, tag_ids)
+                last_appid = appid
+                last_tagcount = len(tag_ids)
+                retry_count = 0
+            except KeyboardInterrupt:
+                should_mark_as_updated = False
+                raise
+            except gevent.timeout.Timeout:
+                logging.warning("Timed out while fetching tags for appid %s, retrying in 10 seconds...")
+                time.sleep(10)
+                retry_count -= 1
+            except Exception as e:
+                logging.warning("Failed to get tags for appid %s. Skipping...", appid)
+                last_tagcount = None
+                logging.debug(e)
+                retry_count = 0
+            finally:
+                if should_mark_as_updated:
+                    sqlite_helpers.mark_apptags_updated(conn, appid)
 
     client.logout()
     conn.close()
