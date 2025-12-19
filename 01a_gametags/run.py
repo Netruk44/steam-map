@@ -154,7 +154,7 @@ def main(db, limit, update_all, language, verbose):
                 should_mark_as_updated = False
                 raise
             except gevent.timeout.Timeout:
-                logging.warning("Timed out while fetching tags for appid %s, retrying in 10 seconds...")
+                logging.warning("Timed out while fetching tags for appid %s, retrying in 10 seconds...", appid)
                 time.sleep(10)
                 retry_count -= 1
             except Exception as e:
