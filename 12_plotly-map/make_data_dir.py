@@ -78,7 +78,7 @@ def _sharded_relpath(appid: int) -> str:
     return os.path.join(first, first_two, f"{appid}.json")
 
 
-def _extract_fields(app_data: Dict[str, Any]) -> Dict[str, Any]:
+def _extract_fields(app_data: Dict[str, Any], appid: int) -> Dict[str, Any]:
     price = (
         app_data.get("price_overview", {}) or {}
     ).get("final_formatted", "unknown")
@@ -87,11 +87,26 @@ def _extract_fields(app_data: Dict[str, Any]) -> Dict[str, Any]:
         key for key, value in (app_data.get("platforms") or {}).items() if value
     ] or ["unknown"]
 
-    screenshots = [
-        shot.get("path_thumbnail")
-        for shot in app_data.get("screenshots", [])
-        if isinstance(shot, dict) and shot.get("path_thumbnail")
-    ] or []
+    header_image_raw = app_data.get("header_image")
+    header_image = (
+        header_image_raw.strip()
+        if isinstance(header_image_raw, str)
+        else ""
+    )
+    if not header_image:
+        header_image = (
+            "https://shared.akamai.steamstatic.com/store_item_assets/"
+            f"steam/apps/{appid}/header.jpg"
+        )
+
+    screenshots = [header_image]
+    screenshots.extend(
+        [
+            shot.get("path_thumbnail")
+            for shot in app_data.get("screenshots", [])
+            if isinstance(shot, dict) and shot.get("path_thumbnail")
+        ]
+    )
 
     categories_source: Iterable[Dict[str, Any]] = (
         (app_data.get("genres") or [])
@@ -190,7 +205,7 @@ def main(db_path: str, out_dir: str, verbose: bool):
             bar.update(len(rows))
             for appid, raw_json in rows:
                 app_data = _safe_load_json(raw_json)
-                extracted = _extract_fields(app_data)
+                extracted = _extract_fields(app_data, appid)
 
                 review_description = review_map.get(appid, "unknown")
                 if not review_description:

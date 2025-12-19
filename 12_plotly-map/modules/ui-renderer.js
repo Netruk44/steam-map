@@ -141,8 +141,7 @@ export function renderPlatforms(platformsList) {
 export function renderImages(appid, name, screenshots) {
   hideImagePopover();
   bannerImages.innerHTML = "";
-  const headerUrl = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appid}/header.jpg`;
-  const imgUrls = [headerUrl];
+  const imgUrls = [];
   if (Array.isArray(screenshots)) {
     screenshots.forEach((s) => {
       if (typeof s === "string" && s.trim()) imgUrls.push(s);
