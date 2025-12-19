@@ -8,16 +8,13 @@ const highlightSize   = 11;
 const highlightSizeScale = 1.375;
 
 const datasetManifest = [
-  //{ id: "default", label: "Default layout", file: "./data/data.json", notes: "Primary embedding layout." },
-  //{ id: "mixed",   label: "Mixed sources", file: "./data/data_mixed.json", notes: "Alternate mix of embeddings." },
-  //{ id: "8b",      label: "8B model layout", file: "./data/data_8b.json", notes: "Coordinates from the 8B model." }
-  { id: "06b-notags", label: "Qwen3 0.6B - no user tags", file: "./data/data_06b_notags.json", notes: "(60% complete, processing stopped) Positions on map created by qwen3-embedding-0.6b.\n\nWas supplied with game title, description, steam categories and user reviews.\n\nNotably missing from this text is the user-generated tags which describe the game (e.g. 2D, Roguelike, etc.)" },
-  { id: "06b-tags", label: "Qwen3 0.6B", file: "./data/data_06b_tags.json", notes: "(10% complete, processing stopped) Positions on map created by qwen3-embedding-0.6b.\n\nWas supplied with game title, description, tags and user reviews." },
   //{ id: "06b-tags", label: "0.6B model - no user tags", file: "./data/data.json", notes: "The smaller model, was shown the game's tags." },
-  { id: "4b-ex-nt", label: "Qwen3 4B - no user tags", file: "./data/data_4b_exclusive_notags.json", notes: "(20% complete, processing stopped) Positions on map created by qwen3-embedding-4b.\n\nWas supplied with game title, description, steam categories and user reviews.\n\nNotably missing from this text is the user-generated tags which describe the game (e.g. 2D, Roguelike, etc.)" },
-  { id: "4b-ex-t", label: "Qwen3 4B", file: "./data/data_4b_tags.json", notes: "(6% complete, processing in progress) Positions on map created by qwen3-embedding-4b.\n\nWas supplied with game title, description, tags and user reviews." },
+  { id: "qwen4b-02", label: "Qwen3 4B (attempt 3) [15% complete / in progress]", file: "./data/data_4b_reviewdoc.json", notes: "Model: qwen3-embedding-4b.\n\nWas supplied with game title, description, tags and user reviews. Review embedding created by combining all reviews into a single large document (mainly for a 50% speed boost in processing speed)." },
+  { id: "4b-ex-t", label: "Qwen3 4B (attempt 2) [14% complete / stopped]", file: "./data/data_4b_tags.json", notes: "Model: qwen3-embedding-4b.\n\nWas supplied with game title, description, tags and user reviews. Reviews were embedded individually, then later re-combined for this graph." },
+  { id: "4b-ex-nt", label: "Qwen3 4B (attempt 1) [20% complete / stopped]", file: "./data/data_4b_exclusive_notags.json", notes: "Model: qwen3-embedding-4b.\n\nWas supplied with game title, description, steam categories (NOT tags!) and user reviews. Reviews were embedded individually, then later re-combined for this graph." },
   //{ id: "4b-notags", label: "4B model (alt) - no user tags", file: "./data/data_4b_notags.json", notes: "Same as regular 4B model except if a game has no reviews or if its reviews aren't processed yet, then its position is based entirely off of its store description (instead of leaving it out from the map). All games are represented, but point positions are strange, not recommended." },
-  //{ id: "4b-tags", label: "4B model - no user tags", file: "./data/data_4b_notags.json", notes: "The larger model, was shown the game's tags." },
+  { id: "06b-tags", label: "Qwen3 0.6B (attempt 2) [10% complete / stopped]", file: "./data/data_06b_tags.json", notes: "Model: qwen3-embedding-0.6b.\n\nWas supplied with game title, description, tags and user reviews. Reviews were embedded individually, then later re-combined for this graph." },
+  { id: "06b-notags", label: "Qwen3 0.6B (attempt 1) [60% complete / stopped]", file: "./data/data_06b_notags.json", notes: "Model: qwen3-embedding-0.6b.\n\nWas supplied with game title, description, steam categories (NOT tags!) and user reviews. Reviews were embedded individually, then later re-combined for this graph." },
 ];
 const sharedDataUrl = "./data/shared.json";
 const datasetStorageKey = "steam-map-dataset-id";
@@ -605,7 +602,7 @@ function wirePlotClickHandler() {
       console.error(err);
       if (requestId === selectionRequestId) {
         bannerDetail.innerHTML = `
-          <span class="detail-pill"><strong>Price</strong><span>Unavailable</span></span>
+          <!--<span class="detail-pill"><strong>Price</strong><span>Unavailable</span></span>-->
           <span class="detail-pill"><strong>Release</strong><span>-</span></span>
           <span class="detail-pill"><strong>Reviews</strong><span>unknown</span></span>
         `;
@@ -709,7 +706,7 @@ function renderSelectionDetails(appid, label, data) {
   bannerTags.innerHTML = "";
 
   const detailItems = [
-    { label: "Price", value: priceText },
+    //{ label: "Price", value: priceText },
     { label: "Release", value: releaseText },
     { label: "Reviews", value: reviewText },
   ];
