@@ -161,7 +161,7 @@ export function applySearch(query) {
   }
 }
 
-export async function selectPointByIndex(idx) {
+export async function selectPointByIndex(idx, { recenter = false } = {}) {
   if (idx == null || !Number.isFinite(Number(idx))) return;
   const index = Number(idx);
   if (index < 0 || index >= State.n) return;
@@ -171,7 +171,9 @@ export async function selectPointByIndex(idx) {
   const url = `https://store.steampowered.com/app/${appid}/`;
   State.pendingSelection = { appid, label, url };
   showSelectionLoading({ label });
-  centerPlotOnIndex(index);
+  if (recenter) {
+    centerPlotOnIndex(index);
+  }
   const requestId = ++State.selectionRequestId;
   try {
     const appJson = await fetchAppJson(appid);

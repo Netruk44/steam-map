@@ -55,7 +55,7 @@ function renderSearchResults() {
   setSearchDropdownVisible(true);
 }
 
-function setSearchIndex(nextIndex, { select = false } = {}) {
+function setSearchIndex(nextIndex, { select = false, recenter = false } = {}) {
   const results = Array.isArray(State.searchResults) ? State.searchResults : [];
   if (!results.length) return;
   const clampedIndex = clamp(nextIndex, 0, results.length - 1);
@@ -63,7 +63,7 @@ function setSearchIndex(nextIndex, { select = false } = {}) {
   renderSearchResults();
   if (select) {
     const target = results[clampedIndex];
-    selectPointByIndex(target);
+    selectPointByIndex(target, { recenter });
     setSearchDropdownVisible(false);
   }
 }
@@ -107,7 +107,7 @@ export function initSearchResults(elements) {
     if (e.key === "Enter") {
       if (State.searchIndex >= 0) {
         e.preventDefault();
-        setSearchIndex(State.searchIndex, { select: true });
+        setSearchIndex(State.searchIndex, { select: true, recenter: true });
       }
     }
     if (e.key === "Escape" && !searchDropdown.hidden) {
@@ -136,13 +136,13 @@ export function initSearchResults(elements) {
     const button = e.target.closest("[data-search-index]");
     if (!button) return;
     const index = Number(button.dataset.searchIndex);
-    setSearchIndex(index, { select: true });
+    setSearchIndex(index, { select: true, recenter: true });
   });
   searchPrevBtn.addEventListener("click", () => {
-    setSearchIndex(State.searchIndex - 1, { select: true });
+    setSearchIndex(State.searchIndex - 1, { select: true, recenter: true });
   });
   searchNextBtn.addEventListener("click", () => {
-    setSearchIndex(State.searchIndex + 1, { select: true });
+    setSearchIndex(State.searchIndex + 1, { select: true, recenter: true });
   });
   document.addEventListener("click", (e) => {
     if (!searchWrap.contains(e.target)) {
