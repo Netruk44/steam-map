@@ -4,6 +4,7 @@ export const State = {
   xs: [],
   ys: [],
   labels: [],
+  labelsLower: [],
   appids: [],
   totalReviews: [],
   reviewScores: [],
@@ -22,5 +23,7 @@ export const State = {
   datasetLoading: false,
   activeDatasetId: null,
   lastQuery: "",
+  searchResults: [],
+  searchIndex: -1,
   touchZoomWired: false
 };

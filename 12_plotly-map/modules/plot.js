@@ -44,6 +44,24 @@ export function updateSelectionMarker(idx) {
   }, [1]);
 }
 
+function centerPlotOnIndex(idx) {
+  if (!plotDiv) return;
+  const x = State.xs[idx];
+  const y = State.ys[idx];
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const fullLayout = plotDiv._fullLayout;
+  const lx = fullLayout?.xaxis || plotDiv.layout?.xaxis;
+  const ly = fullLayout?.yaxis || plotDiv.layout?.yaxis;
+  const xRange = lx?.range ? lx.range.slice() : null;
+  const yRange = ly?.range ? ly.range.slice() : null;
+  const xSpan = xRange ? Math.abs(xRange[1] - xRange[0]) : 1;
+  const ySpan = yRange ? Math.abs(yRange[1] - yRange[0]) : 1;
+  Plotly.relayout(plotDiv, {
+    "xaxis.range": [x - xSpan / 2, x + xSpan / 2],
+    "yaxis.range": [y - ySpan / 2, y + ySpan / 2]
+  });
+}
+
 export function buildPlotTraces() {
   return [
     {
@@ -105,6 +123,8 @@ export function applySearch(query) {
   const q = query.toLowerCase().trim();
   if (!q || q.length < 2) {
     State.lastQuery = q;
+    State.searchResults = [];
+    State.searchIndex = -1;
     resetStyles();
     return;
   }
@@ -113,18 +133,22 @@ export function applySearch(query) {
   const colors = new Array(State.n);
   const sizes = new Array(State.n);
   const hoverColors = new Array(State.n);
+  const results = [];
   for (let i = 0; i < State.n; i++) {
-    const text = String(State.labels[i]).toLowerCase();
+    const text = State.labelsLower?.[i] ?? String(State.labels[i]).toLowerCase();
     if (text.includes(q)) {
       colors[i] = highlightColor;
       sizes[i] = highlightSize;
       hoverColors[i] = hoverFill(highlightColor);
+      results.push(i);
     } else {
       colors[i] = State.baseColors[i];
       sizes[i] = smallSize;
       hoverColors[i] = State.baseHoverColors[i];
     }
   }
+  State.searchResults = results;
+  State.searchIndex = -1;
   State.currentSizes = sizes;
   Plotly.restyle(plotDiv, {
     "marker.color": [colors],
@@ -137,30 +161,39 @@ export function applySearch(query) {
   }
 }
 
+export async function selectPointByIndex(idx) {
+  if (idx == null || !Number.isFinite(Number(idx))) return;
+  const index = Number(idx);
+  if (index < 0 || index >= State.n) return;
+  const appid = Array.isArray(State.appids) ? State.appids[index] : null;
+  if (appid == null) return;
+  const label = State.labels[index];
+  const url = `https://store.steampowered.com/app/${appid}/`;
+  State.pendingSelection = { appid, label, url };
+  showSelectionLoading({ label });
+  centerPlotOnIndex(index);
+  const requestId = ++State.selectionRequestId;
+  try {
+    const appJson = await fetchAppJson(appid);
+    if (requestId === State.selectionRequestId) {
+      renderSelectionDetails(appid, label, appJson);
+    }
+  } catch (err) {
+    console.error(err);
+    if (requestId === State.selectionRequestId) {
+      renderSelectionError(appid, label);
+    }
+  }
+  State.selectedIndex = index;
+  updateSelectionMarker(index);
+}
+
 export function wirePlotClickHandler() {
   plotDiv.on("plotly_click", async (evt) => {
     const pt = evt.points && evt.points[0];
     if (!pt) return;
     const idx = pt.pointIndex;
-    const appid = Array.isArray(State.appids) ? State.appids[idx] : null;
-    if (appid == null) return;
-    const url = `https://store.steampowered.com/app/${appid}/`;
-    State.pendingSelection = { appid, label: State.labels[idx], url };
-    showSelectionLoading({ label: State.labels[idx] });
-    const requestId = ++State.selectionRequestId;
-    try {
-      const appJson = await fetchAppJson(appid);
-      if (requestId === State.selectionRequestId) {
-        renderSelectionDetails(appid, State.labels[idx], appJson);
-      }
-    } catch (err) {
-      console.error(err);
-      if (requestId === State.selectionRequestId) {
-        renderSelectionError(appid, State.labels[idx]);
-      }
-    }
-    State.selectedIndex = idx;
-    updateSelectionMarker(idx);
+    selectPointByIndex(idx);
   });
 }
 

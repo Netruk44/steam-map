@@ -7,7 +7,20 @@
 </head>
 <body>
   <div id="controls">
-    <input id="search-box" placeholder="Search..." />
+    <div class="search-wrap">
+      <input id="search-box" placeholder="Search..." aria-controls="search-dropdown" aria-expanded="false" />
+      <div id="search-dropdown" class="search-dropdown" hidden>
+        <div class="search-summary">
+          <span id="search-count">0 matches</span>
+          <div class="search-nav">
+            <button id="search-prev-btn" type="button" disabled>Prev</button>
+            <button id="search-next-btn" type="button" disabled>Next</button>
+          </div>
+        </div>
+        <div id="search-results" role="listbox" aria-label="Search results"></div>
+        <div id="search-more" class="search-more" hidden></div>
+      </div>
+    </div>
     <button id="clear-btn" type="button">Clear</button>
     <button id="zoom-in-btn" type="button">+</button>
     <button id="zoom-out-btn" type="button">-</button>

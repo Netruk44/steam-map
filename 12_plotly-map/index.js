@@ -1,14 +1,22 @@
 import { config, datasetManifest, datasetStorageKey, layout } from "./modules/config.js";
 import { State } from "./modules/state.js";
-import { applySearch, buildPlotTraces, initPlot, recomputeBaseStyles, resetStyles, wirePlotClickHandler, zoomPlot } from "./modules/plot.js";
+import { buildPlotTraces, initPlot, recomputeBaseStyles, wirePlotClickHandler, zoomPlot } from "./modules/plot.js";
 import { initTouchZoom, wirePlotTouchZoom } from "./modules/touch-zoom.js";
 import { initUiRenderer, resetSelectionUi, setDatasetError, setDatasetStatus, toggleAbout } from "./modules/ui-renderer.js";
 import { initImagePopover } from "./modules/ui-popover.js";
-import { fetchJson, debounce } from "./modules/utils.js";
+import { fetchJson } from "./modules/utils.js";
 import { hydrateSharedArrays, loadSharedData } from "./modules/network.js";
+import { initSearchResults } from "./modules/search-results.js";
 
 const plotDiv = document.getElementById("plot");
 const searchBox = document.getElementById("search-box");
+const searchWrap = document.querySelector(".search-wrap");
+const searchDropdown = document.getElementById("search-dropdown");
+const searchCountEl = document.getElementById("search-count");
+const searchResultsEl = document.getElementById("search-results");
+const searchMoreEl = document.getElementById("search-more");
+const searchPrevBtn = document.getElementById("search-prev-btn");
+const searchNextBtn = document.getElementById("search-next-btn");
 const clearBtn = document.getElementById("clear-btn");
 const zoomInBtn = document.getElementById("zoom-in-btn");
 const zoomOutBtn = document.getElementById("zoom-out-btn");
@@ -74,11 +82,14 @@ async function loadDataset(datasetId) {
     State.appids = payload.appids;
     const shared = hydrateSharedArrays(State.appids);
     State.labels = shared.labelsArr;
+    State.labelsLower = State.labels.map((label) => String(label).toLowerCase());
     State.totalReviews = shared.totalsArr;
     State.reviewScores = shared.scoresArr;
     State.n = State.labels.length;
     recomputeBaseStyles();
     State.lastQuery = "";
+    State.searchResults = [];
+    State.searchIndex = -1;
     resetSelectionUi();
     const traces = buildPlotTraces();
     if (!State.plotInitialized) {
@@ -128,17 +139,6 @@ function initDatasetControls() {
   }
 }
 
-const debouncedSearch = debounce(() => applySearch(searchBox.value), 250);
-
-searchBox.addEventListener("input", debouncedSearch);
-
-clearBtn.addEventListener("click", () => {
-  searchBox.value = "";
-  State.lastQuery = "";
-  resetStyles();
-  resetSelectionUi();
-});
-
 openLinkBtn.addEventListener("click", () => {
   if (!State.pendingSelection) return;
   window.open(State.pendingSelection.url, "_blank", "noopener");
@@ -159,3 +159,14 @@ document.addEventListener("keydown", (e) => {
 });
 
 initDatasetControls();
+initSearchResults({
+  searchBox,
+  searchWrap,
+  searchDropdown,
+  searchCountEl,
+  searchResultsEl,
+  searchMoreEl,
+  searchPrevBtn,
+  searchNextBtn,
+  clearBtn
+});
