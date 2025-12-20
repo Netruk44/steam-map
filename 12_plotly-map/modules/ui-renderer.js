@@ -153,6 +153,7 @@ export function renderImages(appid, name, screenshots) {
     const img = document.createElement("img");
     img.src = src;
     img.alt = name ? `${name} image ${i === 0 ? "(header)" : i}` : "Game image";
+    img.loading = "lazy"
     bannerImages.appendChild(img);
     wireImagePreview(img);
   });

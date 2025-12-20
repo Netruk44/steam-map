@@ -249,7 +249,16 @@ def reduce_embeddings(embeddings: np.ndarray) -> np.ndarray:
     embeddings_pca = pca.fit_transform(embeddings)
 
     print("Running UMAP to reduce dimensionality to 2D...")
-    umap_reducer = umap.UMAP(n_components=2)
+    #umap_reducer = umap.UMAP(n_components=2)
+    umap_reducer = umap.UMAP(
+        n_neighbors=10,
+        min_dist=0.1,
+        n_components=2,
+        metric="cosine",
+        init="spectral",
+        #random_state=42
+    )
+
     return umap_reducer.fit_transform(embeddings_pca)
 
 

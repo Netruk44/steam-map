@@ -40,23 +40,29 @@ function scheduleHidePopover() {
 export function positionImagePopover(anchorRect, naturalWidth, naturalHeight) {
   const bannerRect = banner.getBoundingClientRect();
   const padding = 12;
+  const popoverInset = 6;
   let width = naturalWidth || 400;
   let height = naturalHeight || 225;
-  const maxWidth = Math.max(120, window.innerWidth - padding * 2);
-  const maxHeight = Math.max(120, Math.min(window.innerHeight - padding * 2, bannerRect.top - padding));
-  const scale = Math.min(1, maxWidth / width, maxHeight / height);
+  const maxContentWidth = Math.max(120, window.innerWidth - padding * 2 - popoverInset * 2);
+  const maxContentHeight = Math.max(
+    120,
+    Math.min(window.innerHeight - padding * 2, bannerRect.top - padding) - popoverInset * 2
+  );
+  const scale = Math.min(1, maxContentWidth / width, maxContentHeight / height);
   if (Number.isFinite(scale) && scale > 0 && scale < 1) {
     width = Math.round(width * scale);
     height = Math.round(height * scale);
   }
-  let left = anchorRect.left + (anchorRect.width / 2) - (width / 2);
-  left = Math.max(padding, Math.min(left, window.innerWidth - width - padding));
-  let top = bannerRect.top - height - 10;
+  const popoverWidth = width + popoverInset * 2;
+  const popoverHeight = height + popoverInset * 2;
+  let left = anchorRect.left + (anchorRect.width / 2) - (popoverWidth / 2);
+  left = Math.max(padding, Math.min(left, window.innerWidth - popoverWidth - padding));
+  let top = bannerRect.top - popoverHeight - 10;
   if (!Number.isFinite(top) || top < padding) {
     top = padding;
   }
-  imagePopover.style.width = `${width}px`;
-  imagePopover.style.height = `${height}px`;
+  imagePopover.style.width = `${popoverWidth}px`;
+  imagePopover.style.height = `${popoverHeight}px`;
   imagePopover.style.left = `${left}px`;
   imagePopover.style.top = `${top}px`;
 }

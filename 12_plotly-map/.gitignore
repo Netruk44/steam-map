@@ -2,3 +2,4 @@ data/
 *.json
 *.zip
 *.zstd
+venv
