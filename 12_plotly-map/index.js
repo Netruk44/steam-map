@@ -4,7 +4,7 @@ import { buildPlotTraces, initPlot, recomputeBaseStyles, wirePlotClickHandler, z
 import { initTouchZoom, wirePlotTouchZoom } from "./modules/touch-zoom.js";
 import { initUiRenderer, resetSelectionUi, setDatasetError, setDatasetStatus, toggleAbout } from "./modules/ui-renderer.js";
 import { initImagePopover } from "./modules/ui-popover.js";
-import { fetchJson } from "./modules/utils.js";
+import { fetchJson, normalizeSearchText } from "./modules/utils.js";
 import { hydrateSharedArrays, loadSharedData } from "./modules/network.js";
 import { initSearchResults } from "./modules/search-results.js";
 
@@ -82,7 +82,7 @@ async function loadDataset(datasetId) {
     State.appids = payload.appids;
     const shared = hydrateSharedArrays(State.appids);
     State.labels = shared.labelsArr;
-    State.labelsLower = State.labels.map((label) => String(label).toLowerCase());
+    State.labelsLower = State.labels.map((label) => normalizeSearchText(label));
     State.totalReviews = shared.totalsArr;
     State.reviewScores = shared.scoresArr;
     State.n = State.labels.length;

@@ -103,3 +103,16 @@ export function reviewToSize(total_reviews) {
   const logN = Math.log10(5 + total_reviews) / Math.log10(1 + requiredCountForDefaultSize);
   return defaultSize * logN;
 }
+
+export function normalizeSearchText(value) {
+  if (value == null) return "";
+  const base = String(value).toLowerCase().normalize("NFKD");
+  const withoutMarks = base.replace(/[\u0300-\u036f]/g, "");
+  const normalized = withoutMarks
+    .replace(/[’‘‛`´]/g, "'")
+    .replace(/[“”„‟]/g, "\"")
+    .replace(/[™®©]/g, "")
+    .replace(/[\u2010-\u2015]/g, "-")
+    .replace(/[^a-z0-9'"]+/g, " ");
+  return normalized.trim().replace(/\s+/g, " ");
+}

@@ -6,7 +6,7 @@ import {
   defaultSize
 } from "./config.js";
 import { State } from "./state.js";
-import { hoverFill, reviewToColor, reviewToSize } from "./utils.js";
+import { hoverFill, reviewToColor, reviewToSize, normalizeSearchText } from "./utils.js";
 import { fetchAppJson } from "./network.js";
 import {
   renderSelectionDetails,
@@ -120,7 +120,7 @@ export function resetStyles() {
 
 export function applySearch(query) {
   if (!State.plotInitialized || !State.n) return;
-  const q = query.toLowerCase().trim();
+  const q = normalizeSearchText(query);
   if (!q || q.length < 2) {
     State.lastQuery = q;
     State.searchResults = [];
@@ -135,7 +135,7 @@ export function applySearch(query) {
   const hoverColors = new Array(State.n);
   const results = [];
   for (let i = 0; i < State.n; i++) {
-    const text = State.labelsLower?.[i] ?? String(State.labels[i]).toLowerCase();
+    const text = State.labelsLower?.[i] ?? normalizeSearchText(State.labels[i]);
     if (text.includes(q)) {
       colors[i] = highlightColor;
       sizes[i] = highlightSize;
