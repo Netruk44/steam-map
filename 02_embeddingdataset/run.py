@@ -78,13 +78,14 @@ def main(db, embed_description, embed_review, model_name, model_type, require_ta
             #   - 32k: (default) too much RAM
             #   - 16k: > 64 GB RAM
             #   - 8k: 16 - 23 GB RAM
-            max_length = 8192, # 8k context
+            max_length = 4096, # 4k context
         )
     else:
         logging.error(f"Unsupported model type: {model_type}")
         exit(1)
 
     # Update game descriptions
+    # Temporarily disable  --- DO NOT COMMIT!
     model.embedding_instruction = embed_description
     update_description_embeddings(db, model, require_tags)
 
@@ -136,7 +137,7 @@ def update_description_embeddings(db, model, require_tags):
         # Update embeddings
         logging.info(f"Updating {len(appids_need_updating)} description embeddings")
 
-        bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.1)
+        bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.0)
         for appid in bar:
             bar.set_postfix({'appid': appid})
             # Get description
@@ -188,7 +189,7 @@ def update_review_embeddings(db, model, require_tags):
         logging.info(f"Updating {len(new_recommendationids)} review embeddings")
 
         # Update reviews
-        bar = tqdm.tqdm(new_recommendationids, desc = "Updating review embeddings", smoothing = 0.1)
+        bar = tqdm.tqdm(new_recommendationids, desc = "Updating review embeddings", smoothing = 0.0)
         for recommendationid in bar:
             # Get review
             review, appid = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid, include_appid=True)
@@ -292,7 +293,7 @@ def update_review_singledocument_embeddings(db, model, require_tags):
 
         logging.info(f"Updating {len(appids_need_updating)} aggregated review-document embeddings")
 
-        bar = tqdm.tqdm(appids_need_updating, desc="Updating review-document embeddings", smoothing=0.1)
+        bar = tqdm.tqdm(appids_need_updating, desc="Updating review-document embeddings", smoothing=0.0)
         for appid in bar:
             bar.set_postfix({'appid': appid})
 
