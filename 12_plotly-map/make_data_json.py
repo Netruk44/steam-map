@@ -252,7 +252,7 @@ def reduce_embeddings(embeddings: np.ndarray) -> np.ndarray:
     #umap_reducer = umap.UMAP(n_components=2)
     umap_reducer = umap.UMAP(
         n_neighbors=10,
-        min_dist=0.1,
+        min_dist=0.01,
         n_components=2,
         metric="cosine",
         init="spectral",
