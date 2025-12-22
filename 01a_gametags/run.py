@@ -132,6 +132,7 @@ def main(db, limit, update_all, language, verbose):
     bar = tqdm.tqdm(appids_to_update, desc="Updating app tags", smoothing=0.0)
     last_appid = None
     last_tagcount = None
+    retries_needed = 0 # Successive failed attempt count
 
     for appid in bar:
         if last_appid is not None and last_tagcount is not None:
@@ -150,6 +151,7 @@ def main(db, limit, update_all, language, verbose):
                 last_appid = appid
                 last_tagcount = len(tag_ids)
                 retry_count = 0
+                retries_needed = 0
             except KeyboardInterrupt:
                 should_mark_as_updated = False
                 raise
@@ -157,6 +159,22 @@ def main(db, limit, update_all, language, verbose):
                 logging.warning("Timed out while fetching tags for appid %s, retrying in 10 seconds...", appid)
                 time.sleep(10)
                 retry_count -= 1
+                should_mark_as_updated = False
+
+                if retry_count <= 0:
+                    # We're giving up on this app, increase the successive failed counter
+                    retries_needed += 1
+
+                    if retries_needed > 3:
+                        logging.error("Failed to fetch 3 apps in a row. Backing off for an additional 5 minutes...")
+                        time.sleep(5 * 60)
+                    elif retries_needed > 4:
+                        logging.error("Failed to fetch 4 apps in a row. Backing off for an additional 30 minutes...")
+                        time.sleep(30 * 60)
+                    elif retries_needed > 5:
+                        logging.error("Failed to fetch 5 apps in a row. Stopping.")
+                        return
+
             except Exception as e:
                 logging.warning("Failed to get tags for appid %s. Skipping...", appid)
                 last_tagcount = None
