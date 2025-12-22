@@ -77,6 +77,7 @@ async function loadDataset(datasetId) {
     if (payload.xs.length !== payload.ys.length || payload.xs.length !== payload.appids.length) {
       throw new Error("Dataset arrays differ in length");
     }
+    console.log("Loaded " + payload.xs.length + " points.")
     State.xs = payload.xs;
     State.ys = payload.ys;
     State.appids = payload.appids;
