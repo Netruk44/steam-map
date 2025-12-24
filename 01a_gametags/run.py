@@ -28,7 +28,7 @@ LOGGING_FORMAT = (
 
 def fetch_tag_ids_for_app(client: SteamClient, appid: int) -> List[int]:
     """Get tag ids for a single appid using the Steam client API."""
-    time.sleep(1.5)  # Avoid hammering CM servers
+    time.sleep(2)  # Avoid hammering CM servers
     resp = client.get_product_info(apps=[appid]) # Dumped in get_product_info-response.py
     app_info = resp.get("apps", {}).get(appid)
     if not app_info:
@@ -165,10 +165,10 @@ def main(db, limit, update_all, language, verbose):
                     # We're giving up on this app, increase the successive failed counter
                     retries_needed += 1
 
-                    if retries_needed > 3:
+                    if retries_needed == 3:
                         logging.error("Failed to fetch 3 apps in a row. Backing off for an additional 5 minutes...")
                         time.sleep(5 * 60)
-                    elif retries_needed > 4:
+                    elif retries_needed == 4:
                         logging.error("Failed to fetch 4 apps in a row. Backing off for an additional 30 minutes...")
                         time.sleep(30 * 60)
                     elif retries_needed > 5:
