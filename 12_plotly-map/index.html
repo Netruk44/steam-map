@@ -50,7 +50,7 @@
       <h2 id="about-title">Steam Game Map</h2>
       <p id="about-intro">An experiment in Steam game discovery.</p>
       <h3>IMPORTANT: Early Work In Progress!</h3>
-      <p>This whole thing is still a work-in-progress. Lots of data isn't fetched and/or processed yet, so current positions might look a little strange, especially when the game is represented as a gray dot.</p>
+      <p>This whole thing is still a work-in-progress. Lots of data isn't fetched and/or processed yet, so current positions might look a little strange.</p>
       <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>
       <div class="dataset-section" aria-label="Dataset selector">
         <h3>Settings</h3>
@@ -68,8 +68,9 @@
       </div>
       <hr />
       <h3>What is this showing?</h3>
-      <p>This is an embedding-based map of every game in the Steam store (as of 2025-12-14), plotted in 2D so you can visually browse the landscape. Each point is a game: its size scales with review volume, its color reflects overall review sentiment, and its position comes from a learned embedding of the game's description and reviews. The dataset's description shows you which model generated the positions.</p>
-      <p>The dataset covers more than 160,000 games and encompasses roughly 6 million reviews (final counts TBD, this is just my current final estimate).</p>
+      <p>This is an embedding-based map of games available in the Steam store (as of 2025-12-14), plotted in 2D so you can visually browse the landscape. Each point is a game: its size scales with review volume, its color reflects overall review sentiment, and its position comes from a learned embedding of the game's description and reviews. The dataset's description shows you which model generated the positions.</p>
+      <p>The full dataset contains more than 160,000 games and encompasses roughly 5 million individual reviews.</p>
+      <p>However, some datasets aren't able to show all of these games at once because some games may not be comparable to the rest for a number reasons (for example, they have no user reviews or no user-suggested tags).</p>
       <h3>What do I do?</h3>
       <p>Take a look around and see if there's any games out there you haven't heard of but are similar to games you already like.</p>
       <p>Use the search bar at the top of the screen to find a game you already enjoy playing, or used to enjoy playing in the past. Then, see which games exist nearby. These are games which are talked about in a similar way to the game you searched for.</p>
