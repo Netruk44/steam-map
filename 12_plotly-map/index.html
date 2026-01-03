@@ -49,9 +49,9 @@
       <button id="close-about-btn" type="button" aria-label="Close about panel">Close</button>
       <h2 id="about-title">Steam Game Map</h2>
       <p id="about-intro">An experiment in Steam game discovery.</p>
-      <h3>IMPORTANT: Early Work In Progress!</h3>
+      <!--<h3>IMPORTANT: Early Work In Progress!</h3>
       <p>This whole thing is still a work-in-progress. Lots of data isn't fetched and/or processed yet, so current positions might look a little strange.</p>
-      <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>
+      <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>-->
       <div class="dataset-section" aria-label="Dataset selector">
         <h3>Settings</h3>
         <div class="dataset-field">
@@ -76,9 +76,10 @@
       <p>Use the search bar at the top of the screen to find a game you already enjoy playing, or used to enjoy playing in the past. Then, see which games exist nearby. These are games which are talked about in a similar way to the game you searched for.</p>
       <p>I've discovered a few new interesting games this way, and I hope to be able to shed some light on undiscovered but well-reviewed games on Steam.</p>
       <h3>[Technical] How does it work?</h3>
-      <p>A very brief and technical overview of how this was cobbled together. If you don't know what these words mean, I'm definitely not the right person to ask!</p>
+      <p>A very brief and technical overview of how this was cobbled together.</p>
       <p>First, approximately one week was spent fetching app information from the Steam Store. Was actually more than 2 weeks because I had to restart a few times to collect additional missed data.</p>
-      <p>From that data, two embeddings are created per game: one from the store page (title, tags, genres, publisher, developer) and one from the most helpful reviews (given similar context, but shorter description). Reviews are pooled (currently mean pooling with normalization; other experiments pending) to build a representative review vector. The final review embedding and description embedding are then pooled with a 70/30 weight favoring reviews.</p>
+      <p>Then, I used my RTX 3090 to start embedding the text I fetched from the Steam Store. This also took a few weeks, since there's so many reviews.</p>
+      <p>From that data, two embeddings were created per game: one from the store page (title, tags, genres, publisher, developer) and one from the most helpful reviews (given similar context, but shorter description). Reviews are pooled (currently mean pooling with normalization; other experiments pending) to build a representative review vector. The final review embedding and description embedding are then pooled with a 70/30 weight favoring reviews.</p>
       <p>The combined embedding vector is reduced from it's native dimension (1024, 2560, etc.) with PCA to 50 dimensions and then flattened to 2D with UMAP. Points are rendered with Plotly in your browser.</p>
       <p>Lots of effort was made to make sure the large amount of data didn't require the user to download hundreds of MB in order to view it all. This project takes ~1 GB of disk space on my server, but the main view only needs 30 MB of data to get started, with each additional dataset taking ~7 MB to load.</p>
       <p>This map is basically a continuation of an earlier project: a simple HNSW-based search engine powered by an older embedding model (instructor). You can view that at the blog post below, as well.</p>
