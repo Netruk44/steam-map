@@ -130,7 +130,7 @@ def get_reviews_by_appid_batched(
     use_single_review_doc: bool = False,
 ) -> Iterable[List[Tuple[int, np.ndarray]]]:
     appids = get_appids_with_reviews(conn, use_single_review_doc=use_single_review_doc)
-    for i in range(0, len(appids), page_size):
+    for i in trange(0, len(appids), page_size):
         page: List[Tuple[int, np.ndarray]] = []
         for appid in appids[i:i + page_size]:
             if use_single_review_doc:
