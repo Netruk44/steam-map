@@ -15,14 +15,15 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 @click.option('--new', is_flag=True, help='Create a new database instead of updating an existing one')
 @click.option('--limit', default=5000, help='Limit the number of appids to update')
 @click.option('--update-all', is_flag=True, help='Ignore limit, update all appids')
+@click.option('--update-all-start-at', default=0, help='Resume updating all from a specific appid')
 @click.option('--update-type', default='all', help='Type of appids to update (all, details, reviews)')
 @click.option('--api-key', required=True, help='Steam API Key (required, see https://steamcommunity.com/dev/apikey)')
 @click.option('--fast-skip', is_flag=True, help='Don\'t retry failed requests')
 @click.option('--review-count', default=500, help='Number of reviews to fetch per appid')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_count, verbose):
+def main(db, new, limit, update_all, update_all_start_at, update_type, api_key, fast_skip, review_count, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
-    
+
     # review_summaries is a bit of a hidden option. It's because review summaries
     # are normally added while fetching reviews. However, I added it later in development,
     # which caused issues when an app already had more than the target number of reviews.
@@ -46,7 +47,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
         conn = sqlite_helpers.create_connection(db)
         if not sqlite_helpers.check_tables(conn):
             sqlite_helpers.create_tables(conn)
-    
+
     get_game_list = steamapi.get_game_list
     get_app_details = steamapi.get_app_details_with_retries
     get_n_reviews = steamapi.get_n_reviews
@@ -72,9 +73,11 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
 
     if update_all:
         appids_to_update_details = sqlite_helpers.get_known_appids(conn)
+        # Filter for update_all_start_at
+        appids_to_update_details = [appid for appid in appids_to_update_details if appid >= update_all_start_at]
     else:
         appids_to_update_details = sqlite_helpers.get_appdetails_to_update(conn, count = limit)
-    
+
     # Update app details
     if update_type == "all" or update_type == "details":
         bar = tqdm.tqdm(appids_to_update_details, desc = "Updating app details", smoothing = 0.0)
@@ -109,7 +112,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
                 bar.set_postfix(prev_appid=str(last_appid), prev_reviews=str(last_appreviews_count))
             else:
                 bar.set_postfix(curr_appid=str(appid))
-            
+
             last_appid = appid
             last_appreviews_count = None
             should_mark_as_updated = True
@@ -123,9 +126,9 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
                 # If...
                 #  (we need more reviews to hit review_count)
                 # AND
-                #  ( 
+                #  (
                 #    we are being thorough (so we always check for more reviews)
-                #    OR 
+                #    OR
                 #    we're being fast and found at least one helpful review in the past year (so it's worth spending an extra 1.5 seconds looking for more reviews)
                 #  )
                 '''
@@ -152,7 +155,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
 
                 if last_appreviews_count is None:
                     last_appreviews_count = 'Failed'
-    
+
 
     # Update app review summaries
     if update_type == "all" or update_type == "review_summaries":
@@ -177,7 +180,7 @@ def main(db, new, limit, update_all, update_type, api_key, fast_skip, review_cou
             finally:
                 if should_mark_as_updated:
                     sqlite_helpers.mark_appreviews_updated(conn, appid)
-    
+
 
     conn.close()
 
