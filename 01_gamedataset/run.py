@@ -19,7 +19,7 @@ LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + CO
 @click.option('--update-type', default='all', help='Type of appids to update (all, details, reviews)')
 @click.option('--api-key', required=True, help='Steam API Key (required, see https://steamcommunity.com/dev/apikey)')
 @click.option('--fast-skip', is_flag=True, help='Don\'t retry failed requests')
-@click.option('--review-count', default=500, help='Number of reviews to fetch per appid')
+@click.option('--review-count', default=500, type=click.IntRange(min=1), help='Target reviews per appid: Helpful first, then Recent')
 @click.option('--verbose', is_flag=True, help='Print verbose output')
 def main(db, new, limit, update_all, update_all_start_at, update_type, api_key, fast_skip, review_count, verbose):
     logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
@@ -101,7 +101,7 @@ def main(db, new, limit, update_all, update_all_start_at, update_type, api_key, 
         if update_all:
             appids_to_update_reviews = sqlite_helpers.get_known_appids(conn)
         else:
-            appids_to_update_reviews = sqlite_helpers.get_appreviews_to_update(conn, output_count = limit)
+            appids_to_update_reviews = sqlite_helpers.get_appreviews_to_update(conn, minimum_review_count=review_count, output_count=limit)
 
         bar = tqdm.tqdm(appids_to_update_reviews, desc = "Getting app reviews", smoothing = 0.0)
         last_appid = None
@@ -115,46 +115,22 @@ def main(db, new, limit, update_all, update_all_start_at, update_type, api_key, 
 
             last_appid = appid
             last_appreviews_count = None
-            should_mark_as_updated = True
 
             try:
                 appreviews, review_summary = get_n_reviews(appid, n = review_count, retries = not fast_skip, include_summary=True)
 
                 sqlite_helpers.insert_appdetails_reviewsummary(conn, appid, review_summary)
 
-                # Additional review logic - get 'unhelpful' recent reviews.
-                # If...
-                #  (we need more reviews to hit review_count)
-                # AND
-                #  (
-                #    we are being thorough (so we always check for more reviews)
-                #    OR
-                #    we're being fast and found at least one helpful review in the past year (so it's worth spending an extra 1.5 seconds looking for more reviews)
-                #  )
-                '''
-                if (len(appreviews) < review_count) and (not fast_skip or len(appreviews) > 1):
-                    logging.debug("Only found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ". Checking all reviews by most recent...")
-                    recent_reviews = get_n_reviews(appid, n = review_count, helpful_only = False, retries = not fast_skip)
-                    already_have = set([review['recommendationid'] for review in appreviews])
-                    for recent_review in recent_reviews:
-                        if recent_review['recommendationid'] not in already_have:
-                            appreviews.append(recent_review)
-                            already_have.add(recent_review['recommendationid'])
-                '''
-
                 logging.debug("Found " + str(len(appreviews)) + " reviews for appid " + str(appid) + ".")
                 sqlite_helpers.insert_appreviews(conn, appid, appreviews)
                 last_appreviews_count = len(appreviews)
             except KeyboardInterrupt:
-                # When interrupting the program, don't mark the last appid as updated, since we didn't finish processing it.
-                should_mark_as_updated = False
                 raise
-            finally:
-                if should_mark_as_updated:
-                    sqlite_helpers.mark_appreviews_updated(conn, appid)
-
-                if last_appreviews_count is None:
-                    last_appreviews_count = 'Failed'
+            except Exception:
+                logging.warning("Failed to update reviews for appid %s. Skipping...", appid, exc_info=verbose)
+                last_appreviews_count = 'Failed'
+            else:
+                sqlite_helpers.mark_appreviews_updated(conn, appid)
 
 
     # Update app review summaries
@@ -168,18 +144,16 @@ def main(db, new, limit, update_all, update_all_start_at, update_type, api_key, 
 
         for appid in bar:
             bar.set_postfix(appid=str(appid))
-            should_mark_as_updated = True
 
             try:
-                appreviews, review_summary = get_n_reviews(appid, n = 1, retries = not fast_skip, include_summary=True)
+                review_summary = steamapi.get_app_review_summary(appid, retries=not fast_skip)
                 sqlite_helpers.insert_appdetails_reviewsummary(conn, appid, review_summary)
             except KeyboardInterrupt:
-                # When interrupting the program, don't mark the last appid as updated, since we didn't finish processing it.
-                should_mark_as_updated = False
                 raise
-            finally:
-                if should_mark_as_updated:
-                    sqlite_helpers.mark_appreviews_updated(conn, appid)
+            except Exception:
+                logging.warning("Failed to update review summary for appid %s. Skipping...", appid, exc_info=verbose)
+            else:
+                sqlite_helpers.mark_appreviews_updated(conn, appid)
 
 
     conn.close()

@@ -1,18 +1,19 @@
 import requests
-from requests.exceptions import JSONDecodeError
+import json
 import ratelimit
 import logging
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 import time
 
 # Rate limit the API calls to 200 per 5 minutes / 1 call per 1.5 seconds
 @ratelimit.sleep_and_retry
 @ratelimit.limits(calls=100_000, period=8400)
-def call_api(url, params = {}):
+def call_api(url, params=None):
     logging.debug("Calling API: " + url)
     logging.debug("Params: " + str(params))
     time.sleep(1.5) # Sleep for 1.5 seconds to avoid rate limiting
-    response = requests.get(url = url, params = params)
+    response = requests.get(url=url, params=params, timeout=30)
+    response.raise_for_status()
     return response.json()
 
 def get_game_list(api_key, starting_appid=None):
@@ -76,29 +77,50 @@ def get_app_details(appid):
         logging.debug("Failed to get details for appid " + str(appid) + ". Retrying...")
         raise Exception("Failed to get details for appid " + str(appid))
 
-# Source: https://andrew-muller.medium.com/scraping-steam-user-reviews-9a43f9e38c92
-@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
-def get_reviews_with_retries(appid, params={'json':1}):
+REVIEWS_URL = 'https://api.steampowered.com/IUserReviewsService/GetAppReviews/v1/'
+FILTER_HELPFUL = 0
+FILTER_RECENT = 1
+
+
+def _retry_review_error(error):
+    if isinstance(error, requests.HTTPError):
+        return error.response is not None and (
+            error.response.status_code == 429 or error.response.status_code >= 500
+        )
+    return isinstance(error, (requests.ConnectionError, requests.Timeout,
+                              requests.exceptions.JSONDecodeError))
+
+
+@retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10),
+       retry=retry_if_exception(_retry_review_error), reraise=True)
+def get_reviews_with_retries(appid, params=None):
     return get_reviews(appid, params)
 
-def get_reviews(appid, params={'json':1}):
-    url = f'https://store.steampowered.com/appreviews/{appid}'
-    response = call_api(url, params)
-    
-    if response['success'] == 1:
-        return response
-    else:
-        logging.warning("Failed to get reviews for appid " + str(appid) + ". Retrying...")
-        raise Exception("Failed to get reviews for appid " + str(appid))
+def get_reviews(appid, params=None):
+    """Return a normalized page from Steam's public reviews service."""
+    inputs = {
+        'languages': ['english'],
+        'review_type': 0,  # All reviews
+        'purchase_type': 1,  # All purchases, including non-Steam purchases
+        'filter_offtopic_activity': True,
+    }
+    inputs.update(params or {})
+    inputs['appid'] = appid
+    payload = call_api(REVIEWS_URL, {'input_json': json.dumps(inputs)})
+    response = payload['response']
+    if not isinstance(response, dict) or not isinstance(response.get('query_summary'), dict):
+        raise ValueError(f"Invalid review response for appid {appid}")
+    # Protobuf JSON may omit an empty repeated field (e.g. an app with no reviews).
+    reviews = response.get('reviews', [])
+    if not isinstance(reviews, list):
+        raise ValueError(f"Invalid reviews for appid {appid}")
+    return {**response, 'reviews': reviews}
 
 def get_app_review_summary(appid, retries=True):
     logging.debug("Getting review summary for appid " + str(appid))
     params = {
-            'json' : 1,
-            'review_type' : 'all',
-            'purchase_type' : 'all',
-            'filter': 'all',
-            'num_per_page': 0,
+            'filter': FILTER_RECENT,
+            'num_per_page': 1,
             }
     
     if retries:
@@ -110,59 +132,53 @@ def get_app_review_summary(appid, retries=True):
 
 
 def get_n_reviews(appid, n=100, retries=True, helpful_only=True, include_summary=False):
+    """Fetch up to n unique reviews, preferring Helpful then filling with Recent.
+
+    The legacy helpful_only flag now controls whether to try Helpful first;
+    False fetches Recent only. Failures propagate so partial fetches are not
+    mistaken for completed updates.
+    """
     logging.debug("Getting reviews for appid " + str(appid))
     reviews = []
     seen_rec_ids = set()
-    cursor = '*'
-    params = {
-            'json' : 1,
-            'review_type' : 'all',
-            'purchase_type' : 'all'
-            }
     review_summary = None
-    
-    if helpful_only:
-        params['filter'] = 'all'
-        params['day_range'] = 365 # Max value: 365
-    else:
-        params['filter'] = 'recent' # This will get all reviews
+    fetch = get_reviews_with_retries if retries else get_reviews
+    filters = [FILTER_HELPFUL, FILTER_RECENT] if helpful_only else [FILTER_RECENT]
 
-    while n > 0:
-        params['cursor'] = cursor.encode()
-        params['num_per_page'] = min(100, n)
+    for review_filter in filters:
+        cursor = '*'
+        visited_cursors = set()
+        pass_rec_ids = set()
+        while len(reviews) < n:
+            visited_cursors.add(cursor)
+            params = {
+                'filter': review_filter,
+                'cursor': cursor,
+                'num_per_page': min(100, n - len(reviews)),
+            }
+            if review_filter == FILTER_HELPFUL:
+                params.update(day_range=365, use_review_quality=True)
+            response = fetch(appid, params)
 
-        try:
-            if retries:
-                response = get_reviews_with_retries(appid, params)
-            else:
-                response = get_reviews(appid, params)
-        except JSONDecodeError:
-            # Ignore error and continue to the next app
-            break
-        
-        if response['success'] != 1:
-            # Error in response, don't continue
-            break
+            if include_summary and review_summary is None:
+                review_summary = response['query_summary']
 
-        if include_summary and review_summary is None and response.get('query_summary'):
-            review_summary = response['query_summary']
+            page_ids = set()
+            for review in response['reviews']:
+                rec_id = str(review['recommendationid'])
+                page_ids.add(rec_id)
+                if rec_id not in seen_rec_ids and len(reviews) < n:
+                    reviews.append(review)
+                    seen_rec_ids.add(rec_id)
 
-        new_reviews = 0
-        for review in response['reviews']:
-            if review['recommendationid'] not in seen_rec_ids:
-                reviews.append(review)
-                seen_rec_ids.add(review['recommendationid'])
-                new_reviews += 1
-        n -= new_reviews
-
-        logging.debug("Fetched " + str(len(reviews)) + " reviews so far for appid " + str(appid))
-        
-        if response['cursor'] == cursor or response['cursor'] == '*': break         # Original / starting cursor value, reached end of reviews
-
-        cursor = response['cursor']
-
-        if len(response['reviews']) == 0: break # No reviews returned in response
-        if new_reviews == 0: break              # Previous request returned all duplicates, reached end
+            next_cursor = response.get('cursor')
+            # Use per-sort IDs here: a Recent page may consist entirely of
+            # reviews already collected by Helpful, with unseen reviews later.
+            if (not page_ids or not page_ids.difference(pass_rec_ids)
+                    or not next_cursor or next_cursor in visited_cursors):
+                break
+            pass_rec_ids.update(page_ids)
+            cursor = next_cursor
 
     logging.debug("Found " + str(len(reviews)) + " reviews for appid " + str(appid))
 
