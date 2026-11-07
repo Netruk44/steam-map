@@ -1,0 +1,9 @@
+/.uv-cache/
+/.python/
+/.hf-cache/
+/.nltk-data/
+/.allennlp-cache/
+/vendor/
+/checkpoints/
+/outputs/
+/setup-logs/

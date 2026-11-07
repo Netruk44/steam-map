@@ -1,0 +1,83 @@
+{
+  "repository": "mlx-community/Qwen3.6-35B-A3B-4bit",
+  "revision": "38740b847e4cb78f352aba30aa41c76e08e6eb46",
+  "directory": "/Users/danielperry/Developer/repos/steam-natural-search/06_review-segmentation/checkpoints/llm/Qwen3.6-35B-A3B-4bit",
+  "published_weight_bytes": 20402204271,
+  "files": {
+    "chat_template.jinja": {
+      "sha256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259",
+      "bytes": 7764,
+      "upstream_lfs_verified": false
+    },
+    "config.json": {
+      "sha256": "a822a9e48b0aafbe3144ec37d4fb067e178ed96615ce6e4420b3149893cc5767",
+      "bytes": 23591,
+      "upstream_lfs_verified": false
+    },
+    "configuration.json": {
+      "sha256": "c1b09db419119513247e9b8b912c4b9897106c9b20c6cada7e107d993c5435eb",
+      "bytes": 58,
+      "upstream_lfs_verified": false
+    },
+    "generation_config.json": {
+      "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+      "bytes": 202,
+      "upstream_lfs_verified": false
+    },
+    "model-00001-of-00004.safetensors": {
+      "sha256": "09f3e6ecb0b7af6e6a38bc8169a134c821b0924c2679b2bb8f4426ad38d032b8",
+      "bytes": 5288196018,
+      "upstream_lfs_verified": true
+    },
+    "model-00002-of-00004.safetensors": {
+      "sha256": "31dcdb1c49eebdb1505bd14e3cb33f9cf900bd2546b638f2464694ae763a033f",
+      "bytes": 5368472749,
+      "upstream_lfs_verified": true
+    },
+    "model-00003-of-00004.safetensors": {
+      "sha256": "3e66de06a1f03dade16a612a368cfce4a4c9caa4efd7d28185454384082cec03",
+      "bytes": 5368324139,
+      "upstream_lfs_verified": true
+    },
+    "model-00004-of-00004.safetensors": {
+      "sha256": "a5d0cf03519c26f8b506df6b0ba60526e5c08c8cea22d0c21ce92950e58a5422",
+      "bytes": 4377211365,
+      "upstream_lfs_verified": true
+    },
+    "model.safetensors.index.json": {
+      "sha256": "0b28df60e33753a14e816d3b31577ae2c93884c58430a4a6de6ae9ea483842ea",
+      "bytes": 215755,
+      "upstream_lfs_verified": false
+    },
+    "preprocessor_config.json": {
+      "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+      "bytes": 390,
+      "upstream_lfs_verified": false
+    },
+    "processor_config.json": {
+      "sha256": "51c5f33646392e0bf1ed3e96be02504da47406c21c6cb86925d8908d1a6c4da7",
+      "bytes": 1312,
+      "upstream_lfs_verified": false
+    },
+    "tokenizer.json": {
+      "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+      "bytes": 19989343,
+      "upstream_lfs_verified": true
+    },
+    "tokenizer_config.json": {
+      "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182",
+      "bytes": 1139,
+      "upstream_lfs_verified": false
+    },
+    "video_preprocessor_config.json": {
+      "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+      "bytes": 385,
+      "upstream_lfs_verified": false
+    },
+    "vocab.json": {
+      "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+      "bytes": 6722759,
+      "upstream_lfs_verified": false
+    }
+  }
+}

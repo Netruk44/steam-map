@@ -1,328 +1,179 @@
+"""Sequential embedding generation, with recorded templates and optional pages."""
+
+import contextlib
+import gc
+import json
+import logging
 
 import click
-from qwen3_model import Qwen3Model
-import sqlite_helpers
 import tqdm
-import logging
-import os
-import gc
-from typing import Any, List
 
-COLOR_DARK_GREY = "\x1b[38;5;240m"
-COLOR_BOLD = "\x1b[1m"
-COLOR_RESET = "\x1b[0m"
-LOGGING_FORMAT = COLOR_DARK_GREY + '[%(asctime)s - %(name)s]' + COLOR_RESET + COLOR_BOLD + ' %(levelname)s:' + COLOR_RESET + ' %(message)s'
+import document_preparation as preparation
+import embedding_provenance as provenance
+from embedding_templates import game_values, load_template
+from review_experiments import run_experiment, select_games
+import sqlite_helpers
 
 
-def clear_model_cache(model: Any):
-    """
-    Free cached inference buffers so long runs do not balloon memory usage.
-    Falls back to a plain GC sweep if the model has no explicit cache clearer.
-    """
-    clear_fn = getattr(model, "clear_cache", None)
-    if callable(clear_fn):
-        clear_fn()
-    else:
-        gc.collect()
+LOGGING_FORMAT = '[%(asctime)s - %(name)s] %(levelname)s: %(message)s'
 
-@click.command()
-@click.option('--db', required=True, help='Path to SQLite database')
-#@click.option('--output', required=True, help='Path to output database file')
-@click.option('--embed-description', default='Represent a video game that is self-described as:', help='Embedding instruction for game descriptions')
-@click.option('--embed-review', default='Represent a video game that a player would review as: ', help='Embedding instruction for game reviews')
-@click.option('--model-name', default=None, help='Name of the embedding model to use (defaults depend on --model-type)')
-@click.option('--model-type', default='qwen3', type=click.Choice(['qwen3'], case_sensitive=False), help='Embedding model family to use')
-@click.option('--require-tags', is_flag=True, help='Whether a game needs to have tags in order to be embedded.')
-@click.option('--single-review-doc', is_flag=True, help='Embed all reviews for an app as one chunked document (stored in review_singledocument_embeddings).')
-@click.option('--verbose', is_flag=True, help='Print verbose output')
-def main(db, embed_description, embed_review, model_name, model_type, require_tags, single_review_doc, verbose):
-    logging.basicConfig(format = LOGGING_FORMAT, level = logging.INFO if not verbose else logging.DEBUG)
-    # Load input sqlite database
-    # Check output tables & create if necessary
-    # Load instructor model
-    # Update game descriptions
-    #   Make set of all game app ids in output db description table
-    #   Make set of all game app ids in input db
-    #   For each game app id in input db that isn't in output db
-    #     Generate embedding for game description
-    # Update game reviews
-    #   Same as above, but for reviews
 
-    with sqlite_helpers.create_connection(db) as conn:
-        # Load input sqlite database
-        if not os.path.exists(db):
-            logging.error(f"Input SQLite database {db} does not exist")
-            exit(1)
+def clear_model_cache(model):
+    clear = getattr(model, 'clear_cache', None)
+    clear() if callable(clear) else gc.collect()
 
-        # Make sure input tables exist
-        if not sqlite_helpers.check_input_db_tables(conn):
-            logging.error(f"Input SQLite database {db} does not have the required tables")
-            exit(1)
-        
-        # Check output tables & create if necessary
-        if not sqlite_helpers.check_output_db_tables(conn):
-            logging.info(f"Output SQLite database {db} does not have the required tables. Creating them now.")
-            sqlite_helpers.create_output_db_tables(conn)
-    
-    # Load embedding model
-    model_type = model_type.lower()
-    default_qwen_model = 'Qwen/Qwen3-Embedding-0.6B'
 
-    if model_type == 'qwen3':
-        selected_model_name = model_name or default_qwen_model
-        model = Qwen3Model(
-            model_name = selected_model_name,
+def generate_embeddings_for_contents(file_contents, model, prefix=''):
+    return [model.generate_embedding_for_document(chunk['text'])
+            for chunk in preparation.prepare_document(file_contents, prefix, model)]
 
-            # Estimated memory requirements
-            # fp32:
-            #   - 32k: (default) too much RAM
-            #   - 16k: > 64 GB RAM
-            #   - 8k: 16 - 23 GB RAM
-            max_length = 4096, # 4k context
-        )
-    else:
-        logging.error(f"Unsupported model type: {model_type}")
-        exit(1)
 
-    # Update game descriptions
-    # Temporarily disable  --- DO NOT COMMIT!
-    model.embedding_instruction = embed_description
-    update_description_embeddings(db, model, require_tags)
+def prepare_legacy(app_data, tags, content, kind, model, appid, logical_id, sources=None):
+    template = load_template(kind)
+    values = game_values(app_data, tags)
+    chunks = preparation.prepare_document(content, template.prefix(values), model)
+    configuration = {'mode':kind,'chunking':preparation.ALGORITHM,'document_instruction_applied':False}
+    payload = {'variables':values,'content':content,'chunks':chunks,'sources':sources or []}
+    record = provenance.make_record(template,model,configuration,appid,logical_id,payload)
+    return chunks, record
 
-    # Update game reviews
-    model.embedding_instruction = embed_review
-    if single_review_doc:
-        update_review_singledocument_embeddings(db, model, require_tags)
-    else:
-        update_review_embeddings(db, model, require_tags)
 
-def generate_embeddings_for_contents(
-        file_contents: str,
-        model: Any,
-        prefix: str = "") -> List[List[float]]:
-    # Tokenize the file contents in chunks based on the model's max chunk length
-    tokens = model.tokenize(file_contents)
-    prefix_tokens = model.tokenize(prefix)
+def embed_chunks(chunks, model):
+    return [model.generate_embedding_for_document(chunk['text']) for chunk in chunks]
 
-    prefix_length = len(prefix_tokens)
-    max_chunk_length = model.get_max_document_chunk_length()
-
-    if prefix_length > max_chunk_length:
-        raise Exception("Prefix is too long for model, no room for content remains.")
-    
-    if prefix_length > max_chunk_length / 2:
-        logging.warning("Embedding prefix takes up half of available context.")
-    
-    max_chunk_length -= prefix_length
-
-    # Split tokens into chunks
-    all_embeddings: List[List[float]] = []
-    for chunk_number, i in enumerate(range(0, len(tokens), max_chunk_length)):
-
-        chunk = tokens[i:i + max_chunk_length]
-        chunk = prefix + model.detokenize(chunk)
-        
-        logging.debug(f'Chunk {chunk_number} token length: {min(max_chunk_length, len(tokens) - i)} | Chunk string length: {len(chunk)} | Max chunk length: {max_chunk_length}')
-        all_embeddings.append(model.generate_embedding_for_document(chunk))
-    
-    return all_embeddings
 
 def update_description_embeddings(db, model, require_tags):
+    with contextlib.closing(sqlite_helpers.create_connection(db)) as conn:
+        appids = sorted(sqlite_helpers.get_game_appids_without_description_embeddings(conn, require_tags))
+        for appid in tqdm.tqdm(appids,desc='Updating description embeddings',smoothing=0.):
+            app = sqlite_helpers.get_json_for_appid(conn, appid)
+            tags = sqlite_helpers.get_tags_for_appid(conn, appid)
+            chunks, record = prepare_legacy(app,tags,app['detailed_description'],'description',model,appid,f'description:{appid}')
+            try:
+                embeddings = embed_chunks(chunks,model)
+                sqlite_helpers.insert_description_embeddings(conn,appid,embeddings,provenance=record)
+            finally:
+                clear_model_cache(model)
 
-    with sqlite_helpers.create_connection(db) as conn:
-
-        # Find game app ids that need embeddings
-        appids_need_updating = sqlite_helpers.get_game_appids_without_description_embeddings(conn, require_tags)
-
-        # Update embeddings
-        logging.info(f"Updating {len(appids_need_updating)} description embeddings")
-
-        bar = tqdm.tqdm(appids_need_updating, desc = "Updating description embeddings", smoothing = 0.0)
-        for appid in bar:
-            bar.set_postfix({'appid': appid})
-            # Get description
-            #description = sqlite_helpers.get_input_description_for_appid(conn, appid)
-
-            # Get input json
-            app_data = sqlite_helpers.get_json_for_appid(conn, appid)
-            user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
-            if len(user_tags) == 0:
-                user_tags = ["Unknown"]
-
-            app_name = app_data["name"]
-            app_description = app_data["detailed_description"]
-            app_platforms = [key for key, value in app_data["platforms"].items() if value]
-            app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
-
-            app_genres = [x["description"] for x in app_data.get("genres", [])]
-            app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
-
-            app_categories = [x["description"] for x in app_data.get("categories", [])]
-            app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
-
-            app_publishers = app_data.get("publishers", ["Unknown"])
-            app_developers = app_data.get("developers", ["Unknown"])
-
-            description_prefix = f"""
-Game Title: {app_name}
-Supported Platforms: {', '.join(app_platforms)}
-Game Genres: {', '.join(app_genres)}
-Game Categories: {', '.join(app_categories)}
-Publisher: {', '.join(app_publishers)}
-Developer: {', '.join(app_developers)}
-Game Tags: {', '.join(user_tags)}
-Game Description:
-
-"""
-
-            # Generate embeddings
-            embeddings = generate_embeddings_for_contents(app_description, model, prefix=description_prefix)
-            # Insert embeddings
-            sqlite_helpers.insert_description_embeddings(conn, appid, embeddings)
-            clear_model_cache(model)
 
 def update_review_embeddings(db, model, require_tags):
+    with contextlib.closing(sqlite_helpers.create_connection(db)) as conn:
+        ids = sqlite_helpers.get_recommendationids_without_embeddings(conn,require_tags)
+        for rid in tqdm.tqdm(ids,desc='Updating review embeddings',smoothing=0.):
+            review, appid = sqlite_helpers.get_review_for_recommendationid(conn,rid,include_appid=True)
+            app = sqlite_helpers.get_json_for_appid(conn,appid)
+            if not app:
+                raise ValueError(f'App {appid}: missing game metadata')
+            tags = sqlite_helpers.get_tags_for_appid(conn,appid)
+            content = review if review is not None else ''
+            chunks, record = prepare_legacy(app,tags,content,'review',model,appid,f'review:{rid}',
+                sources=[{'review_id':rid,'text':review}])
+            try:
+                embeddings = embed_chunks(chunks,model)
+                sqlite_helpers.insert_review_embeddings(conn,rid,embeddings,appid,provenance=record)
+            finally:
+                clear_model_cache(model)
 
-    with sqlite_helpers.create_connection(db) as conn:
-        new_recommendationids = sqlite_helpers.get_recommendationids_without_embeddings(conn, require_tags)
 
-        logging.info(f"Updating {len(new_recommendationids)} review embeddings")
-
-        # Update reviews
-        bar = tqdm.tqdm(new_recommendationids, desc = "Updating review embeddings", smoothing = 0.0)
-        for recommendationid in bar:
-            # Get review
-            review, appid = sqlite_helpers.get_review_for_recommendationid(conn, recommendationid, include_appid=True)
-
-            # Get input json
-            app_data = sqlite_helpers.get_json_for_appid(conn, appid)
-            if not app_data: continue
-
-            user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
-            if len(user_tags) == 0:
-                user_tags = ["Unknown"]
-
-            app_name = app_data["name"]
-            app_platforms = [key for key, value in app_data["platforms"].items() if value]
-            app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
-            app_description = app_data["short_description"]
-
-            app_genres = [x["description"] for x in app_data.get("genres", [])]
-            app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
-
-            app_categories = [x["description"] for x in app_data.get("categories", [])]
-            app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
-
-            app_publishers = app_data.get("publishers", ["Unknown"])
-            app_developers = app_data.get("developers", ["Unknown"])
-
-            review_prefix = f"""
-Game Title: {app_name}
-Supported Platforms: {', '.join(app_platforms)}
-Game Genres: {', '.join(app_genres)}
-Game Categories: {', '.join(app_categories)}
-Publisher: {', '.join(app_publishers)}
-Developer: {', '.join(app_developers)}
-Game Tags: {', '.join(user_tags)}
-
-------
-
-Game Description:
-
-{app_description}
-
-------
-
-Game Review:
-
-"""
-
-            # Generate embeddings
-            embeddings = generate_embeddings_for_contents(review, model, prefix=review_prefix)
-            # Get appid
-            appid = sqlite_helpers.get_appid_for_recommendationid(conn, recommendationid)
-            # Insert embeddings
-            sqlite_helpers.insert_review_embeddings(conn, recommendationid, embeddings, appid)
-            clear_model_cache(model)
-
-def _build_review_prefix(app_data: dict, user_tags: List[str]) -> str:
-    app_name = app_data["name"]
-    app_platforms = [key for key, value in app_data["platforms"].items() if value]
-    app_platforms = ["Unknown"] if len(app_platforms) == 0 else app_platforms
-    app_description = app_data["short_description"]
-
-    app_genres = [x["description"] for x in app_data.get("genres", [])]
-    app_genres = ["Unknown"] if len(app_genres) == 0 else app_genres
-
-    app_categories = [x["description"] for x in app_data.get("categories", [])]
-    app_categories = ["Unknown"] if len(app_categories) == 0 else app_categories
-
-    app_publishers = app_data.get("publishers", ["Unknown"])
-    app_developers = app_data.get("developers", ["Unknown"])
-
-    return f"""
-Game Title: {app_name}
-Supported Platforms: {', '.join(app_platforms)}
-Game Genres: {', '.join(app_genres)}
-Game Categories: {', '.join(app_categories)}
-Publisher: {', '.join(app_publishers)}
-Developer: {', '.join(app_developers)}
-Game Tags: {', '.join(user_tags)}
-
-------
-
-Game Description:
-
-{app_description}
-
-------
-
-Game Reviews:
-
-"""
+def _build_review_prefix(app_data, user_tags):
+    return load_template('reviews').prefix(game_values(app_data,user_tags))
 
 
 def update_review_singledocument_embeddings(db, model, require_tags):
-    """
-    Alternative review embedding strategy: embed all reviews for an app as a single document.
-
-    The resulting (chunked) embeddings are stored in the `review_singledocument_embeddings` table.
-    """
-    with sqlite_helpers.create_connection(db) as conn:
-        appids_need_updating = sqlite_helpers.get_appids_without_review_singledocument_embeddings(conn, require_tags)
-
-        logging.info(f"Updating {len(appids_need_updating)} aggregated review-document embeddings")
-
-        bar = tqdm.tqdm(appids_need_updating, desc="Updating review-document embeddings", smoothing=0.0)
-        for appid in bar:
-            bar.set_postfix({'appid': appid})
-
-            app_data = sqlite_helpers.get_json_for_appid(conn, appid)
-            if not app_data:
+    with contextlib.closing(sqlite_helpers.create_connection(db)) as conn:
+        appids = sorted(sqlite_helpers.get_appids_without_review_singledocument_embeddings(conn,require_tags))
+        for appid in tqdm.tqdm(appids,desc='Updating review-document embeddings',smoothing=0.):
+            app = sqlite_helpers.get_json_for_appid(conn,appid)
+            if not app:
+                raise ValueError(f'App {appid}: missing game metadata')
+            tags = sqlite_helpers.get_tags_for_appid(conn,appid)
+            reviews = sqlite_helpers.get_input_reviews_for_appid(conn,appid)
+            # Preserve the historical combined-document construction. Paging
+            # has its own lossless span policy and separate result records.
+            included = [(rid,text) for rid,text in reviews.items() if text]
+            document = preparation.SEPARATOR.join(f'Review {rid}:\n{text}'.strip() for rid,text in included)
+            if not document.strip():
                 continue
+            chunks, record = prepare_legacy(app,tags,document,'reviews',model,appid,f'reviews:{appid}',
+                sources=[{'review_id':rid,'text':text} for rid,text in included])
+            try:
+                embeddings = embed_chunks(chunks,model)
+                sqlite_helpers.insert_review_singledocument_embeddings(conn,appid,embeddings,len(included),provenance=record)
+            finally:
+                clear_model_cache(model)
 
-            user_tags = sqlite_helpers.get_tags_for_appid(conn, appid)
-            if len(user_tags) == 0:
-                user_tags = ["Unknown"]
 
-            reviews_by_id = sqlite_helpers.get_input_reviews_for_appid(conn, appid)
-            if len(reviews_by_id) == 0:
-                continue
+@click.command()
+@click.option('--db', required=True, type=click.Path(exists=True,dir_okay=False), help='Trusted SQLite database; output records are added here')
+@click.option('--embed-description', default='Represent a video game that is self-described as:', help='Legacy instruction setting; Qwen document embeddings do not apply it')
+@click.option('--embed-review', default='Represent a video game that a player would review as: ', help='Legacy instruction setting; Qwen document embeddings do not apply it')
+@click.option('--model-name', default=None, help='Embedding model (default: Qwen/Qwen3-Embedding-0.6B)')
+@click.option('--model-type', default='qwen3', type=click.Choice(['qwen3'],case_sensitive=False))
+@click.option('--model-revision', help='Hugging Face model/tokenizer revision; resolved revision is recorded')
+@click.option('--max-length', default=4096, show_default=True, type=click.IntRange(min=1), help='Full model context, including metadata, separators and special tokens')
+@click.option('--local-files-only', is_flag=True, help='Use cached model/tokenizer files only')
+@click.option('--mps-pad-multiple', type=click.IntRange(min=0), default=128, show_default=True,
+              help='Bound MPS tensor shapes using masked right padding; 0 disables for diagnostics')
+@click.option('--memory-log-every', type=click.IntRange(min=0), default=0, show_default=True,
+              help='Log device memory after the first input and every N inputs; 0 disables')
+@click.option('--require-tags', is_flag=True)
+@click.option('--single-review-doc', is_flag=True, help='Legacy combined-review mode')
+@click.option('--review-experiment', is_flag=True, help='Fresh individual-review control, stored separately from historical embeddings')
+@click.option('--review-page-tokens', type=click.Choice([str(n) for n in preparation.PAGE_TARGETS]), help='Optional review-text token target; implies a separate experiment')
+@click.option('--page-seed', type=int, multiple=True, help='Repeat for review order seeds (page-mode default: 0, 1, 2)')
+@click.option('--appid', type=click.IntRange(min=1), multiple=True, help='Select an experiment game; repeat as needed')
+@click.option('--cohort', 'cohort_path', type=click.Path(exists=True,dir_okay=False), help='Experiment cohort.json with frozen review IDs, or panel JSON appids')
+@click.option('--limit', type=click.IntRange(min=1), help='Experiment scope: first N eligible games')
+@click.option('--review-template', type=click.Path(exists=True,dir_okay=False), help='Experiment template override (default: templates/reviews.txt for both control and pages)')
+@click.option('--prepare-only', is_flag=True, help='Save experiment templates and exact inputs using only tokenizer/config; no embedding weights')
+@click.option('--verbose', is_flag=True)
+def main(db, embed_description, embed_review, model_name, model_type, model_revision, max_length,
+         local_files_only, mps_pad_multiple, memory_log_every, require_tags, single_review_doc, review_experiment, review_page_tokens,
+         page_seed, appid, cohort_path, limit, review_template, prepare_only, verbose):
+    logging.basicConfig(format=LOGGING_FORMAT,level=logging.DEBUG if verbose else logging.INFO)
+    experiment = review_experiment or review_page_tokens is not None
+    if single_review_doc and experiment:
+        raise click.UsageError('--single-review-doc cannot be combined with a review experiment')
+    if not experiment and (appid or cohort_path or limit or prepare_only or review_template or page_seed):
+        raise click.UsageError('Experiment selection/preparation options require --review-experiment or --review-page-tokens')
+    if experiment and sum((bool(appid),cohort_path is not None,limit is not None)) != 1:
+        raise click.UsageError('Select exactly one experiment scope: --appid, --cohort or --limit')
+    if page_seed and review_page_tokens is None:
+        raise click.UsageError('--page-seed requires --review-page-tokens')
+    target = int(review_page_tokens) if review_page_tokens is not None else None
+    if target is not None and target >= max_length:
+        raise click.UsageError('Page target must be below --max-length to leave context for the metadata and separators')
+    # Importing the CLI for tests/help never loads Torch or downloads a model.
+    with contextlib.closing(sqlite_helpers.create_connection(db)) as conn:
+        if not sqlite_helpers.check_input_db_tables(conn):
+            raise click.ClickException('Input database is missing appdetails, appreviews or gamelist')
+        if experiment:
+            try:
+                select_games(conn,appid,cohort_path,limit,require_tags)
+                load_template('reviews',review_template)
+            except (ValueError,KeyError) as exc:
+                raise click.ClickException(str(exc)) from exc
+        sqlite_helpers.create_output_db_tables(conn)
+    from qwen3_model import Qwen3Model
+    model = Qwen3Model(model_name=model_name,revision=model_revision,max_length=max_length,
+        load_weights=not prepare_only,local_files_only=local_files_only,
+        mps_pad_multiple=mps_pad_multiple,memory_log_every=memory_log_every)
+    try:
+        if experiment:
+            summary = run_experiment(db,model,target=target,seeds=page_seed,appids=appid,cohort_path=cohort_path,
+                limit=limit,require_tags=require_tags,prepare_only=prepare_only,template_path=review_template)
+            click.echo(json.dumps(summary,indent=2))
+        else:
+            model.embedding_instruction = embed_description
+            update_description_embeddings(db,model,require_tags)
+            model.embedding_instruction = embed_review
+            if single_review_doc:
+                update_review_singledocument_embeddings(db,model,require_tags)
+            else:
+                update_review_embeddings(db,model,require_tags)
+    except (ValueError,KeyError) as exc:
+        raise click.ClickException(str(exc)) from exc
 
-            included_reviews: List[str] = []
-            for recommendationid, review_text in reviews_by_id.items():
-                if not review_text:
-                    continue
-                included_reviews.append(f"Review {recommendationid}:\n{review_text}".strip())
-
-            review_document = "\n\n-----\n\n".join(included_reviews)
-            if len(review_document.strip()) == 0:
-                continue
-
-            review_prefix = _build_review_prefix(app_data, user_tags)
-            embeddings = generate_embeddings_for_contents(review_document, model, prefix=review_prefix)
-            sqlite_helpers.insert_review_singledocument_embeddings(conn, appid, embeddings, review_count=len(included_reviews))
-            clear_model_cache(model)
 
 if __name__ == '__main__':
     main()

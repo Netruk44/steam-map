@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Review aggregation · neighbor comparison</title>
+<style>
+:root{color-scheme:light;--ink:#172c32;--muted:#52636b;--line:#d7dfdf;--paper:#fff;--accent:#076d69;--soft:#e8f4f0;--warn:#875526;font:15px/1.5 system-ui,sans-serif;background:#f1f4f3;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0}header{background:#143a3c;color:#fff;padding:30px max(24px,calc((100vw - 1500px)/2))}header h1{font-size:28px;line-height:1.2;margin:4px 0 10px;letter-spacing:-.6px}header p{max-width:950px;margin:0;color:#cfe1df}.eyebrow{text-transform:uppercase;font-size:11px;letter-spacing:2px}main{max-width:1550px;margin:auto;padding:22px 24px 50px}button,select,input,textarea{font:inherit;color:inherit}button,select,input{border:1px solid #a9bcb9;background:white;border-radius:6px;padding:8px 11px}button{cursor:pointer}button:hover{background:var(--soft)}a{color:var(--accent)}.toolbar{display:flex;align-items:end;gap:16px;flex-wrap:wrap;background:white;border:1px solid var(--line);padding:16px;border-radius:10px}.control{display:flex;flex-direction:column;gap:4px}.control label{font-size:12px;font-weight:650}.control.grow{flex:1;min-width:250px}#anchor{width:100%;max-width:600px}.muted{color:var(--muted);font-size:13px}.overview,.judgment,.about{background:white;border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:18px}h2{margin:0 0 8px;font-size:23px}h3{margin:0;font-size:17px}.columns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));align-items:start;gap:18px;margin-top:18px}.panel{background:white;border:1px solid var(--line);border-radius:10px;overflow:hidden}.panel-heading{padding:18px;border-bottom:1px solid var(--line);background:#f8fbfa}.summary{margin-top:7px;font-size:13px}.badge{display:inline-block;background:var(--soft);color:#285a47;padding:2px 7px;border-radius:4px;margin:0 5px 0 0;font-size:11px;white-space:nowrap}.badge.added{background:#dbefe8}.badge.removed{background:#faeddf;color:var(--warn)}table{border-collapse:collapse;width:100%;font-size:13px}th{text-align:left;font-size:11px;letter-spacing:.3px;color:var(--muted);background:#fafcfb}td,th{padding:10px 12px;border-bottom:1px solid #e5eaea;vertical-align:top}th.numeric,td.numeric{text-align:right;white-space:nowrap}.title{font-weight:650;font-size:14px}.count{font-size:11px;color:var(--muted)}details{margin-top:5px}summary{cursor:pointer;color:var(--accent);font-size:12px}blockquote{margin:9px 0;padding:9px 12px;border-left:3px solid #9bbfb5;background:#f4f8f6;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.review-meta{font-size:10px;color:var(--muted);margin-bottom:4px}.rank-up{color:var(--accent)}.rank-down{color:var(--warn)}.removed-block{padding:14px 18px;background:#fffaf5}.removed-item{margin-top:12px;font-size:13px}.judgment-grid{display:flex;gap:15px;flex-wrap:wrap;margin:14px 0}.judgment-grid label{font-size:12px;display:flex;flex-direction:column;gap:4px;min-width:190px}textarea{display:block;resize:vertical;width:100%;min-height:90px;border:1px solid #a9bcb9;border-radius:6px;padding:10px}.actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}.about{font-size:13px}.about summary{font-size:14px;font-weight:650}.about p{max-width:1050px}#saved{font-size:12px;color:var(--accent)}@media(max-width:650px){header{padding:24px}main{padding:16px 10px}.toolbar{gap:10px}td,th{padding:8px}.numeric{font-size:11px}.columns{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Aggregation experiment · full-dimensional neighbors</div><h1>Which games belong together?</h1><p>Compare anchor neighborhoods and the reviews behind them. Judge shared mechanics, discussion subjects, and opinions separately.</p></header>
+<main>
+<div class="toolbar">
+ <div class="control grow"><label for="search">Find an anchor</label><input id="search" type="search" placeholder="Search by title or app ID"><label for="anchor">Anchor game</label><select id="anchor"></select></div>
+ <div class="control"><label for="k">Neighborhood</label><select id="k"><option value="10">Top 10</option><option value="20">Top 20</option></select></div>
+ <div class="control"><label for="method">Compare with reference</label><select id="method"></select></div>
+ <div class="control"><label for="change-filter">Anchors to inspect</label><select id="change-filter"><option value="membership">Changed membership</option><option value="rank">Membership or rank changes</option><option value="all">All anchors</option></select></div>
+ <button id="reveal" type="button" aria-pressed="false">Reveal method names</button>
+</div>
+<section class="overview" id="overview" aria-live="polite"></section>
+<div class="columns" id="columns"></div>
+<details class="judgment" id="judgments">
+ <summary>Optional notes and judgments</summary><div class="muted">Which method gives more useful neighbors for each relationship? Labels stay hidden until you reveal them.</div>
+ <div class="judgment-grid" id="judgment-fields"></div>
+ <label for="notes">Notes and concrete examples</label><textarea id="notes" placeholder="Which neighbors help or mislead? What in the reviews supports that judgment?"></textarea>
+ <div class="actions"><button id="save" type="button">Save this judgment</button><button id="export" type="button">Export judgments</button><span id="saved" role="status"></span></div>
+</details>
+<details class="about"><summary>How to read this report</summary><p id="scope"></p><p>Rank change is relative to the reference method: a positive value means a neighbor moved closer to rank 1. Added/removed means entering/leaving the selected top-k list. Overlap measures change, not quality. Similarity scores are within-method diagnostics; their scales need not be calibrated across representations.</p><p>Evidence shows reviews whose normalized chunk means are nearest each game's vector, selected from frozen review IDs. These are central examples, not a summary of every theme or sentiment. A recommendation label describes the whole review, not sentiment about a specific aspect. Embeddings may include game metadata beyond the excerpt. When a method uses a different vector width, evidence explicitly uses the shared chunk-mean embedding instead.</p><p id="provenance"></p><p>Method labels are shuffled once for this report. The reveal control and method-key.json identify them; this is a convenience for manual judgment, not a controlled blind study. Judgments save in this browser when storage is available. Export them as JSON to retain a portable copy. Downloads: <a href="neighbors.csv" download>neighbor comparison CSV</a> · <a href="neighbors.json" download>report data JSON</a>.</p></details>
+</main>
+<script id="report-data" type="application/json">__REPORT_DATA__</script>
+<script>
+(() => {
+"use strict";
+const rawData=document.getElementById("report-data").textContent.trim();
+if(!rawData.startsWith("{")){
+ const overview=document.getElementById("overview");
+ const title=document.createElement("h2");title.textContent="Open the generated report";
+ const message=document.createElement("p");message.textContent="This file is the report template. The interactive report is index.html inside your vector run's reports directory. Generate it with report.py --input <vector-run-directory>, then open the resulting index.html.";
+ overview.replaceChildren(title,message);
+ document.querySelector(".toolbar").hidden=true;
+ document.querySelector(".judgment").hidden=true;
+ document.querySelector(".about").hidden=true;
+ return;
+}
+const data=JSON.parse(rawData);
+const $=id=>document.getElementById(id);
+const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+let revealed=false;
+const storageKey="review-aggregation-judgments:"+data.report_id;
+let judgments={};try{judgments=JSON.parse(localStorage.getItem(storageKey)||"{}");}catch(e){}
+let everRevealed=Object.values(judgments).some(entry=>entry.method_names_revealed);
+const methodTitle=label=>revealed?label+" · "+data.methods.find(m=>m.label===label).name:label;
+const gameTitle=id=>data.games[String(id)].title;
+function appendReview(container,review,score){
+ const block=make("blockquote");
+ const vote=review.voted_up===true?"Recommended":review.voted_up===false?"Not recommended":"Recommendation unavailable";
+ block.append(make("div","Review "+review.review_id+" · "+vote+(score===undefined?"":" · centrality "+score.toFixed(4)),"review-meta"));
+ block.append(make("div",review.available?review.excerpt+(review.truncated?"…":""):review.reason));container.append(block);
+}
+function evidence(id,label){
+ const game=data.games[String(id)],details=make("details"),item=game.evidence[label];
+ details.append(make("summary","Review evidence ("+item.reviews.length+")"));
+ if(item.basis!=="method_game_vector")details.append(make("div","Evidence uses shared chunk-mean embedding","muted"));
+ if(!item.reviews.length)details.append(make("p","No nonzero review means available.","muted"));
+ for(const selected of item.reviews)appendReview(details,game.reviews[String(selected.review_id)],selected.representativeness_cosine);
+ const cut=game.clusters&&game.clusters[label];
+ if(cut){
+  details.append(make("h3","Cluster evidence"));
+  details.append(make("div",cut.cluster_count+" retained of "+cut.requested_clusters+" requested clusters"+(cut.fallback_reason?" · one-cluster fallback: "+cut.fallback_reason.replaceAll("_"," "):" · silhouette "+cut.silhouette.toFixed(3)),"muted"));
+  if(cut.fallback_reason&&cut.proposed_counts.length>1)details.append(make("div","Proposed cluster sizes: "+cut.proposed_counts.join(", "),"muted"));
+  for(const cluster of cut.clusters){const section=make("details");section.append(make("summary","Cluster "+(cluster.cluster+1)+" · "+cluster.count+" reviews · "+(100*cluster.share).toFixed(1)+"% · dispersion "+cluster.dispersion.toFixed(3)));for(const reviewId of cluster.representative_review_ids)appendReview(section,game.reviews[String(reviewId)]);details.append(section);}
+ }
+ return details;
+}
+function titleCell(id,label){const cell=make("td"),link=make("a",gameTitle(id),"title");link.href="https://store.steampowered.com/app/"+id+"/";link.target="_blank";link.rel="noopener noreferrer";cell.append(link,make("div",data.games[String(id)].embedded_review_count+" embedded reviews · App "+id,"count"),evidence(id,label));return cell;}
+function changeInfo(id){const comparison=data.comparisons[String(id)][$("method").value][$("k").value];return {added:comparison.added.length,moved:comparison.rows.filter(row=>row.rank_change!==0).length,movement:[...comparison.rows,...comparison.removed_rows].reduce((sum,row)=>sum+Math.abs(row.rank_change),0)};}
+function fillMethods(){const current=$("method").value||data.initial_method;$("method").replaceChildren();for(const method of data.methods){if(method.label!==data.reference){const option=make("option",methodTitle(method.label));option.value=method.label;$("method").append(option);}}$("method").value=current;}
+function fillAnchors(){const current=$("anchor").value,query=$("search").value.trim().toLowerCase(),filter=$("change-filter").value;$("anchor").replaceChildren();const anchors=data.anchors.filter(id=>{const change=changeInfo(id);return (filter==="all"||change.added>0||(filter==="rank"&&change.moved>0))&&(!query||(gameTitle(id)+" "+id).toLowerCase().includes(query));}).sort((a,b)=>{const left=changeInfo(a),right=changeInfo(b);return right.added-left.added||right.movement-left.movement||a-b;});for(const id of anchors){const change=changeInfo(id),option=make("option",gameTitle(id)+" · "+change.added+" added · "+change.moved+" moved");option.value=id;$("anchor").append(option);}if([...$("anchor").options].some(o=>o.value===current))$("anchor").value=current;render();}
+function judgmentKey(){return $("anchor").value+":"+$("k").value+":"+$("method").value;}
+function save(){const anchor=$("anchor").value;if(!anchor)return;const entry={anchor_appid:Number(anchor),k:Number($("k").value),comparison_method:$("method").value,method_names_revealed:everRevealed,notes:$("notes").value,saved_at:new Date().toISOString()};for(const field of ["mechanics","subjects","opinions"])entry[field]=$("judge-"+field).value;judgments[judgmentKey()]=entry;try{localStorage.setItem(storageKey,JSON.stringify(judgments));$("saved").textContent="Saved in this browser.";}catch(e){$("saved").textContent="Saved for this session; export to keep a copy.";}}
+function render(){
+ const anchor=$("anchor").value,k=Number($("k").value);$("overview").replaceChildren();$("columns").replaceChildren();$("judgment-fields").replaceChildren();$("saved").textContent="";
+ $("save").disabled=!anchor;$("notes").disabled=!anchor;
+ if(!anchor){$("overview").append(make("p","No anchors match this change filter and search. Include rank changes or select All anchors to inspect unchanged lists."));return;}
+ const game=data.games[anchor];$("overview").append(make("h2",game.title),make("div",game.embedded_review_count+" embedded reviews · "+game.groups.join(", ")+" · "+data.candidate_count+" candidate games","muted"));
+ const visibleMethods=data.methods.filter(method=>method.label===data.reference||method.label===$("method").value);
+ const anchorEvidence=make("details");anchorEvidence.append(make("summary","Anchor review evidence"));for(const method of visibleMethods){anchorEvidence.append(make("h3",methodTitle(method.label)),evidence(anchor,method.label));}$("overview").append(anchorEvidence);
+ for(const method of visibleMethods){
+  const comparison=data.comparisons[anchor][method.label][String(k)],panel=make("section",undefined,"panel"),heading=make("div",undefined,"panel-heading");
+  heading.append(make("h3",methodTitle(method.label)));
+  heading.append(make("div",method.label===data.reference?"Reference neighborhood":comparison.overlap_count+"/"+comparison.effective_k+" shared with "+methodTitle(data.reference)+" · "+comparison.added.length+" added · "+comparison.removed.length+" removed","summary"));panel.append(heading);
+  const table=make("table"),head=make("thead"),tr=make("tr");for(const name of ["Rank","Game & evidence","Cosine","Δ rank"]){tr.append(make("th",name,name==="Game & evidence"?"":"numeric"));}head.append(tr);table.append(head);const body=make("tbody");
+  for(const row of comparison.rows){const line=make("tr"),rank=make("td",row.rank,"numeric"),cell=titleCell(row.appid,method.label);if(comparison.added.includes(row.appid))cell.prepend(make("span","Added","badge added"));const delta=row.rank_change===0?"—":(row.rank_change>0?"+":"")+row.rank_change;const change=make("td",delta,"numeric "+(row.rank_change>0?"rank-up":row.rank_change<0?"rank-down":""));change.title="Reference rank: "+row.reference_rank;line.append(rank,cell,make("td",row.cosine.toFixed(5),"numeric"),change);body.append(line);}table.append(body);panel.append(table);
+  if(comparison.removed_rows.length){const removed=make("div",undefined,"removed-block");removed.append(make("h3","Left the top "+k));for(const row of comparison.removed_rows){const item=make("div",undefined,"removed-item");item.append(make("span","Removed","badge removed"),make("strong",gameTitle(row.appid)),make("div","Reference #"+row.reference_rank+" → current #"+row.rank,"muted"),evidence(row.appid,method.label));removed.append(item);}panel.append(removed);}$("columns").append(panel);
+ }
+ const entry=judgments[judgmentKey()]||{};
+ for(const [field,title] of [["mechanics","Shared mechanics"],["subjects","Discussion subjects"],["opinions","Opinions on those subjects"]]){const label=make("label",title),select=make("select");select.id="judge-"+field;for(const value of ["Unjudged",...visibleMethods.map(m=>m.label),"Tie","Unclear"]){const option=make("option",data.methods.some(m=>m.label===value)?methodTitle(value):value);option.value=value;select.append(option);}select.value=entry[field]||"Unjudged";label.append(select);$("judgment-fields").append(label);}$("notes").value=entry.notes||"";
+}
+$("search").addEventListener("input",fillAnchors);$("anchor").addEventListener("change",render);$("k").addEventListener("change",fillAnchors);$("method").addEventListener("change",fillAnchors);$("change-filter").addEventListener("change",fillAnchors);
+$("reveal").addEventListener("click",()=>{if($("judgments").open)save();revealed=!revealed;everRevealed=everRevealed||revealed;$("reveal").textContent=revealed?"Hide method names":"Reveal method names";$("reveal").setAttribute("aria-pressed",String(revealed));fillMethods();render();});
+$("save").addEventListener("click",save);
+$("export").addEventListener("click",()=>{if($("judgments").open)save();const blob=new Blob([JSON.stringify({format_version:1,report_id:data.report_id,reference:data.reference,methods:data.methods,judgments:Object.values(judgments)},null,2)],{type:"application/json"});const link=make("a");link.href=URL.createObjectURL(blob);link.download="neighbor-judgments.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);});
+$("scope").textContent="Exact cosine ranks before PCA/UMAP, excluding the anchor itself. All methods use the same "+data.candidate_count+" candidate games. Ties break by app ID. Lists show fewer neighbors when the cohort is smaller than the selected k.";
+$("provenance").textContent=data.review_text_provenance;
+fillMethods();fillAnchors();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+Copy the entire original review below, in order and verbatim. Insert a section marker `§` only where a new logical section should begin. Existing whitespace and line breaks belong to the original review and must still be copied.
+
+Do not split within a word. Do not put a marker at the very beginning or end of the review. Do not put multiple consecutive section markers next to each other. Output only the copy with inserted markers, with no headings or explanation.
+
+<original_review>
+__SOURCE__
+</original_review>

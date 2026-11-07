@@ -1,0 +1,30 @@
+{
+  "segbot": {
+    "url": "https://github.com/patrialyx/edu-segmentation-models/releases/download/v1.0.0/model_segbot.torchsave",
+    "file": "checkpoints/model_segbot.torchsave",
+    "bytes": 87418518,
+    "sha256": "e0605f288fed9d0340030d28a7858b66cdad6ffc1e50f0d30b883d792ccfae6f",
+    "verification": "Size matches public release metadata; SHA-256 recorded locally, not an upstream published checksum"
+  },
+  "bert-edu": {
+    "url": "https://github.com/patrialyx/edu-segmentation-models/releases/download/v1.0.0/BERT_token_classification_final_cased.pth",
+    "file": "checkpoints/BERT_token_classification_final_cased.pth",
+    "bytes": 430977899,
+    "sha256": "2c72224748e53ab372b522dd6e4b68b99e7cadce9a280f80a2d48a3f830ae918",
+    "verification": "Size matches public release metadata; SHA-256 recorded locally, not an upstream published checksum"
+  },
+  "bart-edu": {
+    "url": "https://github.com/patrialyx/edu-segmentation-models/releases/download/v1.0.0/model_segbot_bart.torchsave",
+    "file": "checkpoints/model_segbot_bart.torchsave",
+    "bytes": 675962473,
+    "sha256": "9309f54502e5c1475a4e3672e9fd96fd9fdf1332e0b3946dacb52370f0560750",
+    "verification": "Size matches public release metadata; SHA-256 recorded locally, not an upstream published checksum"
+  },
+  "span-aste": {
+    "url": "https://github.com/chiayewken/Span-ASTE/releases/download/v1.0.0/pretrained_14lap.tar",
+    "file": "checkpoints/pretrained_14lap.tar",
+    "bytes": 408453120,
+    "sha256": "f9d347fdbca551334e1a977b3284b6f114ab7f4ebbafed567ff249f84acf4d11",
+    "verification": "Size matches public release metadata; SHA-256 recorded locally, not an upstream published checksum"
+  }
+}

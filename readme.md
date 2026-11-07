@@ -27,6 +27,9 @@ Describe the kind of game you're looking for, and get a list of games that close
     - Not yet available.
 
 ## Usage
+
+For the new segmented-review → snippet pages → Plotly workflow, follow the [review pipeline README](13_review-pipeline/README.md). Its individual, resumable commands use a separate working dataset and the existing environments; the original source database and historical embeddings remain intact.
+
 - There are multiple numbered folders in this repository that should be run in order.
 - In each directory, there is an `init.sh` script that will create a virtual environment directory (e.g. `.venv_01` for step 01) and install the required dependencies for that step.
 - Once the virtual environment is created, activate it (e.g. `source ./.venv_01/bin/activate`), then run `python run.py`.
@@ -46,15 +49,13 @@ Describe the kind of game you're looking for, and get a list of games that close
 - Re-running the script with the same database will add more app ids to the database.
 - Example invocation: `python run.py --db ./steam.db --limit 1000`
 
-### 02_embeddings
-- **Requirements**: A CUDA GPU (highly recommended), or without that, time (a couple hours)
-- **Overview**: Creates embeddings for the store descriptions and reviews.
-- Uses [Instructor](https://huggingface.co/hkunlp/instructor-large) to create embeddings.
-- Can specify which model is used with the `--model-name` argument.
-    - `--model-name hkunlp/instructor-large` (default, requires 2.5 GB VRAM)
-    - `--model-name hkunlp/instructor-xl` (highly recommended, requires ~6 GB VRAM)
-- With RTX 3090, takes about 30 minutes per 5,000 new items added by step 01.
-- Example invocation: `python run.py --db ./steam.db --model-name hkunlp/instructor-xl`
+### 02_embeddingdataset
+- **Requirements**: An existing environment with the ML dependencies; a GPU is recommended for generation.
+- **Overview**: Generates Qwen3 description/review embeddings through one sequential runner. New inputs record their templates and generation provenance; historical embeddings remain unlinked.
+- `--model-name` selects the Qwen embedding model (default: `Qwen/Qwen3-Embedding-0.6B`). Use the same model and revision across comparison arms.
+- Optional `--review-page-tokens` targets 512/1024/2048/4096/8192 review-text tokens, with source spans and three seeded review orders. `--review-experiment` generates the matching fresh individual-review control; `--prepare-only` saves inputs without loading embedding weights.
+- The outdated threaded runner was removed. See [the embedding README](02_embeddingdataset/README.md) for bounded experiment commands, context limits, schema and resume behavior.
+- Example invocation: `python run.py --db ./steam.db --model-name Qwen/Qwen3-Embedding-4B`
 
 ### 03_hnsw-index
 - **Requirements**: A good CPU is recommended
@@ -69,6 +70,11 @@ Describe the kind of game you're looking for, and get a list of games that close
 - **Important**: Use the same `--model-name` you used to generate the database in step 02.
 - You can use `--query-for-type <type>` to limit search to `all`, `description` or `review` embeddings.
 - Example invocation: `python run.py --db ./steam.db --query "I want a game that is like a mix of Minecraft and Skyrim"`
+
+### 05_review-aggregation
+- **Requirements**: Python with NumPy; SciPy for local clustering. No embedding model is needed.
+- **Overview**: Freezes sampled review inputs and caches pooling controls. `cluster.py` supports average linkage, spherical k-means and Ward; diagnostics compare proposed/retained groups with review evidence. The bounded objective panel adds repeat-fit/subsample recovery and a small review-pair checklist before further mixture tuning.
+- See [the experiment README](05_review-aggregation/README.md) for commands using an existing environment. No virtual environment or packages need to be created by this step.
 
 ### 10_flask-embedding-api
 - **Requirements**:  Same as 04

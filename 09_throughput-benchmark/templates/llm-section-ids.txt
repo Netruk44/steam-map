@@ -1,0 +1,5 @@
+The complete review below has numbered candidate positions inserted before words. Each ⟦Bnumber⟧ marker identifies an exact original-source offset. Select only the IDs at which a new coherent logical section should begin. The beginning and end are implicit. Do not select every marker: keep dependent phrases and their context together. Return only canonical JSON of the form {"boundary_ids":[1,5]}, using ascending, unique candidate IDs. An empty list is valid. Do not output text, offsets, commentary or additional keys.
+
+<marked_review>
+__MARKED_SOURCE__
+</marked_review>

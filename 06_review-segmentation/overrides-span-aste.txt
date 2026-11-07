@@ -1,0 +1,5 @@
+# Native Apple Silicon wheels; original tokenizers 0.12.1 requires a Rust build.
+transformers==4.23.1
+tokenizers==0.13.3
+huggingface-hub==0.10.1
+scipy==1.13.1

@@ -1,0 +1,4 @@
+# PyTorch is installed separately from its CUDA wheel index by setup.sh.
+transformers==5.21.0
+accelerate>=1.11,<2
+bitsandbytes==0.50.2

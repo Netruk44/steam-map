@@ -1,0 +1,46 @@
+{
+  "purpose": "Runtime and boundary smoke examples; selected controls, not a quality benchmark",
+  "cases": [
+    {
+      "id": "contrast-combat",
+      "kind": "synthetic game example",
+      "text": "The combat is excellent, but the camera is frustrating."
+    },
+    {
+      "id": "contrast-factories",
+      "kind": "synthetic game example",
+      "text": "I love building factories, although the game crashes whenever I load my save."
+    },
+    {
+      "id": "laptop-control",
+      "kind": "synthetic laptop-domain control",
+      "text": "The screen is bright, but the battery life is terrible."
+    },
+    {
+      "id": "restaurant-control",
+      "kind": "synthetic restaurant-domain control",
+      "text": "The food is good, but the service is bad."
+    },
+    {
+      "id": "review-189476036",
+      "kind": "actual frozen review; full text",
+      "appid": 3240220,
+      "review_id": 189476036,
+      "text": "Cant even merge online account and not restarting my 10 year grind."
+    },
+    {
+      "id": "review-186258911",
+      "kind": "actual frozen review; full text",
+      "appid": 427520,
+      "review_id": 186258911,
+      "text": "Fun game. Thumbs down for the price increase on an old game though. This is a $20 game, and the DLC should be $10\n\n"
+    },
+    {
+      "id": "review-150587549",
+      "kind": "actual frozen review; full text",
+      "appid": 413150,
+      "review_id": 150587549,
+      "text": "Can't marry adventurer's guild seller..."
+    }
+  ]
+}

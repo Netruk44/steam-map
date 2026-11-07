@@ -1,0 +1,8 @@
+# Experimental runtime compatibility only: AllenNLP's published dependency bounds remain older.
+torch==2.8.0
+torchvision==0.23.0
+numpy==1.26.4
+transformers==4.23.1
+tokenizers==0.13.3
+huggingface-hub==0.10.1
+scipy==1.13.1

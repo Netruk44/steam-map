@@ -3,3 +3,6 @@ data/
 *.zip
 *.zstd
 venv
+/outputs/
+/.numba-cache/
+*.log

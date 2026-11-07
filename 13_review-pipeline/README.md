@@ -1,0 +1,285 @@
+# Review dataset processing pipeline
+
+This is the reusable full-dataset pipeline, separate from the bounded experiments. Each command processes the committed inputs currently available for its stage. Upstream steps can still be running, interrupted or incomplete. **No command launches the next stage.** Source capture reads the original database without modifying it; all new results live in a separate `pipeline.sqlite3` and map-export directory.
+
+**Run the normal commands at any point.** Fetching, segmentation, packing and embedding need not be 100% complete before downstream work starts. For example, while embedding is running, pool the available pages and export the normal map:
+
+```sh
+DATASET_DIR=datasets/2026-mid-refresh/outputs/catalogue-v1
+12_plotly-map/.venv-map/bin/python -u 13_review-pipeline/pool.py --run "$DATASET_DIR"
+12_plotly-map/.venv-map/bin/python -u 13_review-pipeline/export_map.py \
+  --run "$DATASET_DIR" --output "$DATASET_DIR/plotly" --seeds 0 1 2
+```
+
+Repeat these same commands as more vectors arrive. Games with partial review/page coverage are included automatically. Map placement and original-space neighbors require Steam app type `game` and exclude content descriptor IDs **3 or 4**, preserving the original embedding pipeline's explicit-content ban. Descriptors 1, 2 and 5 alone remain allowed. DLC, music/soundtracks, demos, tools and other types stay stored but are excluded from the projected bank. Apps without type metadata become eligible after a normal source refresh confirms them as games. See [incremental available-data processing](../docs/2026/58_available-data-pipeline.md).
+
+**Growing source databases are supported.** Re-run the source-import command against the same working dataset after merging newly fetched Steam data. Unchanged reviews keep their attempts and segmentations; only added/edited reviews need segmentation. Models, templates, tokenizer and packing settings stay pinned, while source membership and text versions may change.
+
+For your mid-refresh database, this command can be used both now and after the remaining reviews are merged:
+
+```sh
+DATASET_DIR=datasets/2026-mid-refresh/outputs/catalogue-v1
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/segment.py \
+  --db datasets/2026-mid-refresh --run "$DATASET_DIR" --workers 5 --batch-size 4
+```
+
+It creates the working dataset if necessary, refreshes it from `datasets/2026-mid-refresh/source.db`, then segments pending reviews. It does not embed or generate maps automatically. Repeat the same packing, embedding, pooling and export commands below afterward; they find their pending work too. Existing datasets created by the first pipeline version upgrade automatically, preserving completed work.
+
+Source import captures a consistent view of the fetched source database. You can import another refresh and run downstream stages against already committed data while other stages work. Each invocation drains the work it discovers; rerun the same commands to pick up later arrivals or inputs that changed during processing. Completed attempts for unchanged reviews are reused. SQLite serializes the brief per-item/per-game writes while inference and projection run outside those write transactions.
+
+The defaults implement the agreed policy:
+
+- Non-thinking Qwen3.6-35B-A3B at **temperature zero**.
+- Global expected split rate **0.21624278503060573**, fitted from the separate 416-review 27B calibration set.
+- Retry only when cut-count error exceeds `max(2, 0.75 × expected cuts)`; use **two T=0.7 retries, seeds 0 and 1**, even after first agreement.
+- Choose the actual partition closest to the target, including the original. Replace it only if the candidate reaches the expected range; otherwise retain the original and flag it **unresolved**. Equal-distance ties retain the original.
+- Optional independent **27B greedy pass** over currently unresolved/failed reviews; paging can run before this pass finishes.
+- Deterministic per-game **shuffle seed 0**, followed by **512-token snippet pages**, the tested soft-budget packer and fixed review-only embedding template.
+- Qwen3-Embedding-4B; unit page vectors pooled by their source-token mass into unit game vectors.
+- UMAP maps exported in the existing Plotly `{xs, ys, appids}` format, with the existing application bundled alongside them.
+
+The target is an expected range, not a semantic quality guarantee. A whole review has **zero cuts and one section**. Packing uses currently accepted/unresolved source-preserving partitions. Reviews without a valid segmentation remain stored and become eligible on a later pass; they do not block other reviews or games. Reviews with no allowed candidate boundaries have only one possible partition and bypass model inference, recorded explicitly.
+
+## Existing environments and cached models
+
+Run commands from the **repository root**. No new venv, dependency installation or model download is performed by these scripts.
+
+| Work | Existing Python |
+| --- | --- |
+| Source import/sync, status, segmentation, 27B resolution, overrides/forks | `06_review-segmentation/.venv-llm/bin/python` |
+| Tokenization, packing, page embedding | `02_embeddingdataset/.venv/bin/python` |
+| Pooling, cosine-neighbor inspection, UMAP/Plotly export, tests | `12_plotly-map/.venv-map/bin/python` |
+
+The tested local segmentation backend is **MLX Metal on Apple Silicon**, using the cached pinned 4-bit checkpoints. On another Mac, pass `--checkpoint-dir /path/to/local/checkpoint` on `segment.py` and/or `resolve.py`; all pinned files are verified. This pipeline does not supply a CUDA MoE segmentation backend. Embedding supports explicit `--device mps`, `cuda` or `cpu`, with MPS as the local default. There is no automatic CPU offload/fallback. CPU and GPU share this machine's 96 GB memory; the default inference cap is 72 GiB.
+
+The Qwen3-Embedding-4B revision must already be in the Hugging Face cache used by the embedding environment. The scripts force offline Hub access and record/check the tested tokenizer/model contract. The pinned templates, examples, calibration, engine, packer and embedding wrapper are copied into each snapshot's `assets/`; later changes in the experiment directories do not affect an existing dataset. See [configuration provenance](config/README.md).
+
+## 1. Capture a source dataset
+
+Choose a new directory for a new working dataset, or reuse the same directory to refresh an existing one. With no sampling flags, import **all nonblank stored reviews**, across all games. This means the stored database population, not every review available from Steam. No language, recommendation, length or review-count filter is applied. Blank/null texts are counted separately. `--db` accepts a database file or a directory containing `source.db`.
+
+```sh
+DATASET_DIR=13_review-pipeline/outputs/catalogue-v1
+
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/snapshot.py \
+  --db datasets/qwen3-4b/embedded.db --output "$DATASET_DIR"
+```
+
+The source needs `appreviews(appid, recommendationid, review)`. Optional `gamelist`, `appdetails`, review-summary and tag tables supply names and Plotly metadata. Import streams review rows under one read-only SQLite transaction and commits metadata, source changes and dependency invalidations atomically per game. All original review characters, IDs and distinct source occurrences are retained, including identical texts under different IDs. Text hashes, source-import history and a digest of each completed working source version are recorded.
+
+Refresh independently from model processing with either command:
+
+```sh
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/snapshot.py \
+  --db datasets/2026-mid-refresh --output "$DATASET_DIR"
+
+# Equivalent for an existing dataset; --db may be omitted to reuse its last source:
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/sync.py --run "$DATASET_DIR"
+```
+
+Import always checks row content rather than assuming an unchanged filename means unchanged data. Source scans may take time on a large database, but do not invoke models. If a different source file replaces the mid-refresh copy, pass its path with `--db`; an identical review body still reuses its work.
+
+| Incoming change | Result |
+| --- | --- |
+| New review ID | Add it; segment only that review; repack its game |
+| Edited review text | Archive old text, attempts and selection; reset that review; repack its game |
+| Unchanged review text | Keep its completed attempts, selection and second-pass decision |
+| Updated store details/name/tags/summary | Refresh map metadata; keep review vectors and coordinates if profiles are unchanged |
+| Review ID absent from incoming copy | Retain it; an incomplete copy is not a deletion list |
+| Existing review explicitly changed to blank/null | Archive/deactivate it and repack its game |
+
+`review_history` retains edited/deactivated versions; `source_imports` records imports and their completed source digests. The first captured source record is also preserved as `original_snapshot`. Imports do not prune absent IDs. A deliberate corpus replacement/removal policy should use a new working dataset rather than assuming missing incoming rows mean deletion.
+
+For a bounded smoke test, use a **different** directory and explicitly limit membership:
+
+```sh
+06_review-segmentation/.venv-llm/bin/python 13_review-pipeline/snapshot.py \
+  --db datasets/qwen3-4b/embedded.db --output 13_review-pipeline/outputs/my-smoke \
+  --appids 620 620980 1472660 666140 --reviews-per-game 2
+```
+
+That limit selects ID-ordered prefixes for testing, not uniform research samples. Zero/default means all reviews. Explicit app/limit scope stays fixed for a working dataset; omitted flags on refresh reuse it. In a limited dataset, previously imported IDs remain retained even if they leave a later prefix. Use an unrestricted dataset for catalogue processing. An interrupted initial import or later sync resumes by rescanning into the same directory, keeping committed games. Downstream commands can process already committed games/reviews even while the import is running or interrupted. Rerun them as more source data arrives.
+
+Before a long model run, an optional tokenizer-only check can identify context risks:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/preflight.py --run "$DATASET_DIR"
+```
+
+It writes `context-risks.jsonl` without loading weights or removing reviews. A whole review above 8,192 tokens may fit after segmentation. A source with no allowed boundaries that exceeds context, or zero content-token mass, requires an explicit source/context policy decision; neither the tested packer nor the manual override tool invents technical breaks outside the candidate policy. The scan is optional and restarts if interrupted.
+
+### Explicit quarantine of reviewed inputs
+
+Quarantine excludes an explicitly selected **review ID and exact text hash** from primary segmentation, packing, embedding and profiles. It retains the original source row, raw text, existing attempts and diagnostics. It is not a general Unicode or length filter. Status distinguishes `stored_reviews`, `primary_reviews` and `quarantined_reviews`; pending work and outcome counts refer to primary reviews.
+
+The mid-refresh context-risk panel has been quarantined as agreed: **55 of 5,731,983 stored reviews**, leaving **5,731,928 primary reviews**. All 52 affected games retain other reviews. The [source audit](../datasets/2026-mid-refresh/outputs/catalogue-v1/context-risk-audit/index.html) includes raw text and candidate-boundary diagnostics: 30 reviews cannot fit the 8,192-token embedding limit even with every allowed boundary selected, including the 15 with no candidates. The other 25 are also Unicode-heavy inputs included in this explicit decision. This was a tokenizer-only audit; no model generation was started.
+
+For another reviewed panel, use the preflight JSONL or a JSONL file containing `id` and `text_sha256`:
+
+```sh
+06_review-segmentation/.venv-llm/bin/python 13_review-pipeline/quarantine.py apply \
+  --run "$DATASET_DIR" --panel "$DATASET_DIR/context-risks.jsonl" \
+  --reason "Reviewed context-risk exclusions"
+```
+
+The entire panel is validated before applying it; stale text hashes are rejected. The original panel, full raw texts, diagnostics, decision manifest and result are retained under `quarantine/<batch-hash>/`. Reapplying the same panel is idempotent. Only affected games lose their current pages/profiles and need rebuilding; cached page vectors remain available. Existing map exports are refreshed by the normal export stage.
+
+An unchanged source refresh retains exclusions. If Steam review text changes, the new body is eligible automatically because its hash differs. New reviews are also eligible; they are not automatically quarantined. Forks inherit the exclusion registry and decision manifests. To reverse an exclusion, use `quarantine.py restore` with the same ID/hash panel and an explicit `--reason`; retained segmentation and vector work can then be reused.
+
+Default preflight scans primary reviews. `preflight.py --include-quarantined` audits all retained sources into a separate `context-risks-all.jsonl`. Applied decisions keep their own copy of the original report even if a later preflight refreshes `context-risks.jsonl`. To inspect candidate/token/Unicode diagnostics for a bounded panel without loading weights:
+
+```sh
+02_embeddingdataset/.venv/bin/python 13_review-pipeline/audit_context_risks.py \
+  --run "$DATASET_DIR" --panel /path/to/preserved/input.jsonl
+```
+
+After applying a quarantine, resume the normal segmentation command below. Removing this known panel does not require repeating the full tokenizer scan.
+
+## 2. Segment reviews
+
+Resume with the tested **five shared-weight workers × batch size four**:
+
+```sh
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/segment.py \
+  --run "$DATASET_DIR" --workers 5 --batch-size 4
+```
+
+The worker threads share one evaluated model and keep private tokenizers, streams, grammar/PRNG state and bounded caches. A 128-review window is ordered by actual prompt length and fed to available workers. One main-thread SQLite writer commits each returned attempt before dispatching the worker’s next retry batch. Ctrl-C stops dispatch, drains current GPU calls and saves their returned attempts; missing retries remain resumable. Worker/batch counts can change on resume without resetting saved attempts or selections or changing the frozen semantic recipe. Execution history and new attempts record the actual counts and implementation hashes. See [production worker integration and validation](../docs/2026/53_production-segmentation-workers.md).
+
+Supported counts: `--workers 1` through `8`, and `--batch-size 1/2/4/8/16`. Defaults remain 1×1 for backward compatibility; either count above one selects the optimized constrained batch decoder with prefix/retry caches. `--execution` controls only the serial 1×1 path. The optional 27B resolver remains serial. Changing batch size can produce the minor partition differences accepted in the experiments; completed reviews are retained.
+
+Rerun the same command to resume. Each returned successful attempt is committed before the worker’s next GPU call, so an interruption between retries reuses completed greedy/retry output. There is no aggregate results file rewritten per review. A failed greedy generation is logged and retained as failed; other reviews can continue through downstream stages. A failed retry preserves the valid greedy partition as unresolved, with its error recorded. Runtime/device errors stop the stage. Use `--retry-errors` to retry failed reviews after addressing their cause. The command exits unsuccessfully if failed reviews remain.
+
+A Metal command-buffer execution error stops the worker process and leaves affected unfinished reviews pending, retaining saved attempts for a fresh-process resume. It records affected source/attempt IDs in `segmentation-device-errors.jsonl`; a discarded GPU command does not create a failed or unresolved review selection. Old failure records from before this handling change remain intact and require `--retry-errors` on resume. See the [firmware-lockup investigation](../docs/2026/54_metal-gpu-recovery-investigation.md).
+
+For serial execution with prompt-cache reuse, omit the worker/batch arguments and add `--execution prefix-retry`:
+
+```sh
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/segment.py \
+  --run "$DATASET_DIR" --execution prefix-retry
+```
+
+This reuses 512 tokens of the exact common prompt prefix and keeps one prepared review prompt for immediate temperature retries. Every decode branches from an independent snapshot of both attention and recurrent cache state. The prefix ends on the original 256-token prefill boundary; generated tokens never enter a reusable snapshot. A mismatching prefix falls back to processing the full prompt. Retained state is bounded to one shared prefix and one review prompt.
+
+The original decoder is still available as `--execution baseline` (the default); `prefix` reuses only the shared prefix. These execution modes can change on resume without resetting attempts or changing the frozen model, prompts, temperatures, seeds or retry-selection policy. Optimized attempts record their execution mode and implementation hash; execution changes are separately recorded in `segmentation_execution_history` and exposed by `status.py`. The original sampler identity stays pinned. The measured comparisons cover the local MoE first pass; the optional 27B pass retains its baseline default.
+
+Two matched trials on 64 uniformly selected completed reviews measured **3.90 reviews/s baseline, 6.78 prefix-only, and 7.14 prefix plus retry-cache**. Another 24 separately tagged long/retry diagnostics were included in the same runs. All raw outputs and selected partitions matched the baseline. These are bounded measurements from the completed source population, not a guarantee for the remaining catalogue. See [measurements and reproduction](../docs/2026/44_segmentation-prompt-cache-throughput.md).
+
+Further [batching experiments](../docs/2026/45_segmentation-batch-throughput.md) compare sizes 2/4/8, length grouping and deferred retries using `benchmark_batches.py`. The user accepted the minor partition differences for the runtime improvement; the tested static batch decoder now also powers the production worker path above. `summarize_batches.py` produces standalone HTML source evidence, without annotation forms. The benchmark never writes production attempts or selections. The consolidated [optimization report](../docs/2026/46_segmentation-optimization-report.md) records this acceptance, measured gains and prioritized next investigations. `audit_batch_slots.py` reconstructs decoder fill from saved trials without GPU access.
+
+The [continuous-batching and prefill follow-up](../docs/2026/47_continuous-batching-and-prefill-findings.md) compares a retained-state retry queue, continuous refill, concurrency 16, larger prefill chunks and asynchronous dispatch on a larger matched panel. Equally tuned static batches match continuous throughput; the worker experiment below builds on that tuned static batch-8 path. `benchmark_continuous.py` reproduces those comparisons; `profile_segmentation.py` and `analyze_metal_trace.py` support a bounded Instruments workload and trace analysis. These remain benchmark tools and do not automatically replace the production segmentation worker.
+
+The subsequent [shared-weight worker experiment](../docs/2026/48_shared-weight-worker-experiment.md) compares one and two submitting threads, including equal-total-width and equal-per-worker-width controls. Two workers with batch size eight improved matched throughput by 16.2%, with unchanged observed outputs in that panel; the later tuning study below extends this comparison. `benchmark_workers.py` uses one evaluated model with private tokenizers, streams and generation caches; `summarize_workers.py` exports throughput/memory comparisons and source evidence. `check_worker_cache.py` repeats traversals with persistent worker state. All three tools leave production attempts and selections read-only; they do not resume the catalogue runner.
+
+The [matched multi-worker Metal traces](../docs/2026/49_multi-worker-metal-trace.md) compare named submitting threads and all-device encoder coverage. `profile_workers.py` launches the small persistent-worker workload; `compare_worker_traces.py` separates identified target, unattributed and other GPU intervals, and `render_worker_traces.py` produces a standalone comparison. These captures do not measure shader occupancy or establish an optimal worker count.
+
+The [worker/batch tuning study](../docs/2026/50_worker-and-batch-tuning.md) screens a joint grid, validates disjoint completed-review sources, and confirms finalists against the full primary catalogue. **Five shared-weight workers × batch size four** are supported by the production command above; throughput plateaus around five to seven workers. `benchmark_worker_grid.py`, `prepare_catalogue_worker_panel.py` and `check_worker_grid_cache.py` reproduce the benchmarks and pending-review sampling. `render_worker_grid.py` and `audit_worker_grid.py` export charts, source evidence and independent replay. These benchmark tools keep production results read-only; `segment.py` now supplies the bounded production queue and durable writer separately.
+
+The [five-worker, batch-four enhanced Metal capture](../docs/2026/51_five-worker-metal-counters.md) retains named threads, CPU/kernel backtraces, shader metadata and submission ownership. `analyze_counter_capture.py` recovers missing owners through validated submission-ID joins. GPU occupancy/bandwidth/limiter options were enabled but returned no samples; the report distinguishes available scheduling evidence from those missing measurements. Production remains paused.
+
+The [decoding/readback ablation](../docs/2026/52_constrained-decoding-throughput-ablation.md) uses `benchmark_decode_ablation.py` to compare constrained decoding, unconstrained EOS decoding and fixed-length device-token controls. `analyze_decode_ablation.py` checks matched inputs and reports physical token work separately from completed-review throughput. The experiment does not change production decoding or resume the catalogue runner.
+
+Optional settings, frozen on first use: `--target-mode length`, `--relative-tolerance`, `--absolute-tolerance`, `--retries 1`, `--memory-gib`, and `--save-traces`. The default compact provenance saves source offsets, raw boundary JSON, prompt hashes, seeds, timings and token counts. Full prompt/token traces are large on millions of reviews; `--save-traces` opts into them. The length variant uses the frozen embedding tokenizer and calibration bins, rather than substituting segmentation-token counts.
+
+## 3. Inspect or resolve unresolved reviews (optional)
+
+```sh
+06_review-segmentation/.venv-llm/bin/python 13_review-pipeline/status.py --run "$DATASET_DIR"
+
+06_review-segmentation/.venv-llm/bin/python 13_review-pipeline/status.py \
+  --run "$DATASET_DIR" --unresolved-jsonl "$DATASET_DIR/unresolved-sample.jsonl" --limit 50
+
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/resolve.py \
+  --run "$DATASET_DIR"
+```
+
+`resolve.py` is a separate process, so the MoE weights are released before 27B loads. It only visits unprocessed unresolved/failed reviews. It generates one non-thinking greedy 27B opinion, compares it with the retained partition under the **same target settings**, and adopts an in-range alternative when warranted. It can leave a case unresolved; the 27B answer is not automatically treated as truth. Pass the same nondefault target/tolerance options used in the first pass. No temperature retries are used by this second pass. Completed second-pass reviews are tracked separately.
+
+For a concrete human decision, prepare JSONL with `{ "id": "APPID-REVIEWID", "offsets": [123, 456], "reason": "..." }`, then use `apply_overrides.py --run ... --jsonl ...`. Offsets are Unicode code points at allowed candidate boundaries; `[]` explicitly selects one whole section. The batch is transactional and preserves decision history. This is optional tooling for decisions made through chat, not an annotation-form requirement.
+
+## 4. Pack review snippets into pages
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/pack.py \
+  --run "$DATASET_DIR" --workers 8 --token-batch-size 128
+```
+
+This loads only the embedding tokenizer. It freezes selected source offsets, shuffles snippets within each game using the tested ID/seed derivation, and packs them with the tested separator `\n\n-----\n\n`. The **512-token target sums snippet content-token counts**; separators and the `Game Review` heading are excluded from this soft target. The actual rendered input is then retokenized and must fit 8,192 tokens, with no truncation.
+
+Every primary snippet appears once and retains its exact source ID/span. An individual snippet above 512 tokens stays intact as a flagged standalone page. A snippet/page that exceeds the hard embedding context blocks progress rather than being silently split again. Review its segmentation or make an explicit quarantine decision before continuing. Optional `--target` and `--seed` select another page configuration; they cannot change within an existing packing run.
+
+Packing supports `--workers 1` through `8` (default one) and `--token-batch-size` (default 128 texts; one uses scalar tokenizer calls). Each CPU worker has its own tokenizer and read-only database connection; one coordinator writes a complete game per transaction. No embedding weights are loaded. At most the configured number of tasks are submitted at once. Games may finish in a different order, while their page IDs, bodies, token counts, source spans and hashes remain identical. On interruption, completed games remain saved; uncommitted work is prepared again on resume. These execution settings can change when resuming an existing dataset without changing its pinned shuffle/target recipe. They are recorded in `packing_execution_history`, exposed by `status.py`; the most recent successful invocation also records `packing_execution_totals` (summed worker durations overlap and are not stage wall time).
+
+The command above uses the fastest tested configuration: eight workers and 128-text tokenizer batches. On a 642-game / 53,581-review panel, three repeated comparisons measured a median 3.96 seconds versus 11.75 seconds for the original packer, with identical pages and membership. This is a bounded CPU preparation/write measurement, not a full-catalogue timing guarantee; startup checks and the initial tokenizer load are excluded. See the [packing optimization experiment](../docs/2026/56_parallel-page-packing.md).
+
+Unresolved reviews use their retained, valid source partition and are counted in packing provenance. Packing includes only currently available accepted/unresolved segmentations; missing/failed reviews wait for a later invocation. A game can be packed from a subset of its reviews. Each new or changed valid selection invalidates that game's pages/profile so the next normal packing pass incorporates it. Source updates, later 27B selections and manual boundary changes automatically invalidate affected games' pages/profiles. Unaffected games stay packed. Adding a review can change the game's shuffle order and page boundaries, so an affected game is repacked in full, not merely appended to. Source-dependent signatures are recorded separately from fixed recipe settings.
+
+## 5. Embed pages
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/embed.py \
+  --run "$DATASET_DIR" --batch-size 2 --max-batch-tokens 4096 --lookahead 128 \
+  --inference-process isolated --worker-recycle-gib 24
+```
+
+The encoder sees only `\nGame Review:\n\n{page body}`, with no title, store description, tags or source IDs. It uses the tested pinned Qwen3-Embedding-4B wrapper, last-real-token pooling, normalization, bounded MPS padding and allocator cleanup. Identical rendered inputs share a vector; their separate page occurrences and weights remain intact. Each fully validated batch is committed atomically with per-vector checksums; used cached vectors are audited on resume. An interrupted, uncommitted batch is regenerated, while earlier committed batches are reused. Repacking retains the content-addressed cache, so only new rendered inputs need embedding. Old unreferenced vectors remain available for future reuse; status distinguishes total cached vectors from pending current inputs. A cached-only pass does not load the model. Runtime/recipe/device identity changes are still rejected.
+
+Batch size defaults to one; supported maximum counts are 1/2/4/8/16/32. The command above is a conservative starting point, not a measured optimum. Pending unique inputs are read in bounded windows, sorted by stored full-input token count, and grouped subject to the maximum batch size and soft padded-token budget. A context-valid page larger than the batch budget runs alone, without truncation. The adapter tokenizes once per batch and verifies the fresh counts, uses the frozen forward/pooling/normalization and per-forward cleanup, and writes CPU arrays without a Python-list round trip. Float32 stays fixed.
+
+Batch size, budget and lookahead can change on resume; they are recorded separately in `embedding_execution_history` and exposed by `status.py`. Frozen embedding assets are unchanged. See [implementation and correctness checks](../docs/2026/55_batched-page-embedding.md). The small batch-one/two smoke check ran alongside live segmentation and supplies no throughput or optimal-size claim. Embedding consumes currently packed inputs while packing can still be incomplete. A per-stage lock prevents two embedding invocations; other stages can run concurrently.
+
+The first catalogue run exposed MPS driver-memory growth beyond the short-page smoke's shape range. The CLI now defaults to `--inference-process auto`: on MPS a single spawned inference process owns the model, while the coordinator alone audits/writes SQLite. The command above explicitly uses isolation and the tested conservative 24 GiB soft driver threshold. The default threshold is `min(32 GiB, 75% of --memory-gib)`; it is configurable with `--worker-recycle-gib`. After a completed forward crosses the threshold, the worker exits before another loads. One forward may exceed the soft threshold; the hard `--memory-gib` cap remains. `--worker-max-batches 2000` also bounds the worker's forward count (zero disables that count limit). Each model initialization/forward has a configurable `--worker-timeout-seconds 600` timeout. An MPS OOM retries the same uncommitted batch once in a fresh worker, then stops if it fails again. Other errors stop immediately with committed vectors retained. CPU/CUDA retain the in-process default; `--inference-process in-process` selects the legacy diagnostic path. Existing programmatic callers without this option also retain that path.
+
+Recycling preserves float32, the frozen tokenizer/forward/padding/pooling policy and runtime provenance. Lifecycle events and error input hashes/counts are appended to `embedding-worker-events.jsonl`; routine batches do not append events. The throttled progress JSON includes last-successful worker memory, PID, generation and forward count. Process settings are separately recorded in execution history. The real-model validation covered 61 forwards / 11 worker lifetimes and the 8,093-token longest actual page, plus a coordinator resume preserving an existing vector. It is a bounded validation rather than a full-catalogue soak. See the [MPS retention investigation and resume instructions](../docs/2026/57_mps-page-embedding-retention.md).
+
+## 6. Pool game vectors and inspect original neighbors
+
+```sh
+12_plotly-map/.venv-map/bin/python -u 13_review-pipeline/pool.py --run "$DATASET_DIR"
+
+12_plotly-map/.venv-map/bin/python 13_review-pipeline/neighbors.py \
+  --run "$DATASET_DIR" --appid 1366540 --top 10
+```
+
+Pooling uses every embedded current page available for each game, including games with only one of many pages embedded. It weights each unit page vector by the sum of original snippet-token counts on that page, then normalizes the resulting game vector. Missing page embeddings do not block the game. Per-game input signatures let reruns skip unchanged profiles and recompute profiles affected by new vectors, page weights or page membership. `profile_inputs` and exported shared metadata record embedded/current page counts and available source-token mass. This matches the primary tested page-pooling method. It does not claim to reconstruct equal-review weighting after mixed-page joint encoding. A page cache hit never removes the source frequency from pooling. The neighbor command reports original-space cosine scores among confirmed games before projection, without constructing an all-pairs distance matrix. Pooling retains all available app profiles; map export and neighbor queries apply the game-type eligibility rule independently of review/page coverage.
+
+## 7. Generate Plotly datasets
+
+```sh
+12_plotly-map/.venv-map/bin/python -u 13_review-pipeline/export_map.py \
+  --run "$DATASET_DIR" --output "$DATASET_DIR/plotly" --seeds 0 1 2
+
+python3 -m http.server 8000 --directory "$DATASET_DIR/plotly"
+# Open http://localhost:8000
+```
+
+The output includes `profiles.npy`, one `{xs,ys,appids}` JSON per seed, `data/shared.json`, per-game metadata shards, `manifest-entries.json`, exclusions and the existing Plotly HTML/JS/CSS application with its dataset selector configured for the new maps. It does not edit the original `12_plotly-map` datasets or manifest. To incorporate these into an existing deployment, use the generated map JSON and manifest entries together with the matching shared/game metadata; the standalone bundle already keeps them consistent.
+
+Projection defaults: cosine metric directly on game vectors, ten neighbors, min-dist 0.01, 500 epochs, seed 0 if `--seeds` is omitted. Neighbors are capped for small datasets. It avoids an N×N distance matrix and uses no PCA preprocessing. Settings, software versions and profile hashes are recorded. Seeds complete/checkpoint independently. Resume uses the same output and settings; different projection settings still require a new output directory. If profiles are unchanged, coordinates are reused and metadata is refreshed. If any game profile or game membership changes, all requested UMAP seeds are refitted globally; this is not an incremental placement of only the new points. Prior map JSON/shared metadata are archived under `history/<prior-profile-hash>/`. An interrupted seed restarts; completed seeds for the current profile bank are reused. Export reads the current profile/metadata bank in one SQLite read snapshot and closes that snapshot before projecting, so embedding can keep committing during UMAP. With one or two eligible games it emits fixed simple coordinates. An initially empty export returns successfully without pinning settings; if an existing map loses all eligible games, it publishes an empty map and can refill the same output on a later run.
+
+UMAP's numerical work runs on CPU as its native implementation. All generated pipeline and UMAP progress bars use **`tqdm(smoothing=0)`**. The viewer uses HTTP `fetch`, so serve it rather than opening its HTML as `file://`. Like the existing app, it uses Plotly's CDN and external game images; it is not an offline HTML report. Games without a currently pooled profile are listed in `excluded-games.json`, distinguishing empty/quarantined populations from games whose pages or embeddings have not arrived yet. Only apps whose stored Steam type is `game` and whose descriptor list contains neither 3 nor 4 enter the profile bank before UMAP; exclusions also record other/unknown types. There is no minimum review/page coverage threshold for eligible games. See the [type-filter investigation](../docs/2026/59_game-only-map-eligibility.md).
+
+## Resume, logs and branches
+
+Run different normal processing stages concurrently against the same dataset; per-stage locks reject duplicate invocations of the same step. SQLite serializes short write transactions. Pooling and map export can run while the existing embedding process continues, including a process launched before this update that holds the legacy dataset lock. Export locks only its output directory. A second embedding still respects the legacy lock to avoid loading a duplicate inference process. Read-only status and evidence exports can run alongside processing. Ctrl-C leaves completed items committed; rerun the same command and arguments. Each stage has a small `*-progress.json`; `status.py` reads durable table counts. A `complete` stage status means its invocation finished processing the work it found, not that the upstream fetch or all later-arriving work is finished. Stage statuses are informational and never gate the next step. Repeating the same pooling/export commands refreshes the normal map as data accumulates. Source-version checks prevent results generated for an edited review from being committed against its new text; stale work is picked up on a rerun. Packing similarly checks the prepared game's current input signature inside its commit transaction. Recipe/model checksums remain enforced. For a terminal log, append `2>&1 | tee "$DATASET_DIR/segmentation.log"` to the corresponding command (enable shell `pipefail` if using its exit status). Progress smoothing zero reports average rate for the current invocation.
+
+Routine progress JSON writes are throttled to **once every 60 seconds**, shared across source sync, preflight, segmentation, resolution, packing, embedding and pooling. The latest reported counters remain in memory between writes. Stage start and terminal status (completion, exception or Ctrl-C) are always written immediately; final snapshots include those latest counters and an error description when applicable. Status files still use atomic temporary-file replacement. Terminal progress bars and durable SQLite checkpoints keep their existing update/commit schedules.
+
+Set `REVIEW_PIPELINE_PROGRESS_SECONDS` to a positive finite number of seconds before launching a command to use a different interval, for example `export REVIEW_PIPELINE_PROGRESS_SECONDS=300` for five minutes. Code and environment changes apply on the next launch; an already running process retains its loaded logging behavior.
+
+Routine source additions/edits, 27B follow-up and human decisions do **not** require a fork. To experiment with a different pinned recipe or keep an independent branch:
+
+```sh
+06_review-segmentation/.venv-llm/bin/python 13_review-pipeline/fork_dataset.py \
+  --from-run "$DATASET_DIR" --output 13_review-pipeline/outputs/catalogue-v2
+```
+
+The child copies sources, source history, attempts and decisions, but no pages/vectors/profiles. Existing 27B decisions remain recorded. Use `--through snapshot` to copy only sources/assets and run a different segmentation policy afresh. Forks consume their own source/result storage; they are not links to mutable parent results. A working dataset is a directory: retain `pipeline.sqlite3` and `assets/` together. Refresh through the source-import command rather than editing working SQLite tables or frozen recipe assets directly.
+
+## Validation
+
+```sh
+12_plotly-map/.venv-map/bin/python -m unittest discover -s 13_review-pipeline/tests -v
+```
+
+All 104 tests pass using isolated synthetic databases and injected model outputs, checking interruption between retries/imports/embeddings, attempt reuse, source/span coverage, cache invalidation after additions/edits, metadata-only reuse, old-schema upgrades, cached embeddings after repacking, later 27B/manual decisions and map refresh behavior. Available-data tests cover partial source/segmentation/embedding populations through the normal commands, concurrent legacy embedding locks, per-game profile refresh and unchanged-byte reuse, source edits during inference, stale packing results, source-snapshot release before projection, map refitting/reuse, and one/two-game exports. Game-eligibility tests verify legacy descriptor-policy parity, exclusion of IDs 3/4 (including mixed/numeric-string lists), continued eligibility of other mature descriptors, filtering before projection, metadata-driven eligibility changes, preserved non-game caches, game titles containing “DLC”/“Soundtrack”, neighbor consistency and empty-to-populated map refresh. Spawned CPU-only inference worker tests cover memory/count recycling, vector transfer, bounded OOM retry, runtime changes, process death/timeouts, and durable resume after worker errors. Progress tests use a simulated clock to verify throttling, configurable intervals, fresh final counters on completion/error/Ctrl-C, and isolation between stage reporters. Quarantine tests additionally cover transactional hash validation, idempotency, primary-only processing, reversible exclusions, source edits, forks and preserved preflight evidence. Prompt-cache tests cover independent snapshots, exact-prefix fallback, bounded retry state, interruption isolation and resuming older attempts without changing the semantic recipe. Packing worker tests cover scalar/batch/thread equivalence, private tokenizer state, interruption/resume, validation failures, hard context checks and full-game transaction rollback. Batch tests cover retry schedules, seeds, bounded job counts, comparison metrics and independent per-job PRNG progression. Worker tests check exact batch membership across shards, shared weights with isolated mutable state, and wired-memory units. Trace tests cover clipping, overlapping-span unions, boundary membership and gap accounting. Tuning tests cover multiworker sharding, configuration validation, pending-review catalogue sampling with exclusions, weighted summary rates and same-pass control normalization. The bounded real-model smoke test covers **8 reviews / 4 games, 8 greedy attempts + 2 retries, 6 page embeddings and two UMAP seeds**. Its [mechanical validation](outputs/smoke-real-v1/validation.json) replays spans, native prompt hashes, boundary IDs, pooling and map contracts. A separate [bounded refresh validation](outputs/incremental-real-v2/validation.json) against `datasets/2026-mid-refresh` confirms automatic schema/export upgrades, four metadata updates and bytewise preservation of prior attempts, segmentations, page vectors, profiles and coordinates. It does not import or process the full catalogue. Programmatic map checks are not browser visual QA.

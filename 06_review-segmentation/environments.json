@@ -1,0 +1,67 @@
+{
+  "segbot": {
+    "python": "3.10.22",
+    "architecture": "arm64",
+    "versions": {
+      "torch": "2.8.0",
+      "numpy": "1.26.4"
+    },
+    "venv": ".venv-segbot",
+    "dependency_check_exit_code": 0,
+    "dependency_check": "Using Python 3.10.22 environment at: 06_review-segmentation/.venv-segbot\nChecked 16 packages in 39ms\nAll installed packages are compatible\n"
+  },
+  "bert-edu": {
+    "python": "3.10.22",
+    "architecture": "arm64",
+    "versions": {
+      "torch": "2.8.0",
+      "transformers": "4.28.1",
+      "numpy": "1.26.4"
+    },
+    "venv": ".venv-bert-edu",
+    "dependency_check_exit_code": 0,
+    "dependency_check": "Using Python 3.10.22 environment at: 06_review-segmentation/.venv-bert-edu\nChecked 26 packages in 34ms\nAll installed packages are compatible\n"
+  },
+  "bart-edu": {
+    "python": "3.10.22",
+    "architecture": "arm64",
+    "versions": {
+      "torch": "2.8.0",
+      "transformers": "4.28.1",
+      "numpy": "1.26.4"
+    },
+    "venv": ".venv-bart-edu",
+    "dependency_check_exit_code": 0,
+    "dependency_check": "Using Python 3.10.22 environment at: 06_review-segmentation/.venv-bart-edu\nChecked 26 packages in 33ms\nAll installed packages are compatible\n"
+  },
+  "span-aste": {
+    "python": "3.10.22",
+    "architecture": "arm64",
+    "versions": {
+      "torch": "1.12.1",
+      "torchvision": "0.13.1",
+      "transformers": "4.23.1",
+      "numpy": "1.23.5",
+      "allennlp": "2.10.1",
+      "scipy": "1.13.1"
+    },
+    "venv": ".venv-span-aste",
+    "dependency_check_exit_code": 1,
+    "dependency_check": "Using Python 3.10.22 environment at: 06_review-segmentation/.venv-span-aste\nChecked 98 packages in 34ms\nFound 2 incompatibilities\nThe package `allennlp` requires `transformers>=4.1,<4.21`, but `4.23.1` is installed\nThe package `torch` was built for a different platform\n"
+  },
+  "span-aste-modern": {
+    "python": "3.10.22",
+    "architecture": "arm64",
+    "versions": {
+      "torch": "2.8.0",
+      "torchvision": "0.23.0",
+      "transformers": "4.23.1",
+      "numpy": "1.26.4",
+      "allennlp": "2.10.1",
+      "scipy": "1.13.1"
+    },
+    "venv": ".venv-span-aste-modern",
+    "dependency_check_exit_code": 1,
+    "dependency_check": "Using Python 3.10.22 environment at: 06_review-segmentation/.venv-span-aste-modern\nChecked 104 packages in 34ms\nFound 3 incompatibilities\nThe package `allennlp` requires `torch>=1.10.0,<1.13.0`, but `2.8.0` is installed\nThe package `allennlp` requires `torchvision>=0.8.1,<0.14.0`, but `0.23.0` is installed\nThe package `allennlp` requires `transformers>=4.1,<4.21`, but `4.23.1` is installed\n"
+  }
+}

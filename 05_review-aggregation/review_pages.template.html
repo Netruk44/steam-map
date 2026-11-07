@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review page evidence</title>
+<style>body{font:15px/1.55 system-ui,sans-serif;max-width:1250px;margin:30px auto;padding:0 20px;color:#193b3a;background:#f3f6f5}h1{font-size:29px}h2{font-size:22px}a{color:#087b78}label{display:inline-block;margin:0 18px 12px 0}select{display:block;padding:8px;max-width:330px}article,details{background:white;padding:15px;margin:14px 0;border:1px solid #d4dedb;border-radius:6px}summary{cursor:pointer;font-weight:600}.body{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #c8dcd7;padding-left:12px}.meta{font-size:13px;color:#526d6b}.cluster{margin:25px 0}.roles{font-weight:600}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid #d4dedb}header{position:sticky;top:0;background:#f3f6f5;padding-top:8px;border-bottom:1px solid #c8dcd7;z-index:2}</style>
+<h1>Review pages and cluster evidence</h1><p><a href="index.html">Numerical comparison</a> · <a href="evidence.json">Full evidence JSON</a></p>
+<p>Pages combine source reviews by a seeded packing, without inferred topic labels. Central examples alone can conceal mixed subjects: inspect random, boundary and nearest pages too. Individual reviews remain separate baseline units. Page indices are local to a game and packing; matching indices across seeds do not identify the same text.</p>
+<p id="generation"></p><header><label>Game<select id="game"></select></label><label>Input variant<select id="variant"></select></label><label>Clusters<select id="cut"></select></label></header><div id="content"></div>
+<script id="data" type="application/json">__PAGE_DATA__</script>
+<script>
+'use strict';
+const DATA=JSON.parse(document.getElementById('data').textContent);
+document.getElementById('generation').textContent=DATA.generation_note||'';
+const gameSelect=document.getElementById('game'),variantSelect=document.getElementById('variant'),cutSelect=document.getElementById('cut'),content=document.getElementById('content');
+const node=(tag,text,cls)=>{const value=document.createElement(tag);if(text!==undefined)value.textContent=text;if(cls)value.className=cls;return value;};
+const option=(select,value,text)=>{const entry=node('option',text);entry.value=String(value);select.append(entry);};
+const fmt=value=>value===null||value===undefined?'undefined':Number(value).toFixed(1);
+DATA.games.forEach(game=>option(gameSelect,game.appid,game.title));DATA.variants.forEach(variant=>option(variantSelect,variant,variant));DATA.configuration.clusters.forEach(k=>option(cutSelect,k,'k='+k));
+variantSelect.value=DATA.initial_variant||DATA.variants[1]||DATA.variants[0];cutSelect.value=String(DATA.configuration.clusters[DATA.configuration.clusters.length-1]);
+if(DATA.games.some(game=>game.appid===3240220))gameSelect.value='3240220';
+function unitCard(unit,variant,cut,roles,includeNeighbors){
+ const card=node('article');card.append(node('div',variant.unit_kind+' '+unit.unit_index+' · '+roles,'roles'));
+ card.append(node('p',unit.review_text_token_count+' review-text tokens · '+unit.review_count+' source review(s) · review IDs: '+unit.review_ids.join(', '),'meta'));
+ card.append(node('div',unit.body,'body'));
+ if(unit.spans){const detail=node('details');detail.append(node('summary','Source spans and recorded input lengths'));detail.append(node('pre',JSON.stringify({input_token_count:unit.input_token_count,body_token_count:unit.body_token_count,prefix_token_count:unit.prefix_token_count,spans:unit.spans},null,2),'body'));card.append(detail);}
+ if(includeNeighbors){const detail=node('details');detail.append(node('summary','Nearest '+variant.unit_kind+'s in this game/packing'));includeNeighbors.forEach(index=>detail.append(unitCard(variant.units[index],variant,cut,cut?'cluster '+cut.assignments[index]:'unclustered',null)));card.append(detail);}
+ return card;
+}
+function render(){
+ content.replaceChildren();
+ const game=DATA.games.find(game=>String(game.appid)===gameSelect.value),variant=game.variants[variantSelect.value],cut=variant.cuts[cutSelect.value];
+ content.append(node('h2',game.title+' · '+variantSelect.value));
+ content.append(node('p',variant.units.length+' '+variant.unit_kind+' units. These are proposed partitions before minimum-size/silhouette fallback. Source review counts can overlap across clusters when a long review spans several pages.'));
+ if(!cut){content.append(node('p','No supported proposal for this unit count/cut. All original units remain available below.'));variant.units.forEach((unit,index)=>content.append(unitCard(unit,variant,null,'unclustered',variant.nearest_units?.[index]||null)));return;}
+ cut.clusters.forEach(cluster=>{
+  const section=node('section',undefined,'cluster');section.append(node('h2','Cluster '+cluster.cluster+' · '+cluster.count+' '+variant.unit_kind+'s'));
+  section.append(node('p',(100*cluster.share).toFixed(1)+'% of units · '+(100*cluster.text_token_share).toFixed(1)+'% of review-text tokens · median '+fmt(cluster.review_text_tokens.median)+' tokens · median '+fmt(cluster.source_reviews_per_unit.median)+' source reviews/unit','meta'));
+  section.append(node('p',cluster.unique_source_reviews+' distinct source review(s) · largest source contributes '+(cluster.largest_source_token_share===null?'undefined':(100*cluster.largest_source_token_share).toFixed(1)+'%')+' of cluster text tokens · top source IDs: '+cluster.top_sources.map(source=>source.review_id+' ('+source.text_tokens+' tokens)').join(', '),'meta'));
+  cluster.examples.forEach(example=>section.append(unitCard(variant.units[example.unit_index],variant,cut,example.roles.join(', '),example.nearest_units)));
+  content.append(section);
+ });
+ const all=node('details');all.append(node('summary','Inspect all '+variant.units.length+' '+variant.unit_kind+'s and assignments'));
+ variant.units.forEach((unit,index)=>all.append(unitCard(unit,variant,cut,'cluster '+cut.assignments[index],null)));content.append(all);
+}
+[gameSelect,variantSelect,cutSelect].forEach(select=>select.addEventListener('change',render));render();
+</script></html>

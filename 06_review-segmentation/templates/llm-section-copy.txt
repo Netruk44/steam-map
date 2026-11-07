@@ -1,0 +1,7 @@
+Copy the entire original review below, in order and verbatim. Insert a section marker `§` where a new logical section should begin. Do not put multiple consecutive section markers next to each other (in other words, never output `§§`).
+
+Most of your consideration should be spent thinking about where these section markers should be placed. Once you begin your final output, you will be restricted to either outputting the exact next token contained in the review, or a section marker. You will not be able to produce incorrect or slightly altered output, so don't spend much effort focusing on the exact amount of whitespace or special characters used.
+
+<original_review>
+__SOURCE__
+</original_review>

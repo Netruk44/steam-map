@@ -1,0 +1,10 @@
+allennlp==2.10.1
+torch==1.12.1
+torchvision==0.13.1
+numpy==1.23.5
+transformers==4.20.1
+overrides==3.1.0
+fire==0.3.1
+pydantic==1.10.13
+nltk==3.8.1
+pandas==1.5.3

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review cluster diagnostics</title>
+<style>
+:root{font:15px/1.5 system-ui,sans-serif;color:#233338;background:#f3f5f4;color-scheme:light;--line:#d7dfdc;--green:#176b58;--muted:#59696c}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}header{padding:28px 32px;background:#163e3d;color:white}h1{font-size:29px;letter-spacing:-.7px;margin:0 0 8px}header p{margin:0;max-width:1050px;color:#d8e8e3}.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;max-width:1650px;margin:auto;padding:22px}.sidebar{position:sticky;top:18px;align-self:start;background:white;border:1px solid var(--line);border-radius:9px;padding:16px}.control{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}.control label{font-size:12px;font-weight:650}input,select,button{font:inherit;color:inherit}input,select{padding:8px;border:1px solid #a9bbb4;border-radius:5px;width:100%;background:white}button{cursor:pointer}.game-list{max-height:54vh;overflow:auto;margin-top:10px}.game-choice{display:block;text-align:left;width:100%;padding:10px;border:0;border-bottom:1px solid #e8edeb;background:white;border-radius:4px}.game-choice:hover,.game-choice[aria-current=true]{background:#e9f4ee}.game-title{font-weight:650}.muted{font-size:12px;color:var(--muted)}.card{background:white;border:1px solid var(--line);border-radius:9px;padding:20px;margin-bottom:16px}.cluster.small{border-left:5px solid #c17a29}.cluster{border-left:5px solid #77a79a}h2{font-size:24px;line-height:1.3;margin:0 0 8px}h3{font-size:18px;margin:0 0 6px}.metrics{display:flex;gap:10px 20px;flex-wrap:wrap;font-size:13px;margin:8px 0}.status{background:#fff3e4;padding:12px;border-radius:5px;margin-top:14px}.accepted{background:#e8f4ed}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.tabs button{border:1px solid #a9bbb4;border-radius:5px;padding:8px 14px;background:white}.tabs button[aria-pressed=true]{background:#176b58;color:white;border-color:#176b58}.badge{display:inline-block;background:#e7f1ed;color:#315949;padding:2px 6px;border-radius:4px;font-size:11px;margin:0 5px 4px 0}.boundary{background:#fff1dd;color:#80521e}.random{background:#e9effb;color:#415f92}.review{background:#f7f9f8;border:1px solid #e5ebe8;border-radius:6px;padding:13px;margin-top:12px}.excerpt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin-top:6px}.review-id{font-size:11px;color:var(--muted)}.downloads{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}a{color:var(--green)}details summary{cursor:pointer;color:var(--green);font-size:13px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line)}#list-count{margin-top:8px}#summary{margin-top:14px}#cards{min-width:0}.empty{padding:30px}.eyebrow{text-transform:uppercase;letter-spacing:2px;font-size:11px;margin-bottom:5px}@media(max-width:850px){.layout{grid-template-columns:1fr;padding:12px}.sidebar{position:static}.game-list{max-height:220px}header{padding:23px}.card{padding:16px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Diagnostic evidence · original saved partitions</div><h1>What did the review clusters actually separate?</h1><p>Inspect proposed groups before fallback, retained groups after fallback, and the reviews inside them. Alpha changes their weights; it does not change these assignments.</p></header>
+<div class="layout">
+<aside class="sidebar" id="controls">
+ <div class="control"><label for="backend" id="variant-label">Clustering objective</label><select id="backend"></select></div>
+ <div class="control"><label for="search">Find a game</label><input id="search" type="search" placeholder="Title or app ID"></div>
+ <div class="control"><label for="k">Requested clusters</label><select id="k"></select></div>
+ <div class="control"><label for="status-filter">Cuts to inspect</label><select id="status-filter"><option value="rejected">Rejected proposals</option><option value="retained">Retained splits</option><option value="not_attempted">Not attempted</option><option value="all">All games</option></select></div>
+ <div class="control"><label for="group-filter">Cohort group</label><select id="group-filter"><option value="all">All groups</option></select></div>
+ <div class="control"><label for="sort">Order games</label><select id="sort"><option value="anchors">Anchors first</option><option value="balanced">Most balanced proposals</option><option value="tiny">Most tiny proposed groups</option><option value="title">Title</option></select></div>
+ <div id="list-count" class="muted" role="status"></div><div id="games" class="game-list"></div>
+ <details id="summary"><summary>Run totals and downloads</summary><div id="totals"></div><div class="downloads"><a href="game-summary.csv" download>Game summary CSV</a><a href="clusters.csv" download>Clusters CSV</a><a href="review-evidence.csv" download>Review evidence CSV</a><a href="clusters.json" download>Complete JSON</a></div></details>
+</aside>
+<main id="content"><section id="game" class="card" aria-live="polite"></section><div id="cards"></div>
+ <details class="card" id="about"><summary>Evidence selection and limitations</summary><p>Small clusters show all their members. Larger clusters show centroid-nearest examples, the farthest review, and a seeded random sample. Selection roles are labeled; one example can have multiple roles. Repeated review text remains separate when its source review IDs differ. Review recommendation labels describe the whole review, not aspect-level sentiment.</p><p>Statistics and evidence selection use the saved float32 per-review vectors, normalized again for cosine calculations. Memberships are read from the original caches; no clustering, threshold changes or embedding generation occurs. Dispersion is the mean squared Euclidean distance to the raw cluster mean. Small groups are marked against the configured minimum size; that mark does not establish that they are noise.</p><p>Excerpts omit any game-metadata prefix included when the embeddings were made. Central examples alone need not reveal every subject, opinion, or source of similarity. This report assigns no semantic topic names.</p><p id="provenance"></p></details>
+</main>
+</div>
+<script id="diagnostic-data" type="application/json">__DIAGNOSTIC_DATA__</script>
+<script>
+(() => {
+"use strict";
+const raw=document.getElementById("diagnostic-data").textContent.trim();
+if(!raw.startsWith("{")){document.getElementById("game").textContent="This is a template. Open the generated diagnostics/index.html reported by cluster_diagnostics.py.";document.getElementById("controls").hidden=true;document.getElementById("about").hidden=true;return;}
+const rootData=JSON.parse(raw),$=id=>document.getElementById(id),make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+if(rootData.variant_label)$('variant-label').textContent=rootData.variant_label;
+const variants=rootData.variants||[{name:rootData.thresholds.backend||"average-linkage",games:rootData.games,summary:rootData.summary,thresholds:rootData.thresholds}];
+let data=rootData,byId=new Map(data.games.map(game=>[game.appid,game]));
+let selected=rootData.initial_appid||null,view="proposed";
+for(const variant of variants){const option=make("option",variant.name);option.value=variant.name;$("backend").append(option);}
+if(rootData.initial_backend)$("backend").value=rootData.initial_backend;
+if(rootData.initial_status)$("status-filter").value=rootData.initial_status;
+for(const k of data.cluster_counts){const option=make("option",k);option.value=k;$("k").append(option);}
+for(const group of [...new Set(data.games.flatMap(game=>game.groups))].sort()){const option=make("option",group);option.value=group;$("group-filter").append(option);}
+function state(cut){return !cut.attempted?"not_attempted":cut.fallback_reason?"rejected":"retained";}
+function sizeText(clusters){return clusters.map(cluster=>cluster.count).sort((a,b)=>b-a).join(" + ");}
+function listGames(){
+ const query=$("search").value.trim().toLowerCase(),k=$("k").value,status=$("status-filter").value,group=$("group-filter").value;
+ const games=data.games.filter(game=>(!query||(game.title+" "+game.appid).toLowerCase().includes(query))&&(group==="all"||game.groups.includes(group))&&(status==="all"||state(game.cuts[k])===status));
+ const largest=game=>Math.max(...game.cuts[k].proposed.map(cluster=>cluster.share),1*(game.cuts[k].proposed.length===0));
+ const tiny=game=>game.cuts[k].proposed.filter(cluster=>cluster.below_minimum).length;
+ games.sort((a,b)=>{let score=0;switch($("sort").value){case "anchors":score=Number(b.groups.includes("anchors"))-Number(a.groups.includes("anchors"));break;case "balanced":score=largest(a)-largest(b);break;case "tiny":score=tiny(b)-tiny(a);break;}return score||a.title.localeCompare(b.title)||a.appid-b.appid;});
+ if(!games.some(game=>game.appid===selected))selected=games.length?games[0].appid:null;
+ $("games").replaceChildren();$("list-count").textContent=games.length+" matching games / "+data.games.length+" exported";
+ for(const game of games){const cut=game.cuts[k],button=make("button",undefined,"game-choice");button.type="button";button.setAttribute("aria-current",String(game.appid===selected));button.append(make("div",game.title,"game-title"),make("div",game.appid+" · "+(cut.attempted?"proposed "+sizeText(cut.proposed):"not attempted")+" · "+state(cut).replaceAll("_"," "),"muted"));button.addEventListener("click",()=>{selected=game.appid;listGames();});$("games").append(button);}
+ render();
+}
+function render(){
+ $("game").replaceChildren();$("cards").replaceChildren();
+ if(selected===null){$("game").append(make("h2","No matching games"),make("p","Choose another status, group, requested cut, or search."));return;}
+ const game=byId.get(selected),cut=game.cuts[$("k").value],partition=cut.attempted&&view==="proposed"?"proposed":"retained";
+ $("game").append(make("h2",game.title),make("div","App "+game.appid+" · "+game.review_count+" embedded reviews · "+game.groups.join(", "),"muted"));
+ if(rootData.comparison_note)$("game").append(make("p",rootData.comparison_note,"muted"));
+ const metrics=make("div",undefined,"metrics");metrics.append(make("span","Requested: "+cut.requested_clusters),make("span","Proposed sizes: "+(cut.attempted?sizeText(cut.proposed):"not attempted")),make("span","Retained sizes: "+sizeText(cut.retained)),make("span","Proposed silhouette: "+(cut.silhouette===null?"not calculated":cut.silhouette.toFixed(4))));$("game").append(metrics);
+ if(rootData.variants){const table=make("table"),head=make("tr");for(const label of [rootData.variant_label||"Objective","Proposed sizes","Current fallback","80% subset median ARI"])head.append(make("th",label));table.append(head);for(const variant of rootData.variants){const other=variant.games.find(item=>item.appid===game.appid).cuts[$("k").value],row=make("tr");const agreement=other.stability&&other.stability.summary.subsample.ari;for(const value of [variant.name,other.attempted?sizeText(other.proposed):"No proposal",other.fallback_reason||"None",agreement?agreement.median.toFixed(3):"Not measured"])row.append(make("td",value));table.append(row);}$("game").append(table);}
+ let message=!cut.attempted?(cut.fallback_reason==="no_converged_restart"?"No converged nonempty proposal was produced.":"No subdivision was attempted: "+cut.fallback_reason.replaceAll("_"," ")+"."):cut.fallback_reason?"The entire proposed cut was rejected: "+cut.fallback_reason.replaceAll("_"," ")+". All "+game.review_count+" reviews were retained in one cluster.":"This proposal passed the current mechanical gates. Proposed and retained memberships are identical; semantic quality remains unjudged.";
+ if(cut.fallback_reason==="small_cluster")message+=" At least one proposed cluster is below the minimum of "+data.thresholds.min_cluster_size+" reviews.";
+ $("game").append(make("div",message,"status "+(cut.fallback_reason?"":"accepted")));
+ if(cut.optimization){const info=cut.optimization;$("game").append(make("p","Spherical starts converged: "+info.converged_starts+" / "+info.restarts.length+" · selected seed "+info.selected_seed+(info.objective===undefined?"":" · spherical objective "+info.objective.toFixed(4)),"muted"));}
+ if(cut.stability){const summary=cut.stability.summary;for(const kind of ["initial_restart","refit","subsample"]){const item=summary[kind];if(item&&item.ari)$("game").append(make("div",kind.replaceAll("_"," ")+": median ARI "+item.ari.median.toFixed(3)+" · minimum "+item.ari.min.toFixed(3)+" · "+item.completed+" complete / "+item.failed+" failed","muted"));}}
+ const tabs=make("div",undefined,"tabs");for(const [name,label] of [["proposed","Proposed clusters"],["retained","Retained clusters"]]){const button=make("button",label);button.type="button";button.disabled=name==="proposed"&&!cut.attempted;button.setAttribute("aria-pressed",String(name===partition));button.addEventListener("click",()=>{view=name;render();});tabs.append(button);}$("game").append(tabs,make("p","Smaller groups appear first. Cluster numbers preserve the saved assignments.","muted"));
+ for(const cluster of [...cut[partition]].sort((a,b)=>a.count-b.count||a.cluster-b.cluster)){
+  const card=make("section",undefined,"card cluster "+(cluster.below_minimum?"small":""));card.append(make("h3","Cluster "+(cluster.cluster+1)+" · "+cluster.count+" reviews · "+(100*cluster.share).toFixed(2)+"%"));
+  card.append(make("div","Dispersion "+cluster.dispersion.toFixed(4)+" · mean norm "+cluster.mean_norm.toFixed(4)+(cluster.below_minimum?" · below configured minimum size":""),"muted"));
+  if(cluster.length_quantiles)card.append(make("div","Review characters: median "+cluster.length_quantiles[2].toFixed(0)+" · Q25–Q75 "+cluster.length_quantiles[1].toFixed(0)+"–"+cluster.length_quantiles[3].toFixed(0)+" · recommended "+(cluster.recommended_fraction===null?"unknown":(100*cluster.recommended_fraction).toFixed(1)+"% of "+cluster.recommendation_count+" labeled members"),"muted"));
+  if(cluster.assignment_margin_quantiles)card.append(make("div","Assignment margin: median "+cluster.assignment_margin_quantiles[2].toFixed(4)+" · minimum "+cluster.assignment_margin_quantiles[0].toFixed(4)+" · "+cluster.negative_margin_count+" members nearer another centroid (may occur under linkage objectives)","muted"));
+  if(cut.stability&&partition==="proposed"){const recovery=cut.stability.summary.subsample.clusters.find(item=>item.cluster===cluster.cluster);if(recovery&&recovery.jaccard)card.append(make("div","80% subset recovery: median Jaccard "+recovery.jaccard.median.toFixed(3)+" · minimum "+recovery.jaccard.min.toFixed(3)+" · absent in "+recovery.absent+" subsets","muted"));}
+  const examples=cluster.display_examples||cluster.examples;
+  card.append(make("div",(cluster.examples.length===cluster.count?"Every member represented":"Showing "+cluster.examples.length+" selected review IDs of "+cluster.count+" members")+(cluster.unique_text_count===undefined?"":" · "+cluster.unique_text_count+" unique full texts; "+cluster.duplicate_extra_reviews+" duplicate occurrences retained"),"muted"));
+  for(const example of examples){const review=game.reviews[String(example.review_id)],block=make("article",undefined,"review");for(const role of example.roles)block.append(make("span",role.replaceAll("_"," "),"badge "+role));if(example.multiplicity>1)block.append(make("span","Exact text ×"+example.multiplicity,"badge"));const vote=review.voted_up===true?"Recommended":review.voted_up===false?"Not recommended":"Recommendation unavailable";block.append(make("div","Review "+review.review_id+" · "+vote+" · centroid cosine "+example.centroid_cosine.toFixed(4)+(example.assignment_margin===null||example.assignment_margin===undefined?"":" · assignment margin "+example.assignment_margin.toFixed(4)),"review-id"),make("div",review.available?review.excerpt+(review.truncated?"…":""):review.reason,"excerpt"));if(example.multiplicity>1)block.append(make("div","Source review IDs: "+example.duplicate_review_ids.join(", ")+". Grouped for display only.","muted"));if(review.truncated)block.append(make("div","Excerpt truncated at "+data.selection.excerpt_chars+" characters.","muted"));card.append(block);}$("cards").append(card);
+ }
+ for(const pair of (rootData.pairs||[]).filter(item=>item.appid===game.appid)){
+  const card=make("details",undefined,"card");card.append(make("summary","Review pair check: "+pair.relationship_to_check),make("div",pair.status==="verify_exact_duplicate"?"Exact duplicate text verified: "+pair.exact_duplicate_verified:"Suggested semantic relationship, not a validated gold label","muted"));
+  for(const review of pair.reviews){const block=make("article",undefined,"review");block.append(make("div","Review "+review.review_id+" · "+(review.voted_up===true?"Recommended":review.voted_up===false?"Not recommended":"Recommendation unknown"),"review-id"),make("div",review.excerpt+(review.truncated?"…":""),"excerpt"));card.append(block);}
+  const table=make("table"),head=make("tr");for(const text of ["Objective","k","Same proposed cluster?"])head.append(make("th",text));table.append(head);for(const item of pair.observations){const row=make("tr");for(const value of [item.backend,item.k,item.same_cluster===null?"No proposal":item.same_cluster?"Yes":"No"])row.append(make("td",value));table.append(row);}card.append(table);
+  for(const [kind,result] of Object.entries(pair.stability||{}))card.append(make("div","Spherical "+kind+": same cluster in "+result.same_cluster+" / "+result.shared_trials+" shared trials (k="+result.k+")","muted"));$("cards").append(card);
+ }
+}
+for(const id of ["k","status-filter","group-filter","sort"])$(id).addEventListener("change",listGames);$("search").addEventListener("input",listGames);
+function showTotals(){$("totals").replaceChildren();const table=make("table"),head=make("tr");for(const title of ["k","Proposal available","Retained splits","No proposal"])head.append(make("th",title));table.append(head);for(const k of data.cluster_counts){const summary=data.summary[String(k)],row=make("tr");for(const value of [k,summary.attempted,summary.retained_splits,summary.game_count-summary.attempted])row.append(make("td",value));table.append(row);}$("totals").append(table);}
+function chooseBackend(){const variant=variants.find(item=>item.name===$("backend").value);data={...rootData,...variant};byId=new Map(data.games.map(game=>[game.appid,game]));view="proposed";showTotals();listGames();}
+$("backend").addEventListener("change",chooseBackend);
+$("provenance").textContent=data.text_provenance;
+chooseBackend();
+})();
+</script>
+</body></html>

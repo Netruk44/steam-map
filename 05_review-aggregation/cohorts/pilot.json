@@ -1,0 +1,6 @@
+{
+  "groups": [
+    {"name": "main", "sample": 1000, "min_reviews": 51},
+    {"name": "sparse", "sample": 150, "min_reviews": 1, "max_reviews": 49}
+  ]
+}

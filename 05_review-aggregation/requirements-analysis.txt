@@ -1,0 +1,4 @@
+-r requirements.txt
+matplotlib>=3.8,<4
+# Matplotlib releases supporting Python 3.9 still use aliases deprecated in 3.3.
+pyparsing>=2.3.1,<3.3

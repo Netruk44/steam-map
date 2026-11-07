@@ -1,0 +1,20 @@
+
+Game Title: {app_name}
+Supported Platforms: {platforms}
+Game Genres: {genres}
+Game Categories: {categories}
+Publisher: {publishers}
+Developer: {developers}
+Game Tags: {tags}
+
+------
+
+Game Description:
+
+{short_description}
+
+------
+
+Game Reviews:
+
+{content}

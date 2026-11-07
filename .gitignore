@@ -29,3 +29,6 @@
 # Private files
 .private/
 *.env
+
+datasets/
+.kopiaignore

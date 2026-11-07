@@ -1,0 +1,12 @@
+{
+  "format_version": 1,
+  "scope": "Small evidence checklist suggested by the external probe. Semantic relationships are provisional, not validated gold labels or an accuracy benchmark.",
+  "pairs": [
+    {"id": "gta-short-long-migration", "appid": 3240220, "review_ids": [189476036, 189414007], "relationship_to_check": "Same account-migration complaint expressed briefly and at length", "status": "provisional"},
+    {"id": "gta-different-complaints", "appid": 3240220, "review_ids": [189414007, 189356588], "relationship_to_check": "Migration restrictions versus missing text chat; both non-recommended", "status": "provisional"},
+    {"id": "gta-upgrade-praise-criticism", "appid": 3240220, "review_ids": [189394114, 203766420], "relationship_to_check": "Praise and criticism of upgrade quality; the critical review contains multiple aspects", "status": "provisional"},
+    {"id": "gta-exact-duplicate", "appid": 3240220, "review_ids": [189641704, 201675739], "relationship_to_check": "Exact duplicate full review text; display multiplicity without changing frequency", "status": "verify_exact_duplicate"},
+    {"id": "factorio-short-long-price", "appid": 427520, "review_ids": [186258911, 201917341], "relationship_to_check": "Short and longer price complaints, including praise of the game itself", "status": "provisional"},
+    {"id": "stardew-joke-complaints", "appid": 413150, "review_ids": [150587549, 151372722], "relationship_to_check": "Humorous romance restrictions; avoid treating recommendation labels as literal aspect sentiment", "status": "provisional"}
+  ]
+}

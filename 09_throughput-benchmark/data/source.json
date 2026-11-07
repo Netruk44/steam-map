@@ -1,0 +1,29 @@
+{
+  "kind": "review-throughput-fixture-v1",
+  "primary_reviews": 512,
+  "stress_reviews": 32,
+  "embedding_pages": 512,
+  "source_bank_games": 63,
+  "source_bank_reviews": 20500,
+  "selection": "SHA256 ordering of fixed IDs; primary reviews uniformly sampled from the existing 63-game bank, not the full catalog. Stress: 24 longest remaining reviews + 8 most non-ASCII remaining reviews. Never pool stress timings into primary.",
+  "pages": "Fixed already-embedded shuffle-0 snippet pages; identical inputs independently of benchmark segmentation outputs.",
+  "source_hashes": {
+    "12_plotly-map/outputs/bounded-map-all/panel.json": "e87ebbec5fc135f41042f2dcb49605b792c3b4cc8057260f8a2f6978ad944bf3",
+    "12_plotly-map/outputs/bounded-map-all/segmentation/results.json": "c3600cc0035e0da5c003b39b1e4470f03a59b637d5fb10234017e648e2c89117",
+    "07_review-paging/outputs/ordered-pages-v1/embeddings/plan.json": "0fc9c29cc87a33db860094475534cd227916ad0534d0920aeb9487fac0093b2c"
+  },
+  "settings": {
+    "enable_thinking": false,
+    "max_context": 131072,
+    "max_id_tokens": 16384,
+    "memory_limit_gib": 72,
+    "candidate_policy": "punctuation-lines",
+    "seed": 0,
+    "temperature": 0,
+    "prefill_step": 256
+  },
+  "shots": 1,
+  "page_target_source_tokens": 512,
+  "reference_embedding_dtype": "float32",
+  "reference_embedding_pooling": "Last real token, L2 normalized"
+}

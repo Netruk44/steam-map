@@ -1,0 +1,785 @@
+{
+  "format_version": 1,
+  "kind": "frozen_real_segmentation_panel",
+  "seed": 42,
+  "source_snapshot": "/Users/danielperry/Developer/repos/steam-natural-search/05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/review-only/extraction/generation-sources.json",
+  "source_snapshot_sha256": "83a2368f0d1ed3cf2b18498d9389e3840e732509c16cda2fe300072c016e1895",
+  "recipe_id": "40bb9355ce83b714139b226dedef14f70f30517677275c9d8dcb1735134495b5",
+  "selection": "Six declared targeted sources plus one seeded uniform and one seeded long source per game, excluding duplicates before each draw",
+  "scope": "Complete original sources; diagnostic flags are text features, not semantic annotations or cleaning rules",
+  "counts": {
+    "games": 12,
+    "reviews": 30,
+    "targeted": 6,
+    "seeded_random": 12,
+    "seeded_long": 12
+  },
+  "cases": [
+    {
+      "id": "240-187343496",
+      "appid": 240,
+      "review_id": 187343496,
+      "title": "Counter-Strike: Source",
+      "text": "Rating: 10/10\n\nCounter-Strike: Source (CS: Source) is the definitive version of one of the most iconic tactical shooters ever created. Built on the Source engine, it brought stunning graphics, refined mechanics, and an immersive experience that kept players engaged for years. It improved upon its predecessor, Counter-Strike 1.6, and laid the foundation for future games in the series, including Counter-Strike: Global Offensive. Here's why CS: Source remains a perfect 10/10 for fans of competitive gaming.\n\nWhy It’s a Must-Play\n🔫 Precise Gunplay\nAt the core of CS: Source is its tight and rewarding gun mechanics. Every weapon in the game feels unique, with its own recoil patterns and handling characteristics. This precision-driven combat is one of the key factors that makes CS: Source such a compelling competitive experience. From the M4A4's controlled spray to the AWP's one-shot kills, every engagement requires skill and accuracy.\n\n🌍 Map Design & Tactical Depth\nThe iconic maps like Dust 2, Inferno, and Nuke are where the game shines brightest. Each map is meticulously designed to offer a balance of tactical positions, choke points, and strategic opportunities. Whether you're defending bomb sites or pushing through tight corridors, the map design fosters deep teamwork and careful planning.\n\n💥 Gameplay Mechanics\nCS: Source features smooth, fluid movement, making it easy to peek around corners, hold angles, and strafe while shooting. The buy system gives players the freedom to choose their preferred weapons and gear, while round-based gameplay forces teams to be efficient with their resources and execute well-planned strategies.\n\n🎮 Vibrant Community & Modding Support\nThe modding community for CS: Source has been incredibly active, creating a wealth of custom content from maps to skins to even entirely new game modes. This extends the life of the game by offering nearly endless ways to enjoy the experience. The server browser lets players dive into unique community-run servers, making every session feel fresh and exciting.\n\n🎨 Improved Visuals\nPowered by the Source engine, CS: Source delivered a massive graphical leap from its predecessors, offering realistic lighting, better textures, and advanced physics. These improvements gave the game a more immersive and polished feel, while the physics engine introduced interactive objects and destructible environments, adding a layer of depth to gameplay.\n\nWhat Makes It a 10/10\nCS: Source isn’t just a game; it’s a tactical masterpiece that’s stood the test of time. Its emphasis on team coordination, strategy, and individual skill is unmatched. Whether playing with friends or random players, the experience fosters a strong sense of community and competition, making each match feel meaningful. The team-based objectives – like bomb planting/defusal – combined with tight, tactical combat is a dynamic experience that few shooters can replicate.\n\nThe longevity of CS: Source is a testament to how well it was designed. While newer titles in the series (like Counter-Strike: Global Offensive) have taken inspiration from it, the smoothness of the gameplay, iconic maps, and endless customization options keep it relevant in the competitive FPS scene.\n\nIf you’re a fan of shooters and haven’t experienced CS: Source, you’re missing out on one of the most influential and well-rounded tactical shooters ever made. It’s a game that offers both depth and accessibility, making it suitable for casual players, yet still offering enough challenge for the competitive elite. CS: Source is a timeless classic—pure, competitive, and still as enjoyable today as it was when it first released.",
+      "was_null": false,
+      "text_sha256": "536f21158fe649f86e1df354628939c3ff06905793aa0cb30fe56d4c19313f83",
+      "source_text_tokens": 729,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 3661,
+        "whitespace_words": 564,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "yet"
+        ],
+        "most_repeated_word": [
+          "the",
+          33
+        ]
+      }
+    },
+    {
+      "id": "240-206977321",
+      "appid": 240,
+      "review_id": 206977321,
+      "title": "Counter-Strike: Source",
+      "text": "A classic! also surfing on css is way better than on cs2.",
+      "was_null": false,
+      "text_sha256": "1811138aea9993b23d701323790a13dd05099b474cce32f13c8ec190483bf3fa",
+      "source_text_tokens": 15,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 57,
+        "whitespace_words": 12,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "on",
+          2
+        ]
+      }
+    },
+    {
+      "id": "259510-7979371",
+      "appid": 259510,
+      "review_id": 7979371,
+      "title": "Shufflepuck Cantina Deluxe",
+      "text": "[TL;DR -- An unexpectedly addictive and beautifully presented game, well worth the $7.99-$9.99 USD price-point in my humble opinion.]\n\nThough not a regular player of Arcade games, I thought I would make a foray into the genre when I picked up the newly-released Shufflepuck Cantina Deluxe (SCD) for $7.99 USD. The game consists of playing Shufflepuck (essentially air hockey) against a series of increasingly challenging opponents to win points and money (known as ‘Credz’), ultimately in order to build a new spaceship to return home to Earth. Although a fairly simple premise, the game mechanics are well executed, and the opponents are sufficiently diverse to keep the game interesting and fresh as you progress.\n\nThe game takes place in a five-level Cantina, where Shufflepuck is the key form of entertainment for patrons. The graphics are crisp and polished, with each area of the Cantina having its own style. There are indeed no loading times, and the player can seamlessly travel between each level of the Cantina via an elevator. Four of the levels are populated by three opponent characters each (with the fifth level devoted to a single ‘Boss’ opponent), as well as bystanders and props. The activity in each area is sufficient to bring the game to life, but is subtle so as to not distract the player.\n\nEach of the 12 regular opponents have unique mallets and pucks, as well as unique ‘special moves’, which the player is able to obtain and use as they progress through the game. The different special moves employed by each opponent adds greatly to the challenge of the game, as the player must adapt quickly to avoid defeat, particularly when required to face a series of different foes in attempting to complete each character’s ‘mini-quests’. The Shufflepuck matches are challenging, particularly those which require the player to concede no points over the course of the match. There’s a genuine sense of achievement in a flawless 15-0 victory against a difficult opponent.\n\nAs the player progresses, more points and Credz are amassed, as well as Tokens. Points are used to determine the player’s Level, which provides bonuses, as well as to rank the player amongst their friends and the global playerbase. Credz are used to purchase items from the Store, such as puck and mallet improvements, as well as the biography of each opponent character. Tokens can be exchanged for points or Credz via a ‘prize machine’, which involves a random-chance card-flipping interface akin to a slot machine, and may be subject to bonuses derived from your Level. \n\nThe character biographies are well thought-out and consistent, and provide a back-story to the player to explain some of the feuds between characters the player will notice during the game. SCD does not have a narrative or story arc in the way that many FPS or RPG games do, however the character dialogue and biographies do a good job of filling that void, bearing in mind the context of an Arcade game.\n\nAll-in-all, I am very happy with my purchase and got a solid 20 hours of entertainment before finishing the core game missions. No doubt it would require many more hours to achieve 100% completion. The game is executed to a standard well above what I expected, indeed well above what I would expect of any new 3D game at the $9.99 USD or below price-point from an independent game developer. \n\nI would recommend to all, but particularly those who are fond of Arcade games. This game is fun, challenging and accessible, and at less than 100MB download, you’ll be able to jump into it almost immediately.",
+      "was_null": false,
+      "text_sha256": "310ac835c38dd95e671c008339109049beec08d31016d986794b1fa630ebe8a8",
+      "source_text_tokens": 765,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 3575,
+        "whitespace_words": 603,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "Although",
+          "Though",
+          "but",
+          "however"
+        ],
+        "most_repeated_word": [
+          "the",
+          46
+        ]
+      }
+    },
+    {
+      "id": "259510-8035873",
+      "appid": 259510,
+      "review_id": 8035873,
+      "title": "Shufflepuck Cantina Deluxe",
+      "text": "This game is very simple, but yet surprising.  You're basically playing shufflepuck over and over again against various opponents trying to save up enough cash to buy spaceship parts.  But each player is unique in the different special moves they do and the games are surprisingly challenging and faced paced as you make your way up in the world.\n\nThere are also \"missions\" that help you to earn a lot of coin so you don't have to play shufflepuck for years to beat the game.  Plus, you get to learn about all the strange characters.  I like this game and it's many, many nods to Chalmun's Cantina on Mos Eisley -- though you'll have to mute the song after an hour or it will drive you insane.",
+      "was_null": false,
+      "text_sha256": "03e7067f9842b35644a326c3c21ea2215378d66729e710159127b93ca8d0c8f2",
+      "source_text_tokens": 155,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 693,
+        "whitespace_words": 127,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "But",
+          "but",
+          "though",
+          "yet"
+        ],
+        "most_repeated_word": [
+          "to",
+          8
+        ]
+      }
+    },
+    {
+      "id": "413150-151079559",
+      "appid": 413150,
+      "review_id": 151079559,
+      "title": "Stardew Valley",
+      "text": "⬜⬜⬜⬜⬜⬜⬜🟪⬛⬜⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬜⬜⬜⬛⬜⬜⬜⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬜⬛⬛⬛⬛⬛⬛⬛⬜⬜⬜⬜⬜\n⬜⬜⬜⬜⬛🟪🟪🟪⬛🟪🟪🟪⬛⬜⬜⬜⬜\n⬜⬜⬜⬛🟪🟪🟪🟪⬛⬛🟪🟪🟪⬛⬜⬜⬜\n⬜⬜⬛🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪⬛⬜⬜\n⬜⬜⬛🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪⬛⬜⬜\n⬜⬜⬛🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪⬛⬜⬜\n⬜⬜⬛🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪⬛⬜⬜\n⬜⬛⬛🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪🟪⬛⬛⬜\n⬛⬜⬛🟪🟪⬛🟪🟪🟪🟪🟪⬛🟪🟪⬛⬜⬛\n⬜⬜⬛🟪🏻🏻🟪🟪🟪🟪🟪🏻🏻🟪⬛⬜⬜\n⬜⬜⬜⬛🟪🟪🟪🟪🟪🟪🟪🟪🟪⬛⬜⬜⬜\n⬜⬜⬜⬜⬛⬛⬛⬛⬛⬛⬛⬛⬛⬜⬜⬜⬜\n⬜⬜⬜⬜⬛⬜⬜⬜⬜⬜⬜⬜⬛⬜⬜⬜⬜\n⬜⬜⬜⬛⬜⬜⬜⬜⬜⬜⬜⬜⬜⬛⬜⬜⬜",
+      "was_null": false,
+      "text_sha256": "40674bedb4c941575534274aacd35a78124a4343cd2440bedce3cfe6acd6e6a7",
+      "source_text_tokens": 381,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 287,
+        "whitespace_words": 16,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": null
+      }
+    },
+    {
+      "id": "413150-151900770",
+      "appid": 413150,
+      "review_id": 151900770,
+      "title": "Stardew Valley",
+      "text": "A really great game",
+      "was_null": false,
+      "text_sha256": "b7ce50f8154478005af0630b796d513b8a50188708fd4327f9b22abe05f1cca6",
+      "source_text_tokens": 4,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 19,
+        "whitespace_words": 4,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "a",
+          1
+        ]
+      }
+    },
+    {
+      "id": "427520-186258911",
+      "appid": 427520,
+      "review_id": 186258911,
+      "title": "Factorio",
+      "text": "Fun game. Thumbs down for the price increase on an old game though. This is a $20 game, and the DLC should be $10\n\n",
+      "was_null": false,
+      "text_sha256": "a2e7500454621c8f33b02e58f901438eb93e71f29a6ebf443abea9205fb62b7c",
+      "source_text_tokens": 33,
+      "selection_role": "targeted",
+      "selection_reason": "Praise and price/DLC complaint; prior smoke reference",
+      "flags": {
+        "characters": 115,
+        "whitespace_words": 24,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "though"
+        ],
+        "most_repeated_word": [
+          "game",
+          3
+        ]
+      }
+    },
+    {
+      "id": "427520-187389440",
+      "appid": 427520,
+      "review_id": 187389440,
+      "title": "Factorio",
+      "text": "For City Builders and \"thinkers\" this is an amazing SIMULATION. Can't really call it a game, but it pretty fun - while at the same time challenging and frustrating.",
+      "was_null": false,
+      "text_sha256": "a47e1970b8a084d5169c52d816c6b20cb55cfc78dc0150397fdcd00b89a9418f",
+      "source_text_tokens": 37,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 164,
+        "whitespace_words": 29,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [
+          "but"
+        ],
+        "most_repeated_word": [
+          "and",
+          2
+        ]
+      }
+    },
+    {
+      "id": "427520-194119872",
+      "appid": 427520,
+      "review_id": 194119872,
+      "title": "Factorio",
+      "text": "[h1] Factorio [/h1]\n\n[h3] ---{ Graphics }--- [/h3]\n☐ You forget what reality is\n☐ Beautiful\n☑ Good\n☐ Decent\n☐ Bad\n☐ Don‘t look too long at it\n☐ MS-DOS\n\n[h3] ---{ Gameplay }--- [/h3]\n☑ Very good\n☐ Good\n☐ It's just gameplay\n☐ Mehh\n☐ Watch paint dry instead\n☐ Just don't\n\n[h3] ---{ Audio }--- [/h3]\n☐ Eargasm\n☐ Very good\n☑ Good\n☐ Not too bad\n☐ Bad\n☐ I'm now deaf\n\n[h3] ---{ Audience }--- [/h3]\n☐ Kids\n☑ Teens\n☑ Adults\n☐ Grandma\n\n[h3] ---{ PC Requirements }--- [/h3]\n☐ Check if you can run paint\n☑ Potato\n☐ Decent\n☐ Fast\n☐ Rich boi\n☐ Ask NASA if they have a spare computer\n\n[h3] ---{ Game Size }--- [/h3]\n☑ Floppy Disk\n☐ Old Fashioned\n☐ Workable\n☐ Big\n☐ Will eat 15% of your 1TB hard drive\n☐ You will want an entire hard drive to hold it\n☐ You will need to invest in a black hole to hold all the data\n\n[h3] ---{ Difficulty }--- [/h3]\n☐ Just press 'W'\n☐ Easy\n☐ Easy to learn / Hard to master\n☑ Significant brain usage\n☐ Difficult\n☐ Dark Souls\n\n[h3] ---{ Grind }--- [/h3]\n☐ Nothing to grind\n☐ Only if u care about leaderboards/ranks\n☑ Isn't necessary to progress\n☐ Average grind level\n☐ Too much grind\n☐ You'll need a second life for grinding\n\n[h3] ---{ Story }--- [/h3]\n☐ No Story\n☑ Some lore\n☐ Average\n☐ Good\n☐ Lovely\n☐ It'll replace your life\n\n[h3] ---{ Game Time }--- [/h3]\n☐ Long enough for a cup of coffee\n☐ Short\n☐ Average\n☐ Long\n☑ To infinity and beyond\n\n[h3] ---{ Price }--- [/h3]\n☐ It's free!\n☑ Worth the price\n☐ If it's on sale\n☐ If u have some spare money left\n☐ Not recommended\n☐ You could also just burn your money\n\n[h3] ---{ Bugs }--- [/h3]\n☑ Never heard of\n☐ Minor bugs\n☐ Can get annoying\n☐ ARK: Survival Evolved\n☐ The game itself is a big terrarium for bugs\n\n[h3] ---{ ? / 10 }--- [/h3]\n☐ 1\n☐ 2\n☐ 3\n☐ 4\n☐ 5\n☐ 6\n☐ 7\n☐ 8\n☑ 9\n☐ 10",
+      "was_null": false,
+      "text_sha256": "ddbc09df8fe61b0fd8c56d9f4b046f50e761408e9b2e613ea1882ce00ab57ccf",
+      "source_text_tokens": 602,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1738,
+        "whitespace_words": 377,
+        "combining_character_fraction": 0.0,
+        "bbcode": true,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "h3",
+          26
+        ]
+      }
+    },
+    {
+      "id": "526870-151523419",
+      "appid": 526870,
+      "review_id": 151523419,
+      "title": "Satisfactory",
+      "text": "I rеcеntly еmbarkеd on an еpic journеy into thе world of Satisfactory, and lеt mе tеll you, it's not just a gamе—it's a lifе-altеring еxpеriеncе. Forgеt about thе rеal world; I'vе found my truе calling as a factory ovеrlord, and I'vе nеvеr bееn happiеr—unlеss you count that timе I found a cat vidеo compilation on thе intеrnеt.\n\nFirst things first, if you'vе еvеr drеamt of bеing an industrial tycoon with a pеnchant for chaotic organization, this is your tickеt to bliss. Satisfactory throws you onto an aliеn planеt, armеd with nothing but a sеnsе of wondеr and a dеsirе to turn its sеrеnе landscapе into a symphony of whirring machinеs and еxploding spaghetti monster convеyor bеlts. If that doеsn't sound likе your cup of tеa, maybе you'rе not drinking еnough caffеinе.\n\nThе graphics arе so stunning that I oftеn found mysеlf standing in awе, forgеtting I had a factory to run. Thе lush aliеn foliagе, towеring cliffs, and adorable wildlifе arе all just bеgging to bе pavеd ovеr in thе namе of progrеss. Sorry, cutе spacе birds, but your sacrificе is for a good causе—thе еxpansion of my еvеr-growing еmpirе.\n\nThе gamе has a lеarning curvе stееpеr than thе Mount Everest, but fеar not! Oncе you gеt thе hang of it, you'll bе dеsigning intricatе production linеs likе a mad sciеntist on speed, or was it caffeine?. Nееd iron platеs? No problеm. Just sеt up a smеlting opеration that looks likе a Rubе Goldbеrg machinе on stеroids, and voila! It's a bеautiful mеss, much likе my lifе. Sad, but true.\n\nOnе of thе gamе's highlights is thе multiplayеr еxpеriеncе. Friеnds makе еvеrything bеttеr, еspеcially whеn thеy'rе hеlping you dеfеnd your factoriеs from thе aliеn crеaturеs that arеn't too thrillеd about thеir oncе-pеacеful habitat bеing transformеd into a nеon-lit industrial nightmarе. Tеamwork makеs thе drеam work, еvеn if that drеam involvеs fеnding off giant spacе spidеrs with Xeno-Basher.\n\nThе satisfaction you gеt from optimizing your production chains is unparallеlеd. It's likе solving a puzzlе, but instеad of a prеtty picturе, you gеt a convеyor bеlt systеm that could makе Elon Musk shеd a tеar of joy. Efficiеncy has nеvеr bееn this much fun—unlеss you'rе an accountant, I guеss.\n\nIn conclusion, Satisfactory is thе kind of gamе that will havе you quеstioning your lifе choicеs as you spеnd hours pеrfеcting thе art of turning raw rеsourcеs into morе complicatеd raw rеsourcеs. It's addictivе, visually stunning, and thе only placе whеrе turning an aliеn planеt into an industrial wastеland is not only accеptablе but еncouragеd. If you'vе еvеr wantеd to bе a bеnеvolеnt dictator of machinеs, this is thе gamе for you. Just don't forgеt to takе brеaks and blink occasionally. Your еyеs will thank you.",
+      "was_null": false,
+      "text_sha256": "bc18fa0c83041b2a04d3c7306357b6a4726e7a7ff47c7528557ca1c8871bc0b7",
+      "source_text_tokens": 1002,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 2722,
+        "whitespace_words": 453,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "but"
+        ],
+        "most_repeated_word": [
+          "a",
+          21
+        ]
+      }
+    },
+    {
+      "id": "526870-152164194",
+      "appid": 526870,
+      "review_id": 152164194,
+      "title": "Satisfactory",
+      "text": "Satisfactory is very addicting.  I have had a lot of fun with this game.",
+      "was_null": false,
+      "text_sha256": "f14854995ca718317e081f1ffeb3da6d9789a3795ff15b60e196605fbd344632",
+      "source_text_tokens": 20,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 72,
+        "whitespace_words": 14,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "satisfactory",
+          1
+        ]
+      }
+    },
+    {
+      "id": "526870-153423546",
+      "appid": 526870,
+      "review_id": 153423546,
+      "title": "Satisfactory",
+      "text": "Ȉ̵̢̧̧̡̛͈̜̤̲̼̙͉̯̖̺͙͈̯͖̖̳͎̪̭͇͚̣̳̦̣̖̬̳̮̳̲͙͍̮͎̄̈͋́́̾̑̐̑́̈̀͐̽͋̉͜͜ͅ ̷̛̖̳̱̥̠̙̥̂̓̂͌̏̈́̈́̈́̊̆̃͒̅͌̄͒̏͘͝͝͝m̸̧̢̞̞̱̞͎͕̖̪̂̀̓̌̈́̓̀͗̄͌̾̑̄̽̈́͐͒̀̃̈͆̂͌̎̿̿̍̔̚͠͠͝͠ừ̷̧̡̡̧̧̛̛͕̥̱̝̬͈͇͔͎̝̮̪̟͇̞̪̖̦̙̯͍̱̥͙͙̳͉̻̠̱͕͍̬͈̞̦̝͓͚̥̳̭̂̃͗̈́͒̋́̃̆́̿̿͒̾͋̎͊̿̓̋́̂͆͌̉̋͛̽͆̊̂̍̇͋̋̋̽̒̅͗̄͗̀̕͘͘͘͘͝͝͝ͅͅs̷̨̛̛̠͎͎̳̻̟̥͉̟̼̳̫̖̈͋͌̄͋̎̐̑͐̓̑̈͐̌̐̈́̊̈́͂͗̒̽̈́̅̓̈́̄̽̌̊̒̀̔̏̏͊̽̄͒̒̋̒̔̚̕̚͜͠͠͝͝t̸̡̡̥̪͉̖̖̙̹̱̙͈̖̗̥̫̫̝̰͎̟͉̭̏͑̊͆̒́͛̄̉̇͆̊́̐͑̈́͒̌̾͗̍͑́̊͗̈́̆͑̋̇̈͒̚̚͘͝͝ͅ ̷͔͓̩̩͖̰̼̙̪̻̞̦́̓̂̿̅́̾̒̂̎̾̎̀̓̃̊̅̐͑͒̎͗̿̉̌́̓͆̌͂̊̍͌̾̊̈́͂̇̍̚̕̕͘͜ȩ̷̧̛͈̮͎̼͖̭͙͎̠̳̘̻̳̖͙͇͍̩̦̭̪͙̰̲͉̬̳͈̩̟̣̜͚̭̼͈̥̤̘͇̻̻̹̰͓̣̔̄̒̑̾͒̋̏̄͌̀̃̾̊͋͐̆̽̈́̍̏͋̕͝ẍ̷̧̨̯̭̰͔̠͉̹͓͎̘͔͈̞͎͚͓̬̝̪̤͈̩́̊̍̔̇̈́͒͊̄̍̊̒̆͋̌̓̊̂̈́͛̓́̑͛́̉̈́̅͆̔͋̈́̾̚̚͘͝p̷̢̘̠̮̲͈̝͎̬̤̺̼̻͔̝̲̣̫̠͕̤͎̦̠̜̰͒̉̓̈̉̿̈̋̏̈́̄̾͐͌͊͆̊̈̎̂́̒͋̉͑̾̀̏͆̇̔͋̕̕͝͠͝ͅå̶̡̡̡̤̦̲̘̼̻̫͖̱͙͕̥̫̳̮̱̩̜̗̼̘̞̗͚͉̙͈̹̘̟͎̪͕̙̟̙̗̳͎̅͊͜͜͜͜ͅn̶̡̛͉̦͍̻̞̺͉̹̙̈́͒͌̊̂̽̿̓̀͆͗̊̄̿͌̂͂̆͐͘̕̕̕͜͠͝͠͝d̸̨̡̨̧̢̡̛̛̛̛̥͇̟̤̳̼͚̪̩͇͓̱͎̗̝̹̬͎̺̥̞͉͙̩͗̾̄̍̓̂̄̑̿̂̀́͋̈́̍͑͐̎̍̉̐͛̿̑͒̓͑͌̊͛̅͘͘̕̚̕͘͝͝͝͝ ̴̡̨̡̧̹͓͉̬̻̪̬͕̗̬̻͈̣̻͖͉͍̯͉̭̩̪̗͓̬̺̜̜̦̫͙̔̾̚͘ţ̵̧̡̧̧̜̩̘͓̰͕̘̭͔̣͔̭̪̘̞̤͇̖̣͚͚̩̙͎̖͉̤̗̦͖̺͇̲̣͍̰͎̞̠͕͍̝̫̹̣̜̟̓̋̾͋͆̍͗̉̎̒̇̌̔͆͐̓͌̆̀̕̚͜͝͝ͅḩ̶̡̢̢̛̘̝̝̮̦͉͕͎̤̲̺̩̹̰͖͚͍͈̟̞̙̯̭̙̣̥̣͍̺̥̋̆̋͐̒͂̈́͊͂̽̐̓̾͋̊̓͗̆̀̊̓͆͑̅͑͌̔͒͋̓͌̊́̃̊̚͘͜͝͝ͅë̶̡̨̨̨̨̧̨̛̬̰̼̦̪͙̭̞̫̘͔̗̗̥͇̖̥̯̰͚͈̱̫͙͔͕̲̹͔͇̦͎͇̗̤̠̘̜̭̝̼̞̻̭̼̺́̆͐͌̀̐̔̄̉͂̽͊̏͛̊̈́̄̈̊́̈́̾̂͗̌̕̕͘͜͝͠ ̶̨̨͓̟̣̟̬͕̗̮̥͖̱͖̟̬̲̭̞͈̖͔̞̺̝̻͉̫̠̮̻̩̗̺̰̪̲̱̭̞̺̜͎̘̼͚̔̒̄̉͊́͌̇̀̑̎̾̓̄͆̏̄͆͒̍̈́f̶̡̧̧̧̛̭̝̲̩̗̰̩͈̳̻̖̖͓̟͓͕̰̫͇̘͍̺͍̪̗͙̝̠̬̰̲͚̘̥̼̪̗͈̥̗̼͈͎̤͗͑̓̀̌͛̈́̀̏͆̍̃̎̑̽̋̓̀̔́̂̈́͒̀̋̔̇̏̑́̋̏̌̾̏̇̽̈́͒͑̕̚̕͜͝͝͠͝͝ͅa̸̧̡̧̪̺͔̦͚͖̦͖̺̬̠͉̤̰͖̮̳̲̾̎̀̂̆͑́͛̌͆͑́̏̎̐͊͐̇̿̊͂̓͋̓̀̒͒̆͐̇͊̔͘͘͠͠͝͝ͅc̸͓̰͖͚̖̯̯̣̯̈́̄́̅̄͗̏͝͝͝t̶̨̢̩̭͇͕̲̥͍̟̣̝͆̓̄̋͋́̊̉̀͂̕̚ồ̴̡̢̢̧̨̼̖̲̮̮͎̦̱̳̣͕̤̬͈̝͕̝̞̰̥̠̜̤͍̰̐͂̌́̓̒̽͋̊̈́̽͗̈́̄̏͛̉̉̉͆́̇̈͊̆̓̒͒̌̈́͗̅̃̃͜͜͠͠r̴̢̡̢̧̛͉̜̖͈̗̲͎̬̬̯͚͓̯͔̖̹͖̫͊̑́͐͑̍̽͐̄̒̀̾̃̐̾̂̃̋͒̾̋̓̈́͆͑̍̀̎̓̏̕̕͠͠ͅy̴͇͓͇̦̤͙̙̟̼̳͓͚͒̀̆́̈́̏̾̈́̈́̈́̂͋̈͑̀͊̿̔͑̃̀͐͊̄͌͘̕͘͘͝\n̷̛̙͙̼͈̾̀́̈́̌̔̂̌͛̒̎̆̂̉͋̃́́̋̅̓̂́̌̑̈́̄͊́̈́͗̇̔̌̆͊͒͊̚̕͘\ņ̵̀͗̿̎̅͛̈́̅̾̀̇͋͘͝͠ì̸̳̳̬̳̙̤͇̯̗̘͈̥̣͔̯̯̿̿̈́͛́̑̕ͅt̶̨̨̨̧͓͙͉̭̞͍͍͈͉͕͕͕̰̻͈͈͎̯̣̻̠̻̗̻̭̗̩͇̜̻̜͍̘͇̭̣͉͓̳̙̹̬͊̈́̐̔̔̔̈́̓͋̐̑͛̉̓̍̀̒̐̃̈̅̒͛̋̋͌̊̿̄́̓̈́͌͜͝͠͝ͅͅͅ ̸̧̡̡̧̧̨̛̬̩̦͙̱̜̦̙̩̭̞̫͓̟̻̻̮̗̼̙̰̘̙͇͔̼̘̪̗̜̪̩̜̥̤̭̭̦̘̫̊̀̈́̓̓̇͌̉̏͛̿̂͊́́̋̍̓̏̌̈̾̋̏͛̾͛͋̓͌͆̆̈́͒͑͂͌̕̕͘̕͝͝͝ͅc̶̡̧̛͖̺̠̠̯̹̜̫͕̼̠̗̻̻̫̮͔̦̜̝̖͍͇̲͓͈͍̣̪͛͛̈́̓̿̄̎͗͂̓̑͐̅̀̅͊̉̓̍̇͑͋̂̒̓̀̚͜͜͠ͅͅạ̷̧̢̧̛̰̬̺̯̟̖̮̞̥̰̦̖̪͉̯̩̯̠͇̞͉̟͈͙̳͎̺̰͇̻̼͉͓̥̦͔̱̥̝̜̠̠̟̦͚͍̈́̎̌͆̏͐͌̍̒̈́̄̍̋̅̋̍̀̐͑͌̉̋̿͗́̐̋̚͜͝͝͠l̶̡̡̠̟͖̫̠̩̞̥̠͈͇̼̥̯̖͚̻̙̰̯̤͎̟̝͍̖͖͚̯͓̻̻̺̯̳̻̯̼̞̗̫̳̓ͅl̸̢̧̨̡̡̢̨͍̯̲̱̬͇͕̣̖̝̖̜̯̠͔͖͉̬̫̯̳̥̣̞̣̹̱̳̠̭̩̰̞̳͖̼̻̬̗͕̠̗̽̍̔̽́͂̅̃̐̀̍͂̏̿̂̋̋̅̌̓̃́̀̿͌̕͘ͅͅͅs̴̢̡̝̻͇̩͖̪̹͈͓̱͖̟͓̠̙̜͙̼̘͉̫̰͙̯̫͈̯͉͈̬̻͌̽̕͝ͅͅͅ ̴̺̃̎͊͆͗̎̈́̓̊̉̊̈́͒̇́̀̃̓̄̆̂̌͗͝f̶̧̛̛̗͈͕͇̪̼̺̬̬̞͉̳͖͍̳͇͕͕͉̫̭̗͎͇̦̯̻̞̺̲̙̣̗͓͉̫̈́̂͋̃̔̊̑̆̈́͗̊͊́̏̋̾̎̋̌̓̊̐̊̊̄̀̌̑͆́͘̕̕͜͜͝ŏ̶̧̢̨̧̢̗̹̝̬̫͚̘̻̦͖̜͔̞͎̟͎̩̬͚̮͈̮̈́̐r̷̛̛̥̭̗͚̊̈́͌̏̈́͗̌̈́̑͐̔̂͒͌̋̂̍͗̂͒̀͒͛̈́̀́̀́̊̔̓͑͆̔̅͆̀̈́͑̉͘͝ ̸̻̺͚̻̳̰̜̺͖̭̥̬̼̗͍͖̳̫̙͆̒̃͑̒͜͜ͅm̶͈̟̭̭̹͉̲͖̝̹̙̮̖̳̦̒̆̅͊ȩ̴̛̛̞͇̦̭̼͕̗̰̪̘̪̟̫̬̼͈͔̺̮͙͇̒̑̾̓̿̉̀͐̋̐́̂̈́̆͛̆̚͝",
+      "was_null": false,
+      "text_sha256": "07a53ea2d9f237c48ccf4a1618ad24cd6b679941dff86b7758a26a7ecedc9505",
+      "source_text_tokens": 4751,
+      "selection_role": "targeted",
+      "selection_reason": "Previously observed Unicode-heavy source",
+      "flags": {
+        "characters": 2429,
+        "whitespace_words": 10,
+        "combining_character_fraction": 0.9827089337175793,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "t",
+          4
+        ]
+      }
+    },
+    {
+      "id": "832720-43592288",
+      "appid": 832720,
+      "review_id": 43592288,
+      "title": "Dungeon Brewmaster",
+      "text": "2 Minute Video Review → https://youtu.be/GuT1F5_lbsU\n\nIn Dungeon Brewmaster you run an otherworldly bar in a fantasy setting. Patrons walk up to your bar ordering strange things and you need to create what they want with a wild and imaginative set of ingredients. Like shredding crystals, or simmered worms in rainbow sauce. It’s a quirky and fascinating premise for a cartoon bar simulator.\n\nBut I’m honestly torn with this one. I really wanted to enjoy this because the presentation and atmosphere are top notch, and the creative ingredients are fun to play with. But there’s currently a few bugs that stopped me from playing.\n\nThe biggest issue was performance. I have a 1080ti graphics card and I kept getting reprojection and stuttering. Even after turning the graphics settings to low with no post fx, it would still occur.\n\nThe 2nd issue was the bar height. You can choose between two sizes, but the highest size required me to bend low to reach anything. So I decided to go with the small size and sit on the floor, I was content to play like that as a compromise for now.\n\nThe final issue was the occasional physics glitches that would halt the fun I was having. The worst example is when the bar patron was standing in the middle of the bar so collisions were happening everywhere.\n\nLike I said before, I really wanted to like this game because the premise is so creative and fun. But the current bugs stopped me from playing. Keep an eye on this one to see if these issues get improved. I sincerely hope they do.",
+      "was_null": false,
+      "text_sha256": "94765772f65cb7c139d4f9235100f659a2a4a689736adc9a09067b659395c2d5",
+      "source_text_tokens": 327,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1523,
+        "whitespace_words": 271,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "But",
+          "but"
+        ],
+        "most_repeated_word": [
+          "the",
+          18
+        ]
+      }
+    },
+    {
+      "id": "832720-150147839",
+      "appid": 832720,
+      "review_id": 150147839,
+      "title": "Dungeon Brewmaster",
+      "text": "Silly VR game that makes a great entry point to casual players.\n\nA bit short but perfect to show friends and family VR.",
+      "was_null": false,
+      "text_sha256": "7c7c8cfe2af705370b8f68792083291a8a772b69ba8dfb096388759053257413",
+      "source_text_tokens": 26,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 119,
+        "whitespace_words": 23,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "but"
+        ],
+        "most_repeated_word": [
+          "vr",
+          2
+        ]
+      }
+    },
+    {
+      "id": "899610-44126574",
+      "appid": 899610,
+      "review_id": 44126574,
+      "title": "So, uh... a spaceship crashed in my yard.",
+      "text": "A kawaii alien anime girl lands in your yard! What more could you want?\n\nIt is important to note that this game is a result of a \"game jam\" and thus was made in a short time.  However, it will still be getting a critical reveiw. \n\nStoryline:\nYou play as a male dog whisperer/gardener who goes inside his house and comes back out to see that a spaceship has crashed in his garden. A female alien, Aria, emerges and seeks your help to find tools in order to fix her ship. Upon exploring, you find all the tools needed and head back to help her with the ship. She files off never to be seen again... Maybe. \n\nControls:\nAfter you go through the beginning storyline spiel, you learn how to interact and walk by talking to the NPCs. You walk with the arrow keys and interact/select with the enter key. The controls seem a bit counter-intuitive, as I tend to move my whole hand up to the enter key. If I could use \"asdw\" to walk, I could have used the controls more efficiently. You pick things up with \"a\", but if the controls were \"asdw\" they could have easily have made it \"q\", \"w\", \"e\", or \"f.\" The controls work for the short game that it is, I just felt it was note-worthy.\n\nGameplay:\nYou go through a very small town with only 4 or 5 buildings to collect various items needed to fix the ship. You don't get the exact items needed right away, but it's pretty clear how to \"craft\" them with your collected items once you think about it. The NPC interactions include eye-rolling whims and ironic quotes. These don't really help the plot, but perhaps they will make you chuckle.\n\n[b]Conclusion:[/b]\nA very cute game made with whimsical \"ironic\" jokes. The controls were fine, but could have been more intuitive. It's worth the time to play, but you're not going to feel bad about not playing it, either. I would definitely recommend it, and I hope to eventually see a sequal.",
+      "was_null": false,
+      "text_sha256": "2287cce26799d9b29c4fe9db7691fcd9f0c0c5a50764057e2ada30e838ae4e8e",
+      "source_text_tokens": 442,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1871,
+        "whitespace_words": 346,
+        "combining_character_fraction": 0.0,
+        "bbcode": true,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "However",
+          "but"
+        ],
+        "most_repeated_word": [
+          "the",
+          18
+        ]
+      }
+    },
+    {
+      "id": "899610-196840028",
+      "appid": 899610,
+      "review_id": 196840028,
+      "title": "So, uh... a spaceship crashed in my yard.",
+      "text": "Short, Sweet, and Surprisingly Charming! (Played on Steam Deck OLED)\n\nA quirky little gem! Aria the spaceship crashes in your yard, and you spend minutes exploring your neighborhood, chatting with oddly specific NPCs, and hunting down parts to help her escape. It's a cozy walking sim with light puzzle-solving – essentially \"fetch quests meets casual exploration.\"\n\nWhy I liked it:\n\nPerfect Steam Deck Experience: Flawless performance on SteamOS (OLED Steam Deck, the game was installed on a microSD card). Zero crashes or issues.\n\nBite-Sized Fun: Achievements add replayability to its short, focused runtime. Ideal for a quick session.\n\nA complete, polished experience for free.",
+      "was_null": false,
+      "text_sha256": "f566da05bc0ebc8389e26ab4c97d3c6dd7d6fdf5b9e7eb158522477a9067d158",
+      "source_text_tokens": 143,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 680,
+        "whitespace_words": 104,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "a",
+          5
+        ]
+      }
+    },
+    {
+      "id": "1366540-172016042",
+      "appid": 1366540,
+      "review_id": 172016042,
+      "title": "Dyson Sphere Program",
+      "text": "It feels like this game was developed specifically for fans of Factorio. \n\nPROS:\n-Don't let Early Access scare you. There is already a ton of content and a lot pf polish. If they called it complete with what's already in the game, I'd be happy with my purchase.\n-Great sense of scale. You start small with factories making simple parts and by the end your running an massive empire of automation between solar systems.\n-Some great quality-of-life enhancements over some other automation games. This game has you get drones and ships pretty early on to help transport goods around your various setups.\n-Great variety of approaches to success. Various power methods and ways to route products. No two factories will be exactly the same!\n\nCONS:\n-The tech tree and upgrade paths are enormous. This may overwhelm some players while exciting others.\n-Higher than average learning curve. While the tutorials are very good, it can be tricky learning the \"how\" of factory design. Learning this over the course of the game can be part of the fun, though. However, I still felt the need to watch video tutorials on YouTube whenever unlocking new tech.\n-Flight controls are frustrating. \n\nOVERALL:\nTruly great game that earns it's spot among other automation games. Definitely check it out if you're a fan of the genre. If you're new, though, you may want something more bite size to start with unless you can really dedicate the time and patience for this one. If you do, you'll be glad you did and you could easily spend hundreds of fun hours getting lost here.",
+      "was_null": false,
+      "text_sha256": "c67b2fcb37584aee22e549428ac1104afaa5b6ea6bb8a4631df7ee754c2d2c69",
+      "source_text_tokens": 322,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1551,
+        "whitespace_words": 266,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "However",
+          "though"
+        ],
+        "most_repeated_word": [
+          "the",
+          12
+        ]
+      }
+    },
+    {
+      "id": "1366540-210486544",
+      "appid": 1366540,
+      "review_id": 210486544,
+      "title": "Dyson Sphere Program",
+      "text": "Solid factory sim that can take you for many hours straight if you like this type of games. Large galaxy to explore/exploit as you see fit. As a Satisfactory fan, this one is awesome too, a bit different yet great.",
+      "was_null": false,
+      "text_sha256": "056686e0b78efaee3736161a5f1853e2a180ffb5542701d7259bad026985e518",
+      "source_text_tokens": 49,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 214,
+        "whitespace_words": 40,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [
+          "yet"
+        ],
+        "most_repeated_word": [
+          "you",
+          3
+        ]
+      }
+    },
+    {
+      "id": "1472660-92821404",
+      "appid": 1472660,
+      "review_id": 92821404,
+      "title": "No Place Like Home",
+      "text": "Be aware of what you're getting yourself into. This is not a polished game. \n\nThe game runs like crap, even on a PC that can run other games like The Witcher 3 and Doom Eternal on the highest settings with a smooth 60 FPS. You'll be lucky to get 20 FPS in this game, even on the lowest settings. Turn the render quality and the graphics down to performance mode and pray that it helps the game run better... if you're lucky, the game will run slightly smoother in some places, but it will look significantly worse. The lower you put the render quality, the more fuzzy the game becomes. It looks really bad. I've seen mobile games look better.\n\nHowever, even if you do the following precautions, you're still going to have a difficult time running this game smoothly. There does not appear to be any way to fix the performance for the outdoor areas, which can run at around 15 FPS and manage to dip even lower! This is seriously one of the worst optimized games I've ever played. The FPS is so bad outside that I was getting motion sickness at times.\n\nMany areas are borderline unplayable due to how horrendous the frame rate becomes. This is completely unacceptable. I don't know how the developers thought this was ready for a launch. Granted, it's early access, but this is unbelievable. It's rare to find a game that's so unready, in terms of performance. I've read other reviews that have noted this is a frequent problem and, unfortunately, the developers just don't seem interested in fixing it, as the latest big update didn't address any performance issues.\n\nThere are also a lot of typos and the camera controls can be really wonky. It'd be nice if there was a button press or something that reset the camera directly behind the player. Whenever you wake up in the morning, it seems that the camera is never pointing in the correct direction, which would be the door to the exit. This way the player can wake up and leave the house immediately. Instead, the camera points directly toward the player's bed... which is in the opposite direction. I know that's kind of a nitpick, but it gets annoying when you have to do it every single day.\n\nTaking care of your animals is also a chore that makes me wonder if having them is even worth it. The AI on your animals is terrible and they get stuck in hard to reach places, making petting them, feeding them or harvesting eggs, etc. a nightmare. The frantic FPS and camera make this even more frustrating. It shouldn't be this much work. Games on the Gamecube and even the SNES had it smoother than this.\n\nPlanting, watering and taking care of crops is equally frustrating. Don't plant trees, unless you need to. They prevent the player from being able to see.\n\nInventory management is another major issue. There are a lot of items to collect, but there's no meaningful way to spend the items you've obtained. You can use them for purchases, which is cool, but there aren't enough things to buy, and you end up with a full inventory of stuff like eggs and apple seeds. I just stopped bothering collecting the eggs from my chickens because they were filling entire chests. Speaking of chests, they are too small and you can't label them like in every other game, so you'd better remember where you put everything.\n\nI know I'm being quite negative. But there are some serious fundamental issues with this game. It's nearly unplayable at times and the way its designed can be a little infuriating.\n\nThe underground sections, such as the dungeons, fair far better with the performance issues. I'd imagine this is due to the walls that prevent the game from having to load huge areas into the view. The camera can be annoying in these areas and there are a lot of robots to fight... but the combat needs work... to put it nicely.\n\nThere's no sound design when you hit enemies so you usually have to rely on a delayed drop in the enemy's life bar to know if you even hit anything. And there's no way to heal yourself, other than going to bed... doesn't sound like much of an issue, but keep in mind you're fighting sometimes 3 enemies at the same time and the FPS is running at 15 frames. It's really sloppy.\n\nAND the game forces you to go to bed at 10 PM every night. Which is annoying as well. There's a tremendous amount of room for improvement and I can only hope that the developers read reviews like this one and positively take the criticisms to heart.\n\nAll that being said, despite the enormous number of issues, this is still a pretty fun game. It's easy to get lost in. (Literally at times. The dungeons are large and there are no maps.) Despite horrendous FPS/performance issues, and a general lack of polish, the world is fun to explore.\n\nThe NPCs are nearly all ugly or bland with their designs, including the protagonist, but a couple of them have some nice personality when you speak with them. Most notably, there is a talking chicken named Cornelius. I liked that. I'd appreciate it if in future updates the developers better rounded out the characters and gave them more meaningful interactions. (The dialogue system is meh.)\n\nAt the core of the gameplay is picking up trash. And the developers found a pretty good way to make it fun. It's strangely relaxing to make the world cleaner. It's a good concept. It's just ruined by a horrible framerate and laggy controls that at times are buggy. \n\nI wish the FPS would improve as you clean out the bigger areas, since the game has less to load... but it doesn't. The performance continues to chunk, no matter how much you clean an area. What's even more strange is that the game runs worse after I quit out and load back in. Really strange.\n\nAnd while we're discussing quitting out and coming back in, sometimes the game won't load at all. There's a message in the loading screen that says the game might not load if your NVIDIA drivers aren't updated... but mine are. I triple checked. Sometimes the game just won't load and you have to restart it like five times for it to run. What is this? I've never seen something so backwards before. WHO MADE THIS GAME? Why can't they optimize it?\n\nDespite my nearly overwhelmingly negative review, I'm still going to give this game a recommendation. I don't want to detract other people from purchasing this because I have faith in it. I really hope this is able to turn around with the many, many performance issues and become the next Stardew Valley or My Time At Portia. \n\nIf the developers add actual social interactions with the NPCs and improve all of the other issues, then this could really eventually become a great game.\n\nI think that this is a decent start and I'm excited to see where the developers take it. I'm going to trust them that they eventually fix the many performance issues. I'll keep playing it until then because I'm still having some fun... but if they can't fix anything, I'll lower this to a not recommend. Because it is ROUGH around the edges.\n\nSo for now, I recommend this. But be aware of what you're getting yourself into. This is not a polished game. It's not even close to being decent in its performance. It's actually terrible. The developers claim that the game is 50% finished... but I have my doubts about that. I really hope that they can improve the performance by another 100% before it's done. Because this game runs like dookie.",
+      "was_null": false,
+      "text_sha256": "2a342e9fc91c76630eadc843e5017552af09a0f32bc1b9796c0dc388945f6868",
+      "source_text_tokens": 1577,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 7325,
+        "whitespace_words": 1317,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "But",
+          "However",
+          "but"
+        ],
+        "most_repeated_word": [
+          "the",
+          88
+        ]
+      }
+    },
+    {
+      "id": "1472660-162930253",
+      "appid": 1472660,
+      "review_id": 162930253,
+      "title": "No Place Like Home",
+      "text": "Great game for players of all ages, I'm 56 it allows me to play at my own speed. It's fun, puzzles to solve, places to visit..and you have to remember stuff (or write it down)",
+      "was_null": false,
+      "text_sha256": "6010ec8bac2745573a174ad45b8c1a57f31f39ca485ea0a7c9c3a1c361fde560",
+      "source_text_tokens": 47,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 175,
+        "whitespace_words": 35,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "to",
+          4
+        ]
+      }
+    },
+    {
+      "id": "1472660-191609224",
+      "appid": 1472660,
+      "review_id": 191609224,
+      "title": "No Place Like Home",
+      "text": "boring",
+      "was_null": false,
+      "text_sha256": "f953f70b9132340e2782cba8feef678642693d5fa6acccaebfbc452c5bb358a5",
+      "source_text_tokens": 2,
+      "selection_role": "targeted",
+      "selection_reason": "Literal short criticism",
+      "flags": {
+        "characters": 6,
+        "whitespace_words": 1,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "boring",
+          1
+        ]
+      }
+    },
+    {
+      "id": "1472660-202089944",
+      "appid": 1472660,
+      "review_id": 202089944,
+      "title": "No Place Like Home",
+      "text": "cozy love it\r\n",
+      "was_null": false,
+      "text_sha256": "fe7268d02d0a0586151701a86aed7e4816d00d84b021a165fb1f2af3450c4298",
+      "source_text_tokens": 5,
+      "selection_role": "targeted",
+      "selection_reason": "Literal short approval",
+      "flags": {
+        "characters": 14,
+        "whitespace_words": 3,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "cozy",
+          1
+        ]
+      }
+    },
+    {
+      "id": "1644940-150249838",
+      "appid": 1644940,
+      "review_id": 150249838,
+      "title": "Loddlenaut",
+      "text": "Very cozy atmosphere, fluid animations, easy to learn gameplay loop, and soothing music.\nJust the game i wanna relax with after a long day.",
+      "was_null": false,
+      "text_sha256": "c42755bec020dea99396c39ab257734baec0bef494154d38237a2d6506d67ee7",
+      "source_text_tokens": 29,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 139,
+        "whitespace_words": 24,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "very",
+          1
+        ]
+      }
+    },
+    {
+      "id": "1644940-150471579",
+      "appid": 1644940,
+      "review_id": 150471579,
+      "title": "Loddlenaut",
+      "text": "It's almost good, some features are just tedious, especially later on when you have to spend time going back and forth between base and the objective\n\n+Power washing, garbage collection, lawn mowing, and pet maintenance. A great game for people who find casual housekeeping relaxing.\n+Suicide cuts down travel time in half, and your only punishment is dropping some items\n\n+/- Fast travel requires a biome to be fully clean. I think this is fine because it heavily motivates you to finish the job, but it does add a lot of padding by not coming in sooner\n+/- microplastics give you an insane amount of plastic material\n\n-boost doesn't get a speed upgrade, taking several minutes to return from an objective to a fast travel point even with rings dotting the path\n-boost upgrade is way too small, only adds a few seconds\n-vacuum upgrade is way too small, only a 3rd of an area gets cleaned before I need to return to base to dump microplastics\n-no backpack inventory upgrade. I have to spend huge chunks of the game ignoring pieces of trash because my inventory is full until I spend a lot of time returning to base\n-Loddles are locust puppies; they devour the land, overpopulate quickly, and whine for your help way too often. By feeding a few until the first biome was cleaned, I reached the loddle cap in every area when I got to campus\n-I hold e without an item and I still don't pet :(",
+      "was_null": false,
+      "text_sha256": "c584056ab8eba47d9eb70699581d24ec492dc23c9c0e12ba2e3a0ae4672460ed",
+      "source_text_tokens": 309,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1389,
+        "whitespace_words": 252,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "but"
+        ],
+        "most_repeated_word": [
+          "to",
+          11
+        ]
+      }
+    },
+    {
+      "id": "1644940-150560089",
+      "appid": 1644940,
+      "review_id": 150560089,
+      "title": "Loddlenaut",
+      "text": "[b][u]This game was reviewed using Version 1.0.0. Your experience on other versions may vary.[/u][/b]\n\n[h3][b][u]Short Answer:[/u][/b][/h3] A game with some relaxing gameplay and a great message about the importance of keeping our oceans clean; but one that becomes a bit of a chore to play after a while due to some frustrating design choices: issues with inventory management, slow travel speed, constant backtracking, and a whole creature collector system that feels like it's missing some key features. Developer comments on other reviews indicate that at least some of my concerns will be addressed in a future update, but I can't confidently recommend it until then.\n\n[h3][b][u]Long Answer:[/u][/b][/h3] [i]Loddlenaut[/i] is a game about cleaning up the ocean of the far-off planet GUP-14 after the megacorporation GUPPI polluted then abandoned it. As you start clearing the waters, you'll be treated to interactions with the planet's native species: the loddles, big tadpole-like aliens similar in appearance to axolotls. In time, you'll turn the freshly-cleaned landscapes into their home, where you can help them grow and reproduce before sending them back into the wild to thrive. I remember checking in periodically with this game's development since its original crowdfunding campaign back in 2021, and playing the demo a few months ago had me excited to finally get my hands on it. Now that I have...honestly, I walked away kind of disappointed.\n\nI'll start with the positives. For one, [b]the cleaning gameplay is very cathartic, and as fan of [i]PowerWash Simulator[/i], I found that this scratched a similar itch[/b]. It's always satisfying to whittle down the pollution until you hit 100% cleanliness, and that satisfaction is enhanced thanks to solid art and sound direction. Polluted areas have this discordant soundtrack combined with a dark purple haze that obscures your vision, giving off a very unsettling vibe that only gets worse with each new, more polluted area. As you clean, though, the haze starts to dissipate, the dark purple is replaced with more vibrant colors, and the discord is washed away to reveal a more tranquil and dreamlike tune. [b]The presentation is good, the music is great, and the core gameplay delivers on its promise to be fun and relaxing[/b]. Unfortunately, it's all held back by a handful of annoying design choices. None of them are too bad on their own, but they bring down the overall experience when they all come together:\n\n[list]\n[*][b]Your biggest enemy outside of pollution is your inventory.[/b] While it feels like more than enough at first, the variety of items goes up very quickly, and you'll have to rely on your ship's storage in order to hold it all. Much of my time was spent running home from increasingly more distant locations so I could dump my inventory and run back because there's always just a few too many items in each area to fit in one trip. Speaking of which,\n\n[*][b]Travelling was also more of a time sink than I expected.[/b] Your base movement speed is fairly slow, something that once again feels fine at first but becomes a problem when you need to travel to the further edges of the map. You have a rechargeable boost that speeds you up considerably, but even at its highest upgrade, travel is still a stop-and-go process. Your ship can park at locations of interest to allow you to both fast travel and access storage remotely, which is insanely helpful for cutting down on the distance you have to cover; however...\n\n[*][b]Fast Travel and remote storage are locked until you fully clean each location.[/b] This wouldn't be noteworthy on its own were it not for the aforementioned travel speed and inventory management problems, because the three in tandem make cleaning new locations feel tedious. Reducing the threshold at which your ship can enter the space—like 66% cleanliness, for example, since that's the point when you can house loddles in a space—would go a long way towards making the cleanup side of gameplay more streamlined.\n\n[*][b]Raising loddles feels a bit lacking.[/b] Part of it is that the loddles don't do much, even struggling to feed themselves despite an abundance of food growing just a few feet away from them at all times. The bigger issue, though, is the lack of quickly accessible information to help you raise them. The only info you can get at a glance is the number of loddles in each location; anything else like the names/status/diets of individual loddles requires you to track them down every time, something that only gets harder as their enclosures get bigger. Loddles can change appearance as they grow depending on what you feed them, and [url=https://steamcommunity.com/app/1644940/discussions/0/7342617747183314815/#c7342618062799123837]there's clearly an intricate system driving it[/url]; but you can't even see what loddles you have at the moment, let alone get any insight on how to breed them for specific traits. Having the means to view loddle status remotely would be a huge help, same with having a compendium that provides at least some info on the food and loddle types you've encountered.\n\n[*][b]The ocean feels kind of empty, even when fully restored.[/b] There are no other creatures to be found besides the loddles confined to their enclosures (and apparently some sea slugs that I missed), no interesting landmarks outside of fast travel points, and no real gameplay incentive to explore the outer bounds of the map. To further highlight my point, I only realized after beating the game that there were still two grayed-out quadrants on the map because I never visited them, yet it had no negative effect on my ability to collect resources or earn achievements.\n[/list]\n\nThe biggest issue for me is also the one I've seen reviews talk about the most: recontamination. Even after cleaning out a place 100%, junk and goop will slowly reappear there to bring the cleanliness percentage back down and potentially contaminate your loddles; and this process begins just a few minutes after leaving a space unattended. I understand its purpose from a gameplay standpoint and even a potential narrative standpoint, but it doesn't change the fact that it negatively impacted the experience for me. It discouraged me from spending more time with the loddles, or even just taking some time to relax, because I felt like I had to focus all my attention on trying to keep everything clean so pollution didn't get out of control again. Moreover, [b][u](ending spoilers ahead)[/u][/b] [spoiler]it detracts from the ending that proclaims that the planet can heal on its own, because everything I'd seen up to that point only told me the opposite[/spoiler]. [b]Recontamination wasn't just a frustrating gameplay mechanic, it also cheapened the game's story by making me feel as though all my time spent cleaning the ocean meant nothing.[/b]\n\n[b]A full run, which included all collectible \"Holo-Badges\" and all cleaning-related achievements, took me 4 hours.[/b] The remaining achievements involve filling every enclosure with loddles and getting every type of loddle evolution, both of which boil down to a lot of waiting and blind guesswork that I didn't feel like doing. [b][u]I can't say I disliked [i]Loddlenaut[/i], but I didn't end up enjoying it as much as I thought I would. That said, it's by no means a bad or broken game, just one that I feel needs tweaking in its current state.[/u][/b] If you've made it this far and you still think you'd enjoy it, absolutely pick it up. If you're still on the fence, don't write it off just yet, because I've seen developer comments on other reviews say that they plan to address at least some of what I've mentioned here in future updates. Here's hoping that this review becomes outdated sooner rather than later.\n\n[quote]For more game reviews, check out my [url=https://store.steampowered.com/curator/42524563/]Curator page[/url]![/quote]",
+      "was_null": false,
+      "text_sha256": "e0b96b44890e3e22b01ddd4a37a1318d8687af12453c8f74af9aa92f2f4793fa",
+      "source_text_tokens": 1814,
+      "selection_role": "targeted",
+      "selection_reason": "Previously observed long mixed assessment with BBCode",
+      "flags": {
+        "characters": 7921,
+        "whitespace_words": 1287,
+        "combining_character_fraction": 0.0,
+        "bbcode": true,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "but",
+          "however",
+          "though",
+          "yet"
+        ],
+        "most_repeated_word": [
+          "the",
+          59
+        ]
+      }
+    },
+    {
+      "id": "2727660-207239012",
+      "appid": 2727660,
+      "review_id": 207239012,
+      "title": "GlitchSPANKR",
+      "text": "Very fun little game that has tons of secrets and interesting lore. There are some segments that are a bit more horror coded then I like but I'm enjoying my time with the game.",
+      "was_null": false,
+      "text_sha256": "10e4ddbfbc60f5738afe3b0d4c7a5c7fcb20bde5644e500b19f96ee6e4629874",
+      "source_text_tokens": 37,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 176,
+        "whitespace_words": 34,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [
+          "but"
+        ],
+        "most_repeated_word": [
+          "game",
+          2
+        ]
+      }
+    },
+    {
+      "id": "2727660-209178336",
+      "appid": 2727660,
+      "review_id": 209178336,
+      "title": "GlitchSPANKR",
+      "text": "Glitch Spanker is a wild little mix of mini-games, chaos, and unhinged charm, centered around Spanky — a character who somehow manages to be hilarious, endearing, and completely unpredictable all at once. It jumps between styles and tones like it’s daring you to keep up, and honestly… that’s half the fun.\n\nPros\n✔ The minigames are a blast – There’s a surprising amount of variety, and most of them genuinely had me smiling like an idiot.\n✔ Spanky’s voice acting is next-level – I’m not exaggerating when I say it’s one of the best performances I’ve ever heard in an indie game.\n✔ Unexpected romance?? – I’m not saying it changed my life, but I’m also not not saying that.\n\nCons\n❌ Some great minigames are way too short – You get a taste and then it’s over before you can blink.\n❌ UI takes a minute to adjust to – Not bad, just a little clunky at first.\n❌ Story hits unevenly – Certain beats land beautifully while others kind of glide past without impact.\n\nConclusion\nThis was such a hidden gem for me. I picked it up expecting something silly, and instead got this delightful fever dream of comedy, charm, and sincere moments sprinkled between the chaos. I’ve recommended it to more people than I can count because it deserves every bit of love it can possibly get.\n\nScore: 9/10 Pixel Potties\nA beautifully bonkers experience that somehow hits harder than it has any right to.",
+      "was_null": false,
+      "text_sha256": "39755d0dc4dfb1a81c05b1316ee0fb1ee86b9a3f6e36f9dd7d474013a5c50cbb",
+      "source_text_tokens": 314,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1379,
+        "whitespace_words": 248,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "but"
+        ],
+        "most_repeated_word": [
+          "it",
+          10
+        ]
+      }
+    },
+    {
+      "id": "3240220-189414007",
+      "appid": 3240220,
+      "review_id": 189414007,
+      "title": "Grand Theft Auto V Enhanced",
+      "text": "[h1]\nUnable to Transfer Online Character – Rockstar’s Unfair Treatment of Players!\n[/h1]\n\nAs a long-time supporter of Rockstar Games, I am extremely disappointed with how they have handled the character save transfer issue in GTA Online. When the game first launched, Rockstar failed to control the rampant modding and hacking, which severely impacted the in-game economy. Now, instead of addressing the real culprits, they are punishing innocent players who had no control over these issues.  \n\nWhen I attempted to transfer my GTA Online character save to a new platform, I was met with a restriction due to so-called “account anomalies.” However, these anomalies were not caused by me but were a direct result of Rockstar’s failure to regulate their game properly. Back when modders were flooding lobbies with illegitimate money, there was no way for players to prevent themselves from being affected. Now, Rockstar expects us to pay the price for their lack of enforcement? How is this fair?  \n\nWhat’s even more frustrating is Rockstar’s complete lack of transparency. They refuse to provide concrete evidence, offer no clear violation criteria, and deny affected players any form of appeal. This approach is not only unprofessional but also potentially violates consumer protection laws.  \n\nRockstar’s decision highlights their disregard for loyal players, raising serious concerns about GTA 6. If they can arbitrarily restrict player accounts now, what’s stopping them from doing the same in the future?  \n\nIn summary, I cannot recommend investing time or money into Rockstar’s games, as there is no guarantee that your progress will be protected. If you don’t want to risk losing your hard-earned character due to unfair enforcement, think twice before committing to GTA Online.",
+      "was_null": false,
+      "text_sha256": "aab7c32b88cea0a0174503c2c15831f1d19ff71020b76630f04d2274b4aeed5f",
+      "source_text_tokens": 350,
+      "selection_role": "targeted",
+      "selection_reason": "Longer account-migration complaint from provisional pair checklist",
+      "flags": {
+        "characters": 1784,
+        "whitespace_words": 278,
+        "combining_character_fraction": 0.0,
+        "bbcode": true,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [
+          "However",
+          "but"
+        ],
+        "most_repeated_word": [
+          "to",
+          12
+        ]
+      }
+    },
+    {
+      "id": "3240220-189638467",
+      "appid": 3240220,
+      "review_id": 189638467,
+      "title": "Grand Theft Auto V Enhanced",
+      "text": "The fact that they're just going to ignore us and not fix the account migration is really showing how bad rockstar is Starting to think gta vi is gonna be a disappointment",
+      "was_null": false,
+      "text_sha256": "5295d4bbe770c15d1615b02b4f30ff85c8a65b80d556486adcad4bf550490e76",
+      "source_text_tokens": 35,
+      "selection_role": "seeded_random",
+      "selection_reason": "Uniform source draw excluding prior selections",
+      "flags": {
+        "characters": 171,
+        "whitespace_words": 32,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": false,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "is",
+          3
+        ]
+      }
+    },
+    {
+      "id": "3240220-202149323",
+      "appid": 3240220,
+      "review_id": 202149323,
+      "title": "Grand Theft Auto V Enhanced",
+      "text": "---{ Graphics }---\n☐ You forget what reality is\n☑ Beautiful\n☐ Good\n☐ Decent\n☐ Bad\n☐ Don‘t look too long at it\n☐ MS-DOS\n\n---{ Gameplay }---\n☑ Very good\n☐ Good\n☐ It's just gameplay\n☐ Mehh\n☐ Watch paint dry instead\n☐ Just don't\n\n---{ Audience }---\n☐ Kids\n☐ Teens\n☑ Adults\n☐ Grandma\n\n---{ PC Requirements }---\n☐ Check if you can run paint\n☑ Potato\n☐ Decent\n☐ Fast\n☐ Rich boi\n☐ Ask NASA if they have a spare computer\n\n---{ Game Size }---\n☐ Floppy Disk\n☐ Old Fashioned\n☐ Workable\n☐ Big\n☑ Will eat 15% of your 1TB hard drive\n☐ You will want an entire hard drive to hold it\n☐ You will need to invest in a black hole to hold all the data\n☐ Mods will eat your hard drive\n\n---{ Difficulty }---\n☐ Just press 'W'\n☐ Easy\n☑ Easy to learn / Hard to master\n☐ Significant brain usage\n☐ Difficult\n☐ Dark Souls\n\n---{ Grind }---\n☐ Nothing to grind\n☐ Only if u care about leaderboards/ranks\n☐ Isn't necessary to progress\n☑ Average grind level\n☐ Too much grind\n☐ You'll need a second life for grinding\n\n---{ Story }---\n☐ No Story\n☐ Some lore\n☐ Average\n☐ Good\n☑ Lovely\n☐ It'll replace your life\n\n---{ Game Time }---\n☐ Long enough for a cup of coffee\n☐ Short\n☑ Average\n☐ Long\n☐ To infinity and beyond\n☑ Unlimited Online\n\n---{ Price }---\n☐ It's free!\n☐ Worth the price\n☑ If it's on sale\n☐ If u have some spare money left\n☐ Not recommended\n☐ You could also just burn your money\n\n---{ Bugs }---\n☐ Never heard of\n☑ Minor bugs\n☐ Can get annoying\n☐ ARK: Survival Evolved\n☐ The game itself is a big terrarium for bugs\n☐ It's Bethesda, it just works\n\n---{ ? / 10 }---\n☐ 1\n☐ 2\n☐ 3\n☐ 4\n☐ 5\n☐ 6\n☐ 7\n☐ 8\n☑ 9\n☐ 10\n\nLike to pet the cat\n　　　　　 　____\n　　　　　／＞　　フ\n　　　　　| 　_　 _ l\n　 　　　／` ミ＿^ノ\n　　 　 /　　　 　 |\n　　　 /　 ヽ　　 ﾉ\n　 　 │　　|　|　|\n　／￣|　　 |　|　|\n　| (￣ヽ＿ヽ)__) __)\n　＼二つ",
+      "was_null": false,
+      "text_sha256": "fba41ed238e793851817a2cee0e45bab719d83f5b5b3c2dc6b1479ccb48f5fca",
+      "source_text_tokens": 594,
+      "selection_role": "seeded_long",
+      "selection_reason": "Uniform draw from sources with at least 300 saved Qwen content tokens",
+      "flags": {
+        "characters": 1722,
+        "whitespace_words": 375,
+        "combining_character_fraction": 0.0,
+        "bbcode": false,
+        "multiple_paragraphs": true,
+        "literal_contrast_terms": [],
+        "most_repeated_word": [
+          "to",
+          9
+        ]
+      }
+    }
+  ]
+}

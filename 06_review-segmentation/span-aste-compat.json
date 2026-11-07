@@ -1,0 +1,6 @@
+{
+  "purpose": "Remove override checks for cache hooks removed from AllenNLP 2; inference computation unchanged",
+  "file": "span_model/data/dataset_readers/span_model.py",
+  "before_sha256": "5c8b63c6cbdd3beb42d8089a76c2d381a088c17d90a204e419e2396c9c3f8007",
+  "after_sha256": "183f17d595df1db80d08c7b909d1f5bd6a72ef2e3decaa9a45c002fcfb3846e9"
+}

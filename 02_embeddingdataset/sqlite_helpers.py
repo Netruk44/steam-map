@@ -3,6 +3,7 @@ import logging
 from typing import List, Optional, Set, Dict, Any
 import pickle
 import json
+import embedding_provenance
 
 
 '''
@@ -39,6 +40,7 @@ def create_connection(db_file: str = "steam.db") -> sqlite3.Connection:
     logging.debug("Creating connection to SQLite database")
     connection = sqlite3.connect(db_file)
     connection.execute('PRAGMA busy_timeout = 30000')  # 30 seconds
+    connection.execute('PRAGMA foreign_keys = ON')
     connection.execute('PRAGMA journal_mode = WAL')  # Use Write-Ahead Logging mode
     return connection
 
@@ -145,6 +147,10 @@ def create_output_db_tables(conn: sqlite3.Connection):
     ''')
 
     c.close()
+
+    # Only additive tables. Existing embedding rows are deliberately not linked
+    # to a template, since their historical input recipe is unknown.
+    embedding_provenance.create_schema(conn)
 
 def get_input_appids_with_description(conn: sqlite3.Connection, only_games:bool) -> Set[int]:
     """
@@ -358,7 +364,7 @@ def get_output_review_recommendationids(conn: sqlite3.Connection) -> Set[int]:
 
     return set(recommendationids)
 
-def insert_description_embeddings(conn: sqlite3.Connection, appid: int, embeddings: List[List[float]]):
+def insert_description_embeddings(conn: sqlite3.Connection, appid: int, embeddings: List[List[float]], provenance=None):
     """
     Inserts the description embeddings for the given appid into the output SQLite database.
 
@@ -369,17 +375,12 @@ def insert_description_embeddings(conn: sqlite3.Connection, appid: int, embeddin
     """
     logging.debug(f"Inserting description embeddings for appid {appid} into output SQLite database")
 
-    c = conn.cursor()
+    with conn:
+        conn.execute('INSERT INTO description_embeddings (appid, embedding) VALUES (?, ?)', (appid, pickle.dumps(embeddings)))
+        if provenance is not None:
+            embedding_provenance.record_legacy(conn, 'description_embeddings', appid, embeddings, provenance)
 
-    c.execute('''
-        INSERT INTO description_embeddings (appid, embedding)
-        VALUES (?, ?)
-    ''', (appid, pickle.dumps(embeddings)))
-
-    conn.commit()
-    c.close()
-
-def insert_review_embeddings(conn: sqlite3.Connection, recommendationid: int, embeddings: List[List[float]], appid: int):
+def insert_review_embeddings(conn: sqlite3.Connection, recommendationid: int, embeddings: List[List[float]], appid: int, provenance=None):
     """
     Inserts the review embeddings for the given recommendationid into the output SQLite database.
 
@@ -390,17 +391,13 @@ def insert_review_embeddings(conn: sqlite3.Connection, recommendationid: int, em
     """
     logging.debug(f"Inserting review embeddings for recommendationid {recommendationid} into output SQLite database")
 
-    c = conn.cursor()
+    with conn:
+        conn.execute('INSERT INTO review_embeddings (recommendationid, embedding, appid) VALUES (?, ?, ?)',
+                     (recommendationid, pickle.dumps(embeddings), appid))
+        if provenance is not None:
+            embedding_provenance.record_legacy(conn, 'review_embeddings', recommendationid, embeddings, provenance)
 
-    c.execute('''
-        INSERT INTO review_embeddings (recommendationid, embedding, appid)
-        VALUES (?, ?, ?)
-    ''', (recommendationid, pickle.dumps(embeddings), appid))
-
-    conn.commit()
-    c.close()
-
-def insert_review_singledocument_embeddings(conn: sqlite3.Connection, appid: int, embeddings: List[List[float]], review_count: int):
+def insert_review_singledocument_embeddings(conn: sqlite3.Connection, appid: int, embeddings: List[List[float]], review_count: int, provenance=None):
     """
     Inserts the review-document embeddings for the given appid into the output SQLite database.
 
@@ -412,15 +409,11 @@ def insert_review_singledocument_embeddings(conn: sqlite3.Connection, appid: int
     """
     logging.debug(f"Inserting review-document embeddings for appid {appid} into output SQLite database")
 
-    c = conn.cursor()
-
-    c.execute('''
-        INSERT INTO review_singledocument_embeddings (appid, embedding, review_count)
-        VALUES (?, ?, ?)
-    ''', (appid, pickle.dumps(embeddings), review_count))
-
-    conn.commit()
-    c.close()
+    with conn:
+        conn.execute('INSERT INTO review_singledocument_embeddings (appid, embedding, review_count) VALUES (?, ?, ?)',
+                     (appid, pickle.dumps(embeddings), review_count))
+        if provenance is not None:
+            embedding_provenance.record_legacy(conn, 'review_singledocument_embeddings', appid, embeddings, provenance)
 
 def get_game_appids_without_description_embeddings(conn: sqlite3.Connection, require_tags: bool = False) -> Set[int]:
     """

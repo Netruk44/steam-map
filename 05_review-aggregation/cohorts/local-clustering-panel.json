@@ -1,0 +1,101 @@
+{
+  "format_version": 1,
+  "seed": 42,
+  "scope": "Six existing geometry anchors plus six frozen-main games chosen before alternative fits; three accepted and three rejected average-linkage cases across review-count bands. Semantic categories are not presumed from metadata.",
+  "source_manifest_sha256": "f2b3aa1497adae4185bd2d81f6c95a17a079433c74cb16bfd4abe737c0eebb9e",
+  "appids": [
+    240,
+    259510,
+    413150,
+    427520,
+    526870,
+    832720,
+    899610,
+    1366540,
+    1472660,
+    1644940,
+    2727660,
+    3240220
+  ],
+  "existing_anchor_appids": [
+    3240220,
+    240,
+    413150,
+    427520,
+    526870,
+    1366540
+  ],
+  "extra_games": [
+    {
+      "appid": 259510,
+      "selection_basis": "accepted average-linkage k=2; seeded choice within review-count band",
+      "count_band": [
+        51,
+        100
+      ],
+      "review_count": 100,
+      "old_fallback_reason": null,
+      "title": "Shufflepuck Cantina Deluxe"
+    },
+    {
+      "appid": 1644940,
+      "selection_basis": "accepted average-linkage k=2; seeded choice within review-count band",
+      "count_band": [
+        101,
+        200
+      ],
+      "review_count": 105,
+      "old_fallback_reason": null,
+      "title": "Loddlenaut"
+    },
+    {
+      "appid": 1472660,
+      "selection_basis": "accepted average-linkage k=2; seeded choice within review-count band",
+      "count_band": [
+        201,
+        10000
+      ],
+      "review_count": 285,
+      "old_fallback_reason": null,
+      "title": "No Place Like Home"
+    },
+    {
+      "appid": 832720,
+      "selection_basis": "rejected average-linkage k=2; seeded choice within review-count band",
+      "count_band": [
+        51,
+        100
+      ],
+      "review_count": 92,
+      "old_fallback_reason": "small_cluster",
+      "title": "Dungeon Brewmaster"
+    },
+    {
+      "appid": 899610,
+      "selection_basis": "rejected average-linkage k=2; seeded choice within review-count band",
+      "count_band": [
+        101,
+        200
+      ],
+      "review_count": 102,
+      "old_fallback_reason": "small_cluster",
+      "title": "So, uh... a spaceship crashed in my yard."
+    },
+    {
+      "appid": 2727660,
+      "selection_basis": "rejected average-linkage k=2; seeded choice within review-count band",
+      "count_band": [
+        201,
+        10000
+      ],
+      "review_count": 206,
+      "old_fallback_reason": "small_cluster",
+      "title": "GlitchSPANKR"
+    }
+  ],
+  "ks": [
+    2,
+    4
+  ],
+  "semantic_quality_status": "Unjudged; intended for modest evidence inspection before weighting."
+}

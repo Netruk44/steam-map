@@ -1,0 +1,38 @@
+{
+  "kind": "synthetic_segmentation_demonstrations",
+  "version": 1,
+  "scope": "Hand-authored synthetic examples; not drawn from the frozen evaluation panel. Listed order is fixed for one-shot and four-shot comparisons.",
+  "examples": [
+    {
+      "id": "mixed-aspects-with-qualifications",
+      "purpose": "Split distinct aspects, keeping explanations and qualifications with each opinion; do not split at every sentence or newline.",
+      "sections": [
+        "The building tools are great.\nI can lay out a factory without fighting the controls.\n",
+        "The music is pleasant, but it repeats after an hour.\n",
+        "Multiplayer keeps disconnecting us.\nI would wait for a patch if you mainly want to play with friends."
+      ]
+    },
+    {
+      "id": "contrast-is-one-assessment",
+      "purpose": "Keep a change of opinion and its explanation together, even across existing paragraph breaks.",
+      "sections": [
+        "I thought the combat was broken at first.\n\nAfter the tutorial explained the timing, it clicked.\n\nNow I love it, even though I still miss a block sometimes."
+      ]
+    },
+    {
+      "id": "headings-belong-with-content",
+      "purpose": "Keep each heading with its explanation; keep a negative claim and its qualification together.",
+      "sections": [
+        "[b]Exploration[/b]\nThe caves are beautiful. Hidden paths reward careful searching.\n\n",
+        "[b]Technical issues[/b]\nLoading is slow, although I have not lost any progress."
+      ]
+    },
+    {
+      "id": "short-generic-with-decoration",
+      "purpose": "A short generic opinion and decorative characters can remain one section; preserve all source characters.",
+      "sections": [
+        "Loved it!\n\n★★★\n\nStill playing after a hundred hours."
+      ]
+    }
+  ]
+}
