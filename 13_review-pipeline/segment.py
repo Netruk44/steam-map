@@ -3,6 +3,7 @@
 import argparse
 import json
 from pathlib import Path
+import shlex
 import sys
 from tqdm import tqdm
 from common import (connect, digest, dumps, invalidate_selection, meta, pin, put, stage, writer, Progress,
@@ -153,7 +154,17 @@ def run(args, second_pass=False):
             if db.execute('SELECT COUNT(*) FROM primary_segments WHERE outcome="failed"').fetchone()[0]:
                 raise SystemExit('Failed reviews remain; use --retry-errors or resolve.py')
             with stage(db, run, 'segmentation'):
-                print('Segmentation already complete; unresolved reviews are retained for resolve.py')
+                print(f'No pending segmentation in the working catalogue: {run}')
+                print('Unresolved reviews are retained for resolve.py')
+                if getattr(args, 'db', None) is None:
+                    source = meta(db, 'latest_source_path') or meta(db, 'snapshot', {}).get('source_path')
+                    print('Source changes are not imported by --run alone. Use --db with segment.py, or refresh separately:')
+                    if source:
+                        print(f'Last imported source: {source}')
+                        print('  ' + shlex.join([sys.executable, str(Path(__file__).with_name('sync.py')),
+                                               '--run', str(run)]))
+                    else:
+                        print('  sync.py --run <catalogue-directory> --db <source-file-or-directory>')
             return
         if second_pass and not db.execute("SELECT 1 FROM primary_segments s LEFT JOIN resolved x ON x.review_id=s.review_id WHERE s.outcome IN ('unresolved','failed') AND x.review_id IS NULL LIMIT 1").fetchone():
             with stage(db, run, 'resolve'):
@@ -197,7 +208,7 @@ def run(args, second_pass=False):
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
-    p.add_argument('--db', type=Path, help='Optionally sync this source file/directory before processing pending reviews')
+    p.add_argument('--db', type=Path, help='Import new/edited reviews from this source file/directory before segmentation; --run alone uses the existing catalogue')
     p.add_argument('--checkpoint-dir', type=Path)
     p.add_argument('--target-mode', choices=['global', 'length'], default='global')
     p.add_argument('--relative-tolerance', type=float, default=.75)

@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import time
 
-from common import digest, dumps
+from common import digest, dumps, meta
 
 
 class TokenCounts:
@@ -40,34 +40,73 @@ class TokenCounts:
         return result
 
 
-def read_sources(db, app):
-    return db.execute("SELECT r.id,r.text,r.sha,s.offsets FROM primary_reviews r JOIN segments s ON s.review_id=r.id WHERE r.appid=? AND s.outcome IN ('accepted','unresolved') ORDER BY r.recommendationid", (app,)).fetchall()
+def read_sources(db, app, metadata_only=False):
+    active=meta(db,'input_policy')
+    if active is None:
+        columns="r.id,r.sha,s.offsets" if metadata_only else "r.id,r.text,r.sha,s.offsets"
+        return db.execute(f"SELECT {columns} FROM primary_reviews r JOIN segments s ON s.review_id=r.id WHERE r.appid=? AND s.outcome IN ('accepted','unresolved') ORDER BY r.recommendationid", (app,)).fetchall()
+    columns="r.id,r.sha,s.offsets,t.sha AS derived_sha" if metadata_only else "r.id,r.text,r.sha,s.offsets,t.text AS derived_text,t.sha AS derived_sha,t.data AS transform_data"
+    return db.execute(f"""SELECT {columns}
+      FROM primary_reviews r JOIN segments s ON s.review_id=r.id
+      LEFT JOIN review_input_transforms t ON t.review_id=r.id AND t.source_sha=r.sha AND t.policy_sha=?
+      WHERE r.appid=? AND s.outcome IN ('accepted','unresolved') ORDER BY r.recommendationid""",
+      (active['sha'],app)).fetchall()
 
 
-def input_signature(sources):
-    return digest(dumps([[r['id'], r['sha'], r['offsets']] for r in sources]))
+def input_signature(sources, policy_sha=None):
+    payload=[]
+    for r in sources:
+        item=[r['id'],r['sha'],r['offsets']]
+        if 'derived_sha' in r.keys():item.append(r['derived_sha'])
+        payload.append(item)
+    return digest(dumps(payload if policy_sha is None else [policy_sha,payload]))
 
 
 def current_signature(db, app):
-    rows = db.execute("SELECT r.id,r.sha,s.offsets FROM primary_reviews r JOIN segments s ON s.review_id=r.id WHERE r.appid=? AND s.outcome IN ('accepted','unresolved') ORDER BY r.recommendationid", (app,)).fetchall()
-    return input_signature(rows)
+    active=meta(db,'input_policy')
+    return input_signature(read_sources(db,app,metadata_only=True),active['sha'] if active else None)
 
 
-def prepare_game(app, sources, counter, target, seed, template):
+def prepare_game(app, sources, counter, target, seed, template, *, policy_sha=None):
     from paging_math import order_snippets, pack, validate_sources
     started = time.monotonic()
     cases, rows = {}, []
+    sanitized_reviews=empty_reviews=0
     for c in sources:
-        text = c['text']
-        if digest(text) != c['sha']:
+        raw = c['text']
+        if digest(raw) != c['sha']:
             raise ValueError('Source checksum mismatch: ' + c['id'])
-        cases[c['id']] = {'text': text}
-        points = [0, *json.loads(c['offsets']), len(text)]
-        if points != sorted(set(points)) or points[0] != 0 or points[-1] != len(text):
+        points = [0, *json.loads(c['offsets']), len(raw)]
+        if points != sorted(set(points)) or points[0] != 0 or points[-1] != len(raw):
             raise ValueError('Invalid source offsets: ' + c['id'])
-        for i, (a, b) in enumerate(zip(points, points[1:])):
-            rows.append({'id': f'{c["id"]}:{i}', 'case_id': c['id'], 'start': a, 'end': b,
-                         'text': text[a:b]})
+        transformed='derived_text' in c.keys() and c['derived_text'] is not None
+        if transformed:
+            from text_sanitization import project_partition
+            draft=json.loads(c['transform_data'])
+            text=c['derived_text']
+            if (digest(text)!=c['derived_sha'] or text!=draft['sanitized_text'] or
+                draft['source_text_sha256']!=c['sha']):raise ValueError('Derived input checksum mismatch: '+c['id'])
+            sanitized_reviews+=1
+            if not text.strip():
+                empty_reviews+=1
+                continue
+            projected=project_partition(raw,points[1:-1],draft)
+        else:
+            text=raw
+            projected=[{'source_start':a,'source_end':b,'sanitized_start':a,'sanitized_end':b,'text':raw[a:b]}
+                       for a,b in zip(points,points[1:])]
+        cases[c['id']] = {'text': text}
+        source_indices={start:i for i,start in enumerate(points[:-1])}
+        for part in projected:
+            i=source_indices[part['source_start']]
+            row={'id':f'{c["id"]}:{i}','case_id':c['id'],'start':part['sanitized_start'],
+                 'end':part['sanitized_end'],'text':part['text']}
+            if transformed:
+                row['provenance']={'start':part['source_start'],'end':part['source_end'],
+                    'derived_start':part['sanitized_start'],'derived_end':part['sanitized_end'],
+                    'source_text_sha256':c['sha'],'derived_text_sha256':c['derived_sha'],
+                    'input_policy_sha256':policy_sha,'text_kind':'sanitized'}
+            rows.append(row)
     before_tokens = time.monotonic()
     sizes = counter.counts([r['text'] for r in rows], content=True)
     for row, size in zip(rows, sizes):
@@ -76,9 +115,10 @@ def prepare_game(app, sources, counter, target, seed, template):
     order, _ = order_snippets(rows, range(len(rows)), 'shuffle', seed, app)
     pages = pack(rows, order, target)
     validate_sources(cases, rows, pages)
-    if not sources:
-        return [], {'reviews': 0, 'snippets': 0, 'pages': 0, 'prepare_seconds': time.monotonic()-started,
-                    'tokenize_seconds': 0., 'input_sha256': input_signature(sources)}
+    if not rows:
+        return [], {'reviews':len(sources),'snippets':0,'pages':0,'prepare_seconds':time.monotonic()-started,
+                    'sanitized_reviews':sanitized_reviews,'empty_sanitized_reviews':empty_reviews,
+                    'tokenize_seconds':0.,'input_sha256':input_signature(sources,policy_sha)}
     if not pages or sum(p['source_tokens'] for p in pages) <= 0:
         raise ValueError('Zero source-token mass for app ' + str(app))
     by_id = {r['id']: r for r in rows}
@@ -90,13 +130,18 @@ def prepare_game(app, sources, counter, target, seed, template):
     for i, (page, text, count) in enumerate(zip(pages, rendered, counts)):
         if count > counter.model.max_length:
             raise ValueError(f'App {app}, page {i}: {count} tokens exceeds context {counter.model.max_length}; no truncation. Revise its segmentation and rerun packing.')
-        members = [{k: by_id[key][k] for k in ['id', 'case_id', 'start', 'end', 'content_tokens']} for key in page['snippet_ids']]
+        members=[]
+        for key in page['snippet_ids']:
+            row=by_id[key]
+            member={k:row[k] for k in ['id','case_id','start','end','content_tokens']}
+            if 'provenance' in row:member.update(row['provenance'])
+            members.append(member)
         records.append((f'{app}:{i}', app, i, page['body'], page['source_tokens'], count,
                         int(page['oversize']), dumps(members), digest(text)))
-    return records, {'reviews': len(cases), 'snippets': len(rows), 'pages': len(pages),
+    return records, {'reviews': len(sources),'sanitized_reviews':sanitized_reviews,'empty_sanitized_reviews':empty_reviews, 'snippets': len(rows), 'pages': len(pages),
         'prepare_seconds': time.monotonic() - started,
         'tokenize_seconds': after_tokens-before_tokens+after_page_tokens-before_page_tokens,
-        'input_sha256': input_signature(sources)}
+        'input_sha256': input_signature(sources,policy_sha)}
 
 
 def prepare_from_database(path, app, counter, target, seed, template):
@@ -105,11 +150,13 @@ def prepare_from_database(path, app, counter, target, seed, template):
     try:
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA query_only=ON')
+        db.execute('BEGIN')
         sources = read_sources(db, app)
+        active=meta(db,'input_policy')
     finally:
         db.close()
     read_seconds = time.monotonic() - started
-    records, stats = prepare_game(app, sources, counter, target, seed, template)
+    records, stats = prepare_game(app, sources, counter, target, seed, template,policy_sha=active['sha'] if active else None)
     stats['read_seconds'] = read_seconds
     return records, stats
 
@@ -118,7 +165,7 @@ def commit_game(db, app, records, stats):
     started = time.monotonic()
     try:
         db.execute('BEGIN IMMEDIATE')
-        if (not records or current_signature(db, app) != stats['input_sha256']
+        if (current_signature(db, app) != stats['input_sha256']
                 or db.execute('SELECT 1 FROM packed_games WHERE appid=?', (app,)).fetchone()):
             db.rollback()
             return False

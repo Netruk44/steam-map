@@ -110,7 +110,7 @@ class AvailablePipelineTests(unittest.TestCase):
         data=json.loads((args.output/'data/map-seed-0.json').read_text())
         self.assertEqual(data['appids'],list(range(1,7)))
 
-    def test_new_segmentations_repack_existing_partial_games_and_reuse_vector_cache(self):
+    def test_new_segmentations_repack_and_reuse_only_current_vector_cache(self):
         self.partial_pack()
         for app in range(1,7):self.seed_page(app)
         with connect(self.run) as db:
@@ -120,6 +120,9 @@ class AvailablePipelineTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM packed_games').fetchone()[0],0)
         with patch('pack.tokenizer_model',return_value=(Tokenizer(),{})):
             run_pack(argparse.Namespace(run=self.run,target=64,seed=0,workers=2,token_batch_size=8))
+        with connect(self.run) as db:
+            referenced={r[0] for r in db.execute('SELECT document_sha FROM pages')}
+            self.assertEqual({r[0] for r in db.execute('SELECT document_sha FROM vectors')},set(old)&referenced)
         runtime=types.SimpleNamespace(get_provenance=lambda:{'fixture':'encoder'})
         options=argparse.Namespace(run=self.run,device='cpu',memory_gib=24,batch_size=2,max_batch_tokens=4096,lookahead=128)
         with patch('embed.load_encoder',return_value=(runtime,Encoder())):
@@ -129,7 +132,11 @@ class AvailablePipelineTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM profiles').fetchone()[0],6)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM profile_inputs WHERE embedded_pages!=total_pages').fetchone()[0],0)
             for key,blob in old.items():
-                self.assertEqual(db.execute('SELECT vector FROM vectors WHERE document_sha=?',(key,)).fetchone()[0],blob)
+                row=db.execute('SELECT vector FROM vectors WHERE document_sha=?',(key,)).fetchone()
+                if key in referenced:
+                    self.assertEqual(row[0],blob)
+                else:
+                    self.assertIsNone(row)
 
     def test_empty_upstream_data_is_a_noop_without_loading_models_or_pinning_none(self):
         options=argparse.Namespace(run=self.run,device='cpu',memory_gib=24)

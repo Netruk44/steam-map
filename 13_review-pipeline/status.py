@@ -12,7 +12,13 @@ def status(run, output=None, limit=50):
         db.execute('BEGIN')
         review_table, segment_table = primary_tables(db)
         counts = population(db)
-        values = {name: meta(db, name + '_status', 'not started') for name in ['snapshot', 'source_sync', 'preflight', 'segmentation', 'resolve', 'packing', 'embedding', 'pooling']}
+        values = {name: meta(db, name + '_status', 'not started') for name in ['snapshot', 'source_sync', 'preflight', 'segmentation', 'resolve', 'inputs', 'compression_inputs', 'packing', 'vector_cleanup', 'embedding', 'pooling']}
+        values['token_density_policy']=meta(db,'token_density_policy')
+        values['token_density_inputs']=meta(db,'token_density_inputs_status','not started')
+        values['last_token_density_checks']=meta(db,'token_density_inputs_counts')
+        values['compression_policy']=meta(db,'compression_policy')
+        values['last_compression_checks']=meta(db,'compression_inputs_counts')
+        values['last_vector_cleanup'] = meta(db, 'vector_cleanup_counts')
         values.update(source_revision=meta(db, 'source_revision'), quarantine_revision=meta(db,'quarantine_revision',0), last_source_sync=meta(db, 'source_sync_summary'), **counts)
         values.update(games=db.execute('SELECT COUNT(*) FROM games').fetchone()[0],
                       reviews=db.execute('SELECT COUNT(*) FROM reviews').fetchone()[0],
@@ -21,6 +27,11 @@ def status(run, output=None, limit=50):
                       pages=db.execute('SELECT COUNT(*) FROM pages').fetchone()[0],
                       unique_vectors=db.execute('SELECT COUNT(*) FROM vectors').fetchone()[0],
                       profiles=db.execute('SELECT COUNT(*) FROM profiles').fetchone()[0])
+        active=meta(db,'input_policy')
+        if active:
+            values['input_policy']={'id':active['id'],'sha':active['sha'],'application':active['config']['application']}
+            values['last_input_checks']=meta(db,'inputs_counts')
+            values['current_sanitized_reviews']=db.execute('SELECT COUNT(*) FROM review_input_transforms t JOIN primary_reviews r ON t.review_id=r.id AND t.source_sha=r.sha WHERE t.policy_sha=?',(active['sha'],)).fetchone()[0]
         values['current_page_inputs'] = db.execute('SELECT COUNT(DISTINCT document_sha) FROM pages').fetchone()[0]
         values['embedded_current_inputs'] = db.execute('SELECT COUNT(*) FROM vectors v WHERE EXISTS(SELECT 1 FROM pages p WHERE p.document_sha=v.document_sha)').fetchone()[0]
         values['pending_page_inputs'] = values['current_page_inputs'] - values['embedded_current_inputs']

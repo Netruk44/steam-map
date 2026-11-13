@@ -46,6 +46,30 @@ CREATE TABLE profiles (appid INTEGER PRIMARY KEY REFERENCES games(appid), dimens
 CREATE TABLE profile_inputs (appid INTEGER PRIMARY KEY REFERENCES profiles(appid) ON DELETE CASCADE,
  signature TEXT NOT NULL, embedded_pages INTEGER NOT NULL, total_pages INTEGER NOT NULL, source_tokens INTEGER NOT NULL);
 '''
+INPUT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS input_policies (id INTEGER PRIMARY KEY, sha TEXT UNIQUE NOT NULL, config TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS review_input_checks (review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+ source_sha TEXT NOT NULL, policy_id INTEGER NOT NULL REFERENCES input_policies(id)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS review_input_transforms (review_id TEXT NOT NULL, source_sha TEXT NOT NULL,
+ policy_sha TEXT NOT NULL, text TEXT NOT NULL, sha TEXT NOT NULL, data TEXT NOT NULL,
+ PRIMARY KEY(review_id,source_sha,policy_sha)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS review_input_allow (review_id TEXT NOT NULL, source_sha TEXT NOT NULL, policy_sha TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(review_id,source_sha,policy_sha)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS reviews_source_versions ON reviews(id,sha);
+"""
+SCHEMA += INPUT_SCHEMA
+COMPRESSION_SCHEMA = '''
+CREATE TABLE IF NOT EXISTS review_compression_checks (
+ review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+ source_sha TEXT NOT NULL, policy_sha TEXT NOT NULL) WITHOUT ROWID;
+'''
+SCHEMA += COMPRESSION_SCHEMA
+TOKEN_DENSITY_SCHEMA = '''
+CREATE TABLE IF NOT EXISTS review_token_density_checks (
+ review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,
+ source_sha TEXT NOT NULL, input_sha TEXT NOT NULL, policy_sha TEXT NOT NULL,
+ utf8_bytes INTEGER NOT NULL, content_tokens INTEGER) WITHOUT ROWID;
+'''
+SCHEMA += TOKEN_DENSITY_SCHEMA
 PROFILE_SCHEMA = '''CREATE TABLE IF NOT EXISTS profile_inputs (
  appid INTEGER PRIMARY KEY REFERENCES profiles(appid) ON DELETE CASCADE,
  signature TEXT NOT NULL, embedded_pages INTEGER NOT NULL, total_pages INTEGER NOT NULL, source_tokens INTEGER NOT NULL);
@@ -106,7 +130,7 @@ def pin(db, key, value):
 
 def migrate(db):
     version = meta(db, 'schema_version', 1)
-    if version >= 4:
+    if version >= 7:
         return
     if version < 2:
         db.executescript(SOURCE_SCHEMA)
@@ -124,8 +148,8 @@ def migrate(db):
                     put(db, 'packing_input', {k: old[k] for k in ['selection_sha256', 'unresolved_reviews'] if k in old})
                 put(db, key, clean_packing(old))
     db.executescript(QUARANTINE_SCHEMA)
-    db.executescript(PROFILE_SCHEMA)
-    put(db, 'schema_version', 4)
+    db.executescript(PROFILE_SCHEMA + INPUT_SCHEMA + COMPRESSION_SCHEMA + TOKEN_DENSITY_SCHEMA)
+    put(db, 'schema_version', 7)
     db.commit()
 
 
@@ -271,8 +295,8 @@ def selection_digest(db):
 def invalidate_game(db, appid):
     """Caller commits this atomically with the source/selection change.
 
-    Content-addressed vectors remain available, including currently unreferenced
-    ones. Recipe pins remain fixed; only dependent data is invalidated.
+    Vectors remain available during repacking. Successful pack commands then
+    prune unreferenced ones unless explicitly retained. Recipe pins stay fixed.
     """
     db.execute('DELETE FROM profile_inputs WHERE appid=?', (appid,))
     db.execute('DELETE FROM profiles WHERE appid=?', (appid,))

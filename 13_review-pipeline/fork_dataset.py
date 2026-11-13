@@ -20,13 +20,15 @@ def fork(source, output, through='segmentation'):
         db.execute('ATTACH DATABASE ? AS prior', ((source / 'pipeline.sqlite3').as_uri() + '?mode=ro',))
         db.execute('BEGIN')
         existing = {r[0] for r in db.execute("SELECT name FROM prior.sqlite_master WHERE type='table'")}
-        tables = [t for t in ['source_imports', 'quarantine_batches', 'review_quarantine', 'games', 'reviews', 'review_history'] if t in existing] + (['attempts', 'segments', 'resolved'] if through == 'segmentation' else [])
+        tables = [t for t in ['source_imports', 'quarantine_batches', 'review_quarantine', 'games', 'reviews', 'review_history', 'input_policies', 'review_input_checks', 'review_input_transforms','review_input_allow','review_compression_checks','review_token_density_checks'] if t in existing] + (['attempts', 'segments', 'resolved'] if through == 'segmentation' else [])
         for name in tqdm(tables, desc='Fork source tables', smoothing=0):
             columns = [r[1] for r in db.execute(f'PRAGMA prior.table_info({name})')]
             joined = ','.join(columns)
             db.execute(f'INSERT INTO {name}({joined}) SELECT {joined} FROM prior.{name}')
         keys = ['assets', 'snapshot', 'original_snapshot', 'snapshot_status', 'schema_version', 'source_scope', 'source_revision',
-                'source_sync_status', 'source_sync_summary', 'latest_source_path','quarantine_revision','quarantine_last_batch']
+                'source_sync_status', 'source_sync_summary', 'latest_source_path','quarantine_revision','quarantine_last_batch','input_policy','inputs_status','inputs_counts',
+                'compression_policy','compression_inputs_status','compression_inputs_counts',
+                'token_density_policy','token_density_inputs_status','token_density_inputs_counts']
         if through == 'segmentation':
             keys += ['segmentation_config', 'segmentation_status', 'segmentation_counts', 'resolve_config', 'resolve_status',
                      'segmentation_execution_history', 'resolve_execution_history']

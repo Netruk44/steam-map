@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from tqdm import tqdm
 from common import connect, meta, pin, put, selection_digest, stage, writer, Progress, file_sha
 from packing_workers import TokenCounts, read_sources, prepare_game, prepare_from_database, commit_game
+from prune_vectors import cleanup as cleanup_vectors
 
 
 def tokenizer_model(run):
@@ -38,7 +39,10 @@ def pack_games(db, run, model, target, seed, *, workers=1, token_batch_size=128)
     pending = iter(app for app in apps if app not in packed)
     progress = Progress(run, 'packing')
     totals = {'games': 0, 'reviews': 0, 'snippets': 0, 'pages': 0,
-              'prepare_seconds': 0., 'tokenize_seconds': 0., 'read_seconds': 0., 'write_seconds': 0.}
+              'prepare_seconds': 0., 'tokenize_seconds': 0., 'read_seconds': 0., 'write_seconds': 0.,
+              'sanitized_reviews':0,'empty_sanitized_reviews':0}
+    active=meta(db,'input_policy')
+    policy_sha=active['sha'] if active else None
     counter = TokenCounts(model, token_batch_size)
     with tqdm(total=len(apps), initial=len(set(apps) & packed), desc=f'Pack pages {workers}w', smoothing=0) as bar:
         def accept(app, result):
@@ -48,7 +52,7 @@ def pack_games(db, run, model, target, seed, *, workers=1, token_batch_size=128)
                 totals['games'] += 1
                 for key in totals:
                     if key != 'games':
-                        totals[key] += stats[key]
+                        totals[key] += stats.get(key,0)
             bar.update()
             progress.update(bar, appid=app, workers=workers, token_batch_size=token_batch_size)
         if workers == 1:
@@ -56,7 +60,7 @@ def pack_games(db, run, model, target, seed, *, workers=1, token_batch_size=128)
                 started = time.monotonic()
                 sources = read_sources(db, app)
                 read_seconds = time.monotonic() - started
-                records, stats = prepare_game(app, sources, counter, target, seed, template)
+                records, stats = prepare_game(app, sources, counter, target, seed, template,policy_sha=policy_sha)
                 stats['read_seconds'] = read_seconds
                 accept(app, (records, stats))
         else:
@@ -107,12 +111,16 @@ def run(args):
         config = {'version': 1, 'ordering': 'shuffle', 'seed': args.seed, 'target_tokens': args.target}
         pin(db, 'packing_config', config)
         put(db, 'packing_input', {'source_revision': meta(db, 'source_revision'), 'quarantine_revision': meta(db, 'quarantine_revision', 0),
-            'selection_sha256': selection_digest(db), 'unresolved_reviews': db.execute('SELECT COUNT(*) FROM primary_segments WHERE outcome="unresolved"').fetchone()[0]})
+            'compression_policy_sha256':(meta(db,'compression_policy') or {}).get('sha'),
+            'token_density_policy_sha256':(meta(db,'token_density_policy') or {}).get('sha'),
+            'input_policy_sha256':(meta(db,'input_policy') or {}).get('sha'),'selection_sha256': selection_digest(db), 'unresolved_reviews': db.execute('SELECT COUNT(*) FROM primary_segments WHERE outcome="unresolved"').fetchone()[0]})
         db.commit()
         pending = db.execute("SELECT 1 FROM primary_reviews r JOIN segments s ON s.review_id=r.id LEFT JOIN packed_games g ON g.appid=r.appid WHERE g.appid IS NULL AND s.outcome IN ('accepted','unresolved') LIMIT 1").fetchone()
         if not pending:
             with stage(db, run, 'packing'):
                 print('No new segmented reviews to pack in this invocation')
+                if not getattr(args, 'keep_unused_vectors', False):
+                    cleanup_vectors(run, db)
             return
         with stage(db, run, 'packing'):
             model, recipe = tokenizer_model(run)
@@ -129,6 +137,8 @@ def run(args):
                                workers=workers, token_batch_size=token_batch_size)
             put(db, 'packing_execution_totals', totals)
             db.commit()
+            if not getattr(args, 'keep_unused_vectors', False):
+                cleanup_vectors(run, db)
 
 
 if __name__ == '__main__':
@@ -138,6 +148,7 @@ if __name__ == '__main__':
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--workers', type=int, choices=range(1, 9), default=1, help='CPU game preparation workers; one SQLite writer')
     p.add_argument('--token-batch-size', type=int, default=128, help='Texts per tokenizer call; 1 retains scalar calls')
+    p.add_argument('--keep-unused-vectors', action='store_true', help='Retain unreferenced vector cache instead of cleaning it after successful packing')
     a = p.parse_args()
     if a.token_batch_size < 1:
         p.error('Tokenizer batch size must be positive')

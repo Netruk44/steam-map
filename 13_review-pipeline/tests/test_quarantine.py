@@ -102,6 +102,31 @@ class QuarantineTests(unittest.TestCase):
             self.assertEqual(population(db)['quarantined_reviews'],0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM quarantine_batches').fetchone()[0],0)
 
+    def test_count_refresh_releases_writer_lock_before_global_read(self):
+        self.complete();panel=self.panel(['1-10'])
+        from quarantine import refresh_segment_counts
+        def refresh(db):
+            self.assertFalse(db.in_transaction)
+            with connect(self.run) as other:
+                other.execute('INSERT OR REPLACE INTO meta VALUES (?,?)',('concurrent_writer','true'))
+                other.commit()
+            refresh_segment_counts(db)
+        with patch('quarantine.refresh_segment_counts',side_effect=refresh):
+            apply_panel(self.run,panel,'Counts must not monopolize writer')
+
+    def test_bounded_transactions_preserve_committed_batches_on_interrupt(self):
+        panel=self.panel(['1-10','2-20'])
+        from quarantine import invalidate_game
+        def interrupt(db,app):
+            if app==2:raise KeyboardInterrupt()
+            invalidate_game(db,app)
+        with patch('quarantine.invalidate_game',side_effect=interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                apply_panel(self.run,panel,'Bounded commits fixture',batch_size=1)
+        with connect(self.run) as db:
+            self.assertEqual({r[0] for r in db.execute('SELECT review_id FROM review_quarantine')},{'1-10'})
+        self.assertEqual(apply_panel(self.run,panel,'Bounded commits fixture',batch_size=1)['changed_reviews'],1)
+
     def test_fork_preserves_exclusions_and_raw_sources(self):
         panel=self.panel(['1-10']);apply_panel(self.run,panel,'Fork keeps explicit membership')
         child=self.root/'fork';fork(self.run,child,through='snapshot')

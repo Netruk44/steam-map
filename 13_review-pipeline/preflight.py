@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional tokenizer-only input/context check before expensive segmentation."""
+"""Input-quality/context reports and active approved input checks before segmentation."""
 import argparse
 from pathlib import Path
 import sys
@@ -50,6 +50,19 @@ def preflight(run, include_quarantined=False):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
-    p.add_argument('--include-quarantined',action='store_true',help='Audit all raw sources into context-risks-all.jsonl')
+    p.add_argument('--include-quarantined',action='store_true',help='Include already quarantined versions; quality and context reports use separate all-source outputs')
+    p.add_argument('--checks',choices=['all','quality','context'],default='all',
+                   help='Default all; quality report skips context tokenization; active approved checks run first, without model weights')
+    p.add_argument('--quality-output',type=Path,help='Default RUN/input-quality-audit (or -all)')
+    p.add_argument('--quality-batch-size',type=int,default=1000,help='Bounded source read/cache checkpoint size')
     a=p.parse_args()
-    preflight(a.run,a.include_quarantined)
+    if a.quality_batch_size < 1:
+        p.error('quality-batch-size must be positive')
+    # Apply only already-approved policies; unconfigured datasets remain report-only.
+    from review_inputs import reconcile
+    reconcile(a.run)
+    if a.checks in ['all','quality']:
+        from quality_audit import audit
+        audit(a.run,a.include_quarantined,a.quality_output,a.quality_batch_size)
+    if a.checks in ['all','context']:
+        preflight(a.run,a.include_quarantined)

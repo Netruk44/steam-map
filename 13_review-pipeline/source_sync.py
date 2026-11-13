@@ -148,6 +148,10 @@ def synchronize(source, output, appids=None, reviews_per_game=None):
                         invalidate_game(db, app)
                         counts['invalidated_games'] += 1
                         put(db, 'preflight_status', 'pending')
+                        if meta(db,'input_policy'):
+                            put(db,'inputs_status','pending')
+                        if meta(db,'compression_policy'):
+                            put(db,'compression_inputs_status','pending')
                         put(db, 'resolve_status', 'pending')
                         if counts['added_reviews'] > before['added_reviews'] or counts['edited_reviews'] > before['edited_reviews']:
                             put(db, 'segmentation_status', 'pending')

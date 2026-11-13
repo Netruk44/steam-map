@@ -15,7 +15,42 @@ Repeat these same commands as more vectors arrive. Games with partial review/pag
 
 **Growing source databases are supported.** Re-run the source-import command against the same working dataset after merging newly fetched Steam data. Unchanged reviews keep their attempts and segmentations; only added/edited reviews need segmentation. Models, templates, tokenizer and packing settings stay pinned, while source membership and text versions may change.
 
-For your mid-refresh database, this command can be used both now and after the remaining reviews are merged:
+### Refresh after merging more Steam reviews
+
+The fetched source and the processing catalogue are **two separate databases**:
+
+```text
+datasets/__source/source.db
+  → your existing merge into datasets/2026-mid-refresh/source.db
+  → sync.py imports into datasets/2026-mid-refresh/outputs/catalogue-v1/pipeline.sqlite3
+  → review_inputs.py applies approved quarantine/sanitization policies
+  → segment.py processes the catalogue's pending reviews
+```
+
+Merging into `datasets/2026-mid-refresh/source.db` does not update `pipeline.sqlite3`. **`segment.py --run ...` alone resumes the existing catalogue; it does not rescan the source.** A "no pending segmentation" message refers only to reviews already imported into that catalogue.
+
+After each merge, run these commands from the repository root:
+
+```sh
+SOURCE_DB=datasets/2026-mid-refresh
+DATASET_DIR=datasets/2026-mid-refresh/outputs/catalogue-v1
+
+# Refresh the existing catalogue without loading a model:
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/sync.py \
+  --db "$SOURCE_DB" --run "$DATASET_DIR"
+
+# Confirm added/edited reviews and pending_segmentation_reviews:
+06_review-segmentation/.venv-llm/bin/python 13_review-pipeline/status.py --run "$DATASET_DIR"
+
+# Apply approved compression, Unicode/sanitization and token-density policies:
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/review_inputs.py --run "$DATASET_DIR"
+
+# Process only reviews that need segmentation:
+06_review-segmentation/.venv-llm/bin/python -u 13_review-pipeline/segment.py \
+  --run "$DATASET_DIR" --workers 5 --batch-size 4
+```
+
+Alternatively, combine source refresh and segmentation in one command:
 
 ```sh
 DATASET_DIR=datasets/2026-mid-refresh/outputs/catalogue-v1
@@ -23,7 +58,9 @@ DATASET_DIR=datasets/2026-mid-refresh/outputs/catalogue-v1
   --db datasets/2026-mid-refresh --run "$DATASET_DIR" --workers 5 --batch-size 4
 ```
 
-It creates the working dataset if necessary, refreshes it from `datasets/2026-mid-refresh/source.db`, then segments pending reviews. It does not embed or generate maps automatically. Repeat the same packing, embedding, pooling and export commands below afterward; they find their pending work too. Existing datasets created by the first pipeline version upgrade automatically, preserving completed work.
+The combined command creates the working dataset if necessary, refreshes it from `datasets/2026-mid-refresh/source.db`, then segments pending reviews. It does not run input-quality preparation; use the separate sync/preparation/segmentation commands above when applying exclusions before generation. Reuse the **same** catalogue directory; do not delete it or make a new snapshot. `sync.py --run "$DATASET_DIR"` can also omit `--db` to reuse the last imported source path. Neither command merges `datasets/__source/` into the mid-refresh source for you.
+
+Source refresh retains unchanged review attempts, selections, quarantines and cached page vectors. Added/edited reviews invalidate their game's packed pages and pooled profile, because its source membership changed. Existing map exports remain on disk until you rerun the normal export. Run `review_inputs.py` (or `preflight.py` if reports are also needed) after importing new data to update approved quarantine and sanitization decisions. Packing and embedding never run these classifiers or require every input to have a check record. If preparation is skipped, available segmented reviews are packed using current recorded decisions and raw text where no matching sanitization exists. After segmentation (and optional resolution), repeat the same packing, embedding, pooling and export commands below; they find pending work and reuse matching cached vectors. An embedding stage marked complete before the merge only describes the previous imported source version. Existing datasets created by the first pipeline version upgrade automatically, preserving completed work.
 
 Source import captures a consistent view of the fetched source database. You can import another refresh and run downstream stages against already committed data while other stages work. Each invocation drains the work it discovers; rerun the same commands to pick up later arrivals or inputs that changed during processing. Completed attempts for unchanged reviews are reused. SQLite serializes the brief per-item/per-game writes while inference and projection run outside those write transactions.
 
@@ -100,13 +137,112 @@ For a bounded smoke test, use a **different** directory and explicitly limit mem
 
 That limit selects ID-ordered prefixes for testing, not uniform research samples. Zero/default means all reviews. Explicit app/limit scope stays fixed for a working dataset; omitted flags on refresh reuse it. In a limited dataset, previously imported IDs remain retained even if they leave a later prefix. Use an unrestricted dataset for catalogue processing. An interrupted initial import or later sync resumes by rescanning into the same directory, keeping committed games. Downstream commands can process already committed games/reviews even while the import is running or interrupted. Rerun them as more source data arrives.
 
-Before a long model run, an optional tokenizer-only check can identify context risks:
+Before a long model run, optional preflight applies already-approved input policies, then reports Unicode input-quality candidates and tokenizer context risks:
 
 ```sh
 02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/preflight.py --run "$DATASET_DIR"
 ```
 
-It writes `context-risks.jsonl` without loading weights or removing reviews. A whole review above 8,192 tokens may fit after segmentation. A source with no allowed boundaries that exceeds context, or zero content-token mass, requires an explicit source/context policy decision; neither the tested packer nor the manual override tool invents technical breaks outside the candidate policy. The scan is optional and restarts if interrupted.
+The default `--checks all` runs both reports without loading model weights. Unconfigured datasets remain report-only; explicitly activated policies apply their standing quarantines before reporting. Raw reviews are retained. `context-risks.jsonl` retains the original context-risk format. A whole review above 8,192 tokens may fit after segmentation. A source with no allowed boundaries that exceeds context, or zero content-token mass, requires an explicit source/context policy decision; neither the tested packer nor the manual override tool invents technical breaks outside the candidate policy. The tokenizer context scan restarts if interrupted; `--checks context` runs that report after approved input checks.
+
+### Unicode input-quality candidates (report only)
+
+Run just the cheap quality checks, including while embeddings are being generated:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/preflight.py \
+  --run "$DATASET_DIR" --checks quality
+```
+
+The quality report uses the existing embedding environment's `regex` package for Unicode grapheme clusters; the report itself does not load a tokenizer or model. Before reporting, any active token-density policy loads the tokenizer without weights and checks pending long sources. The quality report checks excessive stacked combining marks, drawing-dominated text (Braille/box/block characters), and reviews with **more than 75% non-word visible graphemes** (at least 40 visible graphemes). Unicode letters/numbers and ordinary attached accents count as word-associated; emoji flags/keycaps remain non-word. Normalization to NFC is for measurement only. The report introduces no new exclusions; only explicitly activated policies apply standing quarantines.
+
+The default report is `$DATASET_DIR/input-quality-audit/index.html`, with grouped counts, representative extremes and threshold-adjacent sources, and paginated full raw-text evidence. `candidates.jsonl` records exact raw-text hashes, source IDs, reasons, measurements, and policy identity; `summary.json` records scope, scan status and thresholds. The report itself is read-only and candidates can later be selected for the existing explicit quarantine command. Before generating reports, preflight applies any already-approved policies and invalidates pages/profiles when those decisions change their inputs.
+
+Results are cached in a separate `$DATASET_DIR/input-quality-cache/` SQLite database by exact text hash and policy/implementation/runtime identity. Unchanged text reuses its check across reviews and reruns; new/edited text is evaluated, and a changed policy uses a separate cache. Every invocation rebuilds the candidate report from currently committed source versions. The scan reads bounded batches and releases source reads between batches so it does not hold a long-lived WAL snapshot over embedding or imports. No dataset-level completed flag skips new reviews. `--quality-batch-size` defaults to 1000; `--quality-output` selects another dedicated report directory.
+
+An interruption retains committed cache work and writes `candidates.partial.jsonl`, terminal progress, and a partial evidence report. Rerun the same command to reuse completed checks. As with other incremental steps, rerun after concurrent imports/edits; candidate hashes are revalidated by quarantine before application. Quality progress JSON uses the shared 60-second throttle and always records terminal status on completion/error/Ctrl-C.
+
+The same scan also writes **sanitized embedding-input drafts**, independently of the whole-review quality ratio. A source with a raw consecutive mark run of at least eight is checked for removable marks in the standard combining-diacritic blocks U+0300–036F, U+1AB0–1AFF, U+1DC0–1DFF and U+FE20–FE2F. Once a removable long stack identifies an affected review, sanitizer v2 also cleans shorter runs carrying the same U+0334–U+0338 overlay-stroke signature. This removes residual decoration such as `Ophelì̷̧̺̆̇a` without globally stripping accents. Other codepoints, ordinary accents in unrelated runs, script-specific marks outside the target blocks, variation selectors, emoji and original whitespace remain verbatim. This is a provisional conservative rule, not global accent stripping.
+
+`sanitized-reviews.jsonl` contains raw text/hash, sanitized text/hash, exact removed source spans, retained raw-to-sanitized offset mappings, and before/after quality metrics. `sanitization/index.html` shows original and derived text. Empty results are explicitly marked and must not be embedded. Partial draft manifests are retained on interruption. Sanitizer policy/runtime identity participates in the cache key; mixed prose with localized heavy marks can receive a draft even when no whole-review quality rule flags it.
+
+**Generating drafts alone does not change production inputs.** The mid-refresh catalogue's reviewed policy is now explicitly approved and activated: normal packing consumes versioned sanitized text, and embedding consumes the resulting page bodies. Raw reviews and segmentation offsets remain unchanged. Policy provenance is recorded separately from the fixed encoder/page recipe; clean token counts control page budgets and pooling weights. See the approved-policy instructions below.
+
+The default scope excludes already quarantined review versions. Add `--include-quarantined` for all stored sources, producing a separate `input-quality-audit-all/` report. The quality audit and existing context-risk report remain separate, so the previous context quarantine panel is not silently broadened. See the [rule proposal](../docs/2026/64_unicode-input-quality-preflight-proposal.md) for scope and limitations, and the [first catalogue audit](../docs/2026/65_unicode-input-quality-catalogue-audit.md) for candidate counts and representative issues. The [v2 audit and sanitized drafts](../docs/2026/66_unicode-threshold-and-sanitization-drafts.md) record the >75% refinement and source-preserving derived-text experiment.
+
+### Report-only compression audit
+
+To screen the whole current primary review population for extreme compression ratios:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/compression_audit.py \
+  --run "$DATASET_DIR"
+```
+
+This writes `$DATASET_DIR/compression-audit-v1/index.html`, full candidate JSONL, upper-threshold examples (including unflagged comparison text), length distributions, threshold counts and a separate measurement cache. Defaults are at least **1,024 UTF-8 bytes**, `zlib` level 1, and compressed/original ratio **below 10%**. Upper-ratio flags are disabled by default; explicit `--high` enables report-only exploration and can never enable an upper-ratio quarantine. `--minimum-bytes`, `--low`, `--high`, `--output` and `--batch-size` configure another report. Upper threshold comparisons at 65/70/75/80/85/90/95% are measured in the same pass. Audit output alone is report-only. The explicitly approved lower-tail production rule below is enabled separately; upper-ratio diagnostics are never production exclusion decisions.
+
+The production database is read-only; no input policy, quarantine, packing, vectors or maps change. Reads end between bounded batches so live embedding/imports can continue. Exact source hashes and compressor/runtime identity bind cached measurements; reruns scan current sources and reuse unchanged bodies. Interruptions retain the measurement cache and partial evidence, and always write terminal progress. `tqdm(smoothing=0)` and the shared 60-second JSON throttle apply. Use the existing embedding environment; no model weights are loaded. See the [bounded pilot](../docs/2026/70_fast-compression-input-screening-pilot.md) and [whole-catalogue findings](../docs/2026/71_whole-catalogue-compression-audit.md). The full scan found legitimate reviews above both 70% and 75%; compression flags are not automatic exclusion decisions.
+
+### Approved highly-compressible-review quarantine
+
+The mid-refresh catalogue has an additional approved rule: **quarantine the whole exact raw review version when it is at least 1,024 UTF-8 bytes and `zlib` level-1 output is strictly less than 10% of that size**. This includes reviews with useful words plus excessive repetition or whitespace. There is **no upper zlib-ratio exclusion**. The separate token-density policy below addresses the PNG-like DDLC source, Bloons' object-like source and Pixel Composer's encoded text.
+
+`preflight.py` and the explicit `review_inputs.py` preparation command apply this policy before the Unicode/sanitization and token-density policies. Reruns check new/edited long versions and reuse prior exact-version decisions. Short reviews need no compression-check row. Packing and embedding consume recorded decisions and do not classify or exclude a source merely because its check is pending. New quarantines invalidate affected games' pages/profiles. To apply approved checks without generating the full preflight reports, run:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/review_inputs.py --run "$DATASET_DIR"
+```
+
+For another reviewed dataset, one-time approval/application uses:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/approve_compression.py \
+  --run "$DATASET_DIR" --report "$DATASET_DIR/compression-audit-v1"
+```
+
+The mid-refresh approval is already applied. Routine refreshes do not need another approval or full audit. Activation selects **only** the audit's `very_compressible` candidates, validates raw IDs/hashes and the approved rule, preserves evidence and reuses exact audited measurements. It leaves the Unicode policy and derived sanitizer records unchanged. Schema 6 adds `review_compression_checks`; `compression_policy` is recorded independently, including compressor/runtime/implementation identity. `status.py` exposes `compression_inputs` and the most recent check counts.
+
+Quarantine retains raw sources, attempts/history, sanitizer provenance and cached vectors. Rerun normal packing, embedding, pooling and map export to rebuild affected game inputs; packing's normal cleanup can then remove obsolete vectors. `quarantine.py restore` records an explicit allow override for the exact source hash and approved policies, so a later check does not immediately reverse that restoration. Edited text is checked afresh. Forks retain this policy, check registry and overrides. See the [applied decision and validation](../docs/2026/72_approved-compressibility-quarantine.md).
+
+### Approved token-density quarantine
+
+The approved rule quarantines a **whole review version** when its effective text (after existing sanitization) is **at least 1,024 UTF-8 bytes** and the frozen embedding tokenizer produces **strictly more than 0.5 content tokens per UTF-8 byte**. Exactly 0.5 is retained. Counts exclude headings and special tokens and use no truncation or padding. This includes numeric tables, dumps and mixed prose/art when the complete effective review exceeds the threshold; no span extraction is attempted.
+
+`preflight.py` and `review_inputs.py` apply already-active policies: approved lower-compression checks, Unicode/sanitization checks, then token-density checks. Tokenizer assets are loaded without embedding weights. Short sources need no token-density check; unchanged exact raw/effective hashes reuse decisions. Packing and embedding do not run these checks or wait for check records. Reruns consume available data normally, without a preview mode or another approval.
+
+For an explicitly approved dataset, enable the rule once:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/token_density_inputs.py \
+  --run "$DATASET_DIR" --activate
+```
+
+Routine refreshes run `review_inputs.py`, or `preflight.py` when reports are wanted, after importing new data. Schema 7 stores `review_token_density_checks`; `token_density_policy` pins thresholds, tokenizer revision/hash, sanitizer policy and rule implementation. Policy mismatches fail in the preparation step with migration guidance. `status.py` exposes the active policy and latest counts. Checks tokenize before acquiring SQLite's writer lock and commit at most 100 reviews per transaction. Progress uses `tqdm(smoothing=0)`, throttled JSON updates and forced terminal writes.
+
+Only affected games' current pages/profiles are invalidated during initial activation. Raw text, segmentation attempts, sanitizer provenance, cached vectors and existing map exports are retained. Normal packing rebuilds affected games; its normal cleanup can remove obsolete vectors. Explicit `quarantine.py restore` overrides all active input policies for that exact source version, including token density. Edited text is checked afresh. Forks preserve the policy, checks and overrides. See [tokenizer and Chinese diagnostics](../docs/2026/73_token-density-and-chinese-tokenizer-diagnosis.md) and [the approved application](../docs/2026/74_approved-token-density-quarantine.md).
+
+### Approved production input policy
+
+The mid-refresh catalogue now has an active policy for **drawing-dominated reviews and reviews above 75% non-word visible graphemes**. It quarantined **25,622 additional exact review versions**, bringing the total to **25,694** including earlier decisions. Mark-only candidates remain eligible for sanitization. There are **314 retained sanitized versions**, including one empty result omitted from packing. Raw text, original segmentations, decision evidence and cached vectors are retained.
+
+After input preparation, **rerun the normal `pack.py` and then `embed.py` commands below.** Packing uses recorded quarantines and exact-version sanitized text, projects existing source boundaries into that text, omits empty sections/reviews, and records original and derived offsets/hashes. Only affected games are repacked; embedding consumes packed pages and reuses identical rendered-input vectors. Neither command runs classifiers or creates sanitization decisions. Use the documented embedding environment for preparation so the approved policy/runtime identity matches.
+
+No segmentation pass is required just to remove marks or quarantine these sources. New reviews still need the usual segmentation stage before packing. After a source import, this command applies the standing policies **before segmentation**, avoiding generation for newly quarantined reviews:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/review_inputs.py --run "$DATASET_DIR"
+```
+
+Use `preflight.py` instead when you also want the context/quality reports. Preparation is an explicit step; packing/embedding can still run with currently available decisions if it is skipped or incomplete. Later quarantine or sanitization changes invalidate the affected pages/profiles for the next normal packing run; retained reviews with unchanged effective text need no repacking just because their check completed. Then use normal pooling and map export to refresh the map from available vectors. Existing exports are not rewritten by quarantine/sanitization alone.
+
+For a different dataset, approval is an explicit one-time action against its completed reviewed audit:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/activate_inputs.py \
+  --run "$DATASET_DIR" --report "$DATASET_DIR/input-quality-audit-v2"
+```
+
+The mid-refresh activation is already applied; routine refreshes do not need it again. Schema 5 adds policy, checked-version, transformation and explicit-allow records. See the [approval record and validation](../docs/2026/67_approved-input-policy-and-sanitized-packing.md).
 
 ### Explicit quarantine of reviewed inputs
 
@@ -122,9 +258,9 @@ For another reviewed panel, use the preflight JSONL or a JSONL file containing `
   --reason "Reviewed context-risk exclusions"
 ```
 
-The entire panel is validated before applying it; stale text hashes are rejected. The original panel, full raw texts, diagnostics, decision manifest and result are retained under `quarantine/<batch-hash>/`. Reapplying the same panel is idempotent. Only affected games lose their current pages/profiles and need rebuilding; cached page vectors remain available. Existing map exports are refreshed by the normal export stage.
+The entire panel is validated before applying it; stale text hashes are rejected. Exclusions/restorations and affected-game invalidation then commit in bounded 100-review transactions, with hash rechecks inside each transaction. Interrupted runs retain completed batches; rerun the same panel to finish. The expensive catalogue-wide count refresh runs after commit, outside the SQLite writer lock. The original panel, full raw texts, diagnostics, decision manifest and result are retained under `quarantine/<batch-hash>/`. Reapplying the same panel is idempotent. Only affected games lose their current pages/profiles and need rebuilding; cached page vectors remain available. Existing map exports are refreshed by the normal export stage.
 
-An unchanged source refresh retains exclusions. If Steam review text changes, the new body is eligible automatically because its hash differs. New reviews are also eligible; they are not automatically quarantined. Forks inherit the exclusion registry and decision manifests. To reverse an exclusion, use `quarantine.py restore` with the same ID/hash panel and an explicit `--reason`; retained segmentation and vector work can then be reused.
+An unchanged source refresh retains exclusions. If Steam review text changes, the new body is eligible automatically because its hash differs. Without an active input policy, new reviews are also eligible and are not automatically quarantined. With the approved policy above, new/edited bodies are checked on the next input-policy/packing/embedding invocation. Forks inherit exclusions, policy and transformation records. To reverse an exclusion, use `quarantine.py restore` with the same ID/hash panel and an explicit `--reason`; retained segmentation and vector work can then be reused. Under an active policy, restoration records an allow override for that exact source hash and policy, so the next check sanitizes it if needed without immediately re-quarantining it. An edited body is checked afresh.
 
 Default preflight scans primary reviews. `preflight.py --include-quarantined` audits all retained sources into a separate `context-risks-all.jsonl`. Applied decisions keep their own copy of the original report even if a later preflight refreshes `context-risks.jsonl`. To inspect candidate/token/Unicode diagnostics for a bounded panel without loading weights:
 
@@ -136,6 +272,8 @@ Default preflight scans primary reviews. `preflight.py --include-quarantined` au
 After applying a quarantine, resume the normal segmentation command below. Removing this known panel does not require repeating the full tokenizer scan.
 
 ## 2. Segment reviews
+
+If reviews have been merged into the source since the last import, first run the [catalogue refresh commands above](#refresh-after-merging-more-steam-reviews), or add `--db datasets/2026-mid-refresh` to the command below. Omitting `--db` processes only the reviews already in `pipeline.sqlite3`.
 
 Resume with the tested **five shared-weight workers × batch size four**:
 
@@ -206,9 +344,21 @@ For a concrete human decision, prepare JSONL with `{ "id": "APPID-REVIEWID", "of
 
 This loads only the embedding tokenizer. It freezes selected source offsets, shuffles snippets within each game using the tested ID/seed derivation, and packs them with the tested separator `\n\n-----\n\n`. The **512-token target sums snippet content-token counts**; separators and the `Game Review` heading are excluded from this soft target. The actual rendered input is then retokenized and must fit 8,192 tokens, with no truncation.
 
-Every primary snippet appears once and retains its exact source ID/span. An individual snippet above 512 tokens stays intact as a flagged standalone page. A snippet/page that exceeds the hard embedding context blocks progress rather than being silently split again. Review its segmentation or make an explicit quarantine decision before continuing. Optional `--target` and `--seed` select another page configuration; they cannot change within an existing packing run.
+Every nonempty eligible snippet appears once and retains its exact original source ID/span; sanitized snippets additionally record derived coordinates and hashes. An individual snippet above 512 tokens stays intact as a flagged standalone page. A snippet/page that exceeds the hard embedding context blocks progress rather than being silently split again. Review its segmentation or make an explicit quarantine decision before continuing. Optional `--target` and `--seed` select another page configuration; they cannot change within an existing packing run.
 
 Packing supports `--workers 1` through `8` (default one) and `--token-batch-size` (default 128 texts; one uses scalar tokenizer calls). Each CPU worker has its own tokenizer and read-only database connection; one coordinator writes a complete game per transaction. No embedding weights are loaded. At most the configured number of tasks are submitted at once. Games may finish in a different order, while their page IDs, bodies, token counts, source spans and hashes remain identical. On interruption, completed games remain saved; uncommitted work is prepared again on resume. These execution settings can change when resuming an existing dataset without changing its pinned shuffle/target recipe. They are recorded in `packing_execution_history`, exposed by `status.py`; the most recent successful invocation also records `packing_execution_totals` (summed worker durations overlap and are not stage wall time).
+
+After a successful packing pass, **unused cached vectors are automatically deleted**. This also runs on an unchanged/no-work packing invocation, without loading the tokenizer. Cleanup waits until packing has finished so unchanged rendered pages can first reuse their old vectors. Failed/interrupted packing does not start cleanup. Add `--keep-unused-vectors` to retain the entire cache for an experiment or anticipated later reuse.
+
+To clean the existing cache without running packing or loading a model:
+
+```sh
+02_embeddingdataset/.venv/bin/python -u 13_review-pipeline/prune_vectors.py --run "$DATASET_DIR"
+```
+
+Cleanup deletes only vectors with no current `pages.document_sha` reference, in transactions of at most 500 candidates (standalone `--batch-size` changes this). References are rechecked under the SQLite write lock, preserving shared inputs and pages committed after candidate selection. It can run alongside embedding/other stages; completed batches survive interruption. An in-flight embedding for a page invalidated concurrently can become another unused entry afterward; the next cleanup finds it. This tests current references, so a discarded cache entry that becomes useful again after a future import/reversal will need embedding again. It does not prune reviews, history, quarantine evidence, transformations, pages or profiles.
+
+`status.py` exposes `vector_cleanup` and `last_vector_cleanup`, including deleted vector count and payload bytes. `vector_cleanup-progress.json` uses the normal throttling/final-write policy and `tqdm(smoothing=0)`. Freed SQLite space is reusable; cleanup does **not** run `VACUUM`, shrink the database file, or claim that payload bytes equal exact disk space reclaimed. See the [cleanup implementation and checks](../docs/2026/68_unused-vector-cleanup.md).
 
 The command above uses the fastest tested configuration: eight workers and 128-text tokenizer batches. On a 642-game / 53,581-review panel, three repeated comparisons measured a median 3.96 seconds versus 11.75 seconds for the original packer, with identical pages and membership. This is a bounded CPU preparation/write measurement, not a full-catalogue timing guarantee; startup checks and the initial tokenizer load are excluded. See the [packing optimization experiment](../docs/2026/56_parallel-page-packing.md).
 
@@ -222,7 +372,7 @@ Unresolved reviews use their retained, valid source partition and are counted in
   --inference-process isolated --worker-recycle-gib 24
 ```
 
-The encoder sees only `\nGame Review:\n\n{page body}`, with no title, store description, tags or source IDs. It uses the tested pinned Qwen3-Embedding-4B wrapper, last-real-token pooling, normalization, bounded MPS padding and allocator cleanup. Identical rendered inputs share a vector; their separate page occurrences and weights remain intact. Each fully validated batch is committed atomically with per-vector checksums; used cached vectors are audited on resume. An interrupted, uncommitted batch is regenerated, while earlier committed batches are reused. Repacking retains the content-addressed cache, so only new rendered inputs need embedding. Old unreferenced vectors remain available for future reuse; status distinguishes total cached vectors from pending current inputs. A cached-only pass does not load the model. Runtime/recipe/device identity changes are still rejected.
+The encoder sees only `\nGame Review:\n\n{page body}`, with no title, store description, tags or source IDs. It uses the tested pinned Qwen3-Embedding-4B wrapper, last-real-token pooling, normalization, bounded MPS padding and allocator cleanup. Identical rendered inputs share a vector; their separate page occurrences and weights remain intact. Each fully validated batch is committed atomically with per-vector checksums; used cached vectors are audited on resume. An interrupted, uncommitted batch is regenerated, while earlier committed batches are reused. Repacking first retains the content-addressed cache, so unchanged rendered inputs can reuse their vectors; successful packing then prunes entries left unreferenced, unless `--keep-unused-vectors` is set. Status distinguishes total cached vectors from pending current inputs. A cached-only pass does not load the model. Runtime/recipe/device identity changes are still rejected.
 
 Batch size defaults to one; supported maximum counts are 1/2/4/8/16/32. The command above is a conservative starting point, not a measured optimum. Pending unique inputs are read in bounded windows, sorted by stored full-input token count, and grouped subject to the maximum batch size and soft padded-token budget. A context-valid page larger than the batch budget runs alone, without truncation. The adapter tokenizes once per batch and verifies the fresh counts, uses the frozen forward/pooling/normalization and per-forward cleanup, and writes CPU arrays without a Python-list round trip. Float32 stays fixed.
 
@@ -241,7 +391,7 @@ Recycling preserves float32, the frozen tokenizer/forward/padding/pooling policy
   --run "$DATASET_DIR" --appid 1366540 --top 10
 ```
 
-Pooling uses every embedded current page available for each game, including games with only one of many pages embedded. It weights each unit page vector by the sum of original snippet-token counts on that page, then normalizes the resulting game vector. Missing page embeddings do not block the game. Per-game input signatures let reruns skip unchanged profiles and recompute profiles affected by new vectors, page weights or page membership. `profile_inputs` and exported shared metadata record embedded/current page counts and available source-token mass. This matches the primary tested page-pooling method. It does not claim to reconstruct equal-review weighting after mixed-page joint encoding. A page cache hit never removes the source frequency from pooling. The neighbor command reports original-space cosine scores among confirmed games before projection, without constructing an all-pairs distance matrix. Pooling retains all available app profiles; map export and neighbor queries apply the game-type eligibility rule independently of review/page coverage.
+Pooling uses every embedded current page available for each game, including games with only one of many pages embedded. It weights each unit page vector by the sum of input snippet content-token counts on that page (sanitized counts when the active policy supplies derived text), then normalizes the resulting game vector. Missing page embeddings do not block the game. Per-game input signatures let reruns skip unchanged profiles and recompute profiles affected by new vectors, page weights or page membership. `profile_inputs` and exported shared metadata record embedded/current page counts and available source-token mass. This matches the primary tested page-pooling method. It does not claim to reconstruct equal-review weighting after mixed-page joint encoding. A page cache hit never removes the source frequency from pooling. The neighbor command reports original-space cosine scores among confirmed games before projection, without constructing an all-pairs distance matrix. Pooling retains all available app profiles; map export and neighbor queries apply the game-type eligibility rule independently of review/page coverage.
 
 ## 7. Generate Plotly datasets
 
@@ -280,6 +430,22 @@ The child copies sources, source history, attempts and decisions, but no pages/v
 
 ```sh
 12_plotly-map/.venv-map/bin/python -m unittest discover -s 13_review-pipeline/tests -v
+
+# Unicode audit tests need regex, already present in the embedding environment:
+02_embeddingdataset/.venv/bin/python -m unittest discover \
+  -s 13_review-pipeline/tests -p test_input_quality.py -v
+02_embeddingdataset/.venv/bin/python -m unittest discover \
+  -s 13_review-pipeline/tests -p test_text_sanitization.py -v
+02_embeddingdataset/.venv/bin/python -m unittest discover \
+  -s 13_review-pipeline/tests -p test_review_inputs.py -v
+02_embeddingdataset/.venv/bin/python -m unittest discover \
+  -s 13_review-pipeline/tests -p test_compression_inputs.py -v
+02_embeddingdataset/.venv/bin/python -m unittest discover \
+  -s 13_review-pipeline/tests -p test_token_density_inputs.py -v
 ```
 
-All 104 tests pass using isolated synthetic databases and injected model outputs, checking interruption between retries/imports/embeddings, attempt reuse, source/span coverage, cache invalidation after additions/edits, metadata-only reuse, old-schema upgrades, cached embeddings after repacking, later 27B/manual decisions and map refresh behavior. Available-data tests cover partial source/segmentation/embedding populations through the normal commands, concurrent legacy embedding locks, per-game profile refresh and unchanged-byte reuse, source edits during inference, stale packing results, source-snapshot release before projection, map refitting/reuse, and one/two-game exports. Game-eligibility tests verify legacy descriptor-policy parity, exclusion of IDs 3/4 (including mixed/numeric-string lists), continued eligibility of other mature descriptors, filtering before projection, metadata-driven eligibility changes, preserved non-game caches, game titles containing “DLC”/“Soundtrack”, neighbor consistency and empty-to-populated map refresh. Spawned CPU-only inference worker tests cover memory/count recycling, vector transfer, bounded OOM retry, runtime changes, process death/timeouts, and durable resume after worker errors. Progress tests use a simulated clock to verify throttling, configurable intervals, fresh final counters on completion/error/Ctrl-C, and isolation between stage reporters. Quarantine tests additionally cover transactional hash validation, idempotency, primary-only processing, reversible exclusions, source edits, forks and preserved preflight evidence. Prompt-cache tests cover independent snapshots, exact-prefix fallback, bounded retry state, interruption isolation and resuming older attempts without changing the semantic recipe. Packing worker tests cover scalar/batch/thread equivalence, private tokenizer state, interruption/resume, validation failures, hard context checks and full-game transaction rollback. Batch tests cover retry schedules, seeds, bounded job counts, comparison metrics and independent per-job PRNG progression. Worker tests check exact batch membership across shards, shared weights with isolated mutable state, and wired-memory units. Trace tests cover clipping, overlapping-span unions, boundary membership and gap accounting. Tuning tests cover multiworker sharding, configuration validation, pending-review catalogue sampling with exclusions, weighted summary rates and same-pass control normalization. The bounded real-model smoke test covers **8 reviews / 4 games, 8 greedy attempts + 2 retries, 6 page embeddings and two UMAP seeds**. Its [mechanical validation](outputs/smoke-real-v1/validation.json) replays spans, native prompt hashes, boundary IDs, pooling and map contracts. A separate [bounded refresh validation](outputs/incremental-real-v2/validation.json) against `datasets/2026-mid-refresh` confirms automatic schema/export upgrades, four metadata updates and bytewise preservation of prior attempts, segmentations, page vectors, profiles and coordinates. It does not import or process the full catalogue. Programmatic map checks are not browser visual QA.
+The map environment discovers **176 tests: 137 pass and 39 regex-dependent cases are skipped**. These include six vector-cleanup tests, five compression-audit tests and two bounded-quarantine/count-lock tests. All **30 focused policy tests** pass in the embedding environment: ten compression, eleven token-density and nine Unicode-input integration tests, including policy coexistence. Twenty Unicode audit tests and eight sanitization tests also have embedding-environment coverage; they are explicitly skipped when `regex` is unavailable. These cover stacked marks, drawing/emoji/keycap/flag detection, representative scripts and ordinary accents, ASCII fast-path parity, strict thresholds, exact-hash cache reuse and edits/new arrivals, policy changes, interruption/resume and failed progress, explicit quarantined scope, source/output protection, and byte-for-byte preservation of pipeline rows and metadata during an audit. Cleanup tests cover shared references, concurrently added references, atomic rollback, interruption/resume, normal packing/no-work integration, opt-out and preservation on failed packing.
+
+Approved-input tests additionally verify that packing/embedding do not classify inputs, pending check records do not gate packing, historical transforms do not attach to edited reviews, explicit preparation later invalidates changed inputs, and retained checks preserve unchanged pages/profiles. They also cover cleaned page bodies/token weights, raw/derived provenance, exact-version invalidation, concurrent source edits, empty results, cache preservation, idempotent activation, restores and forks. A [real tokenizer-only check](outputs/production-input-policy-v1/validation.json) prepared pages for Satisfactory, Mortal Kombat 11, Factorio and Dyson Sphere Program without loading model weights or writing production pages. See [the consolidated preparation workflow](../docs/2026/75_preflight-input-preparation.md).
+
+The existing tests use isolated synthetic databases and injected model outputs, checking interruption between retries/imports/embeddings, attempt reuse, source/span coverage, cache invalidation after additions/edits, catalogue-only resume guidance without model loading, metadata-only reuse, old-schema upgrades, cached embeddings after repacking, later 27B/manual decisions and map refresh behavior. Available-data tests cover partial source/segmentation/embedding populations through the normal commands, concurrent legacy embedding locks, per-game profile refresh and unchanged-byte reuse, source edits during inference, stale packing results, source-snapshot release before projection, map refitting/reuse, and one/two-game exports. Game-eligibility tests verify legacy descriptor-policy parity, exclusion of IDs 3/4 (including mixed/numeric-string lists), continued eligibility of other mature descriptors, filtering before projection, metadata-driven eligibility changes, preserved non-game caches, game titles containing “DLC”/“Soundtrack”, neighbor consistency and empty-to-populated map refresh. Spawned CPU-only inference worker tests cover memory/count recycling, vector transfer, bounded OOM retry, runtime changes, process death/timeouts, and durable resume after worker errors. Progress tests use a simulated clock to verify throttling, configurable intervals, fresh final counters on completion/error/Ctrl-C, and isolation between stage reporters. Quarantine tests additionally cover transactional hash validation, idempotency, primary-only processing, reversible exclusions, source edits, forks and preserved preflight evidence. Prompt-cache tests cover independent snapshots, exact-prefix fallback, bounded retry state, interruption isolation and resuming older attempts without changing the semantic recipe. Packing worker tests cover scalar/batch/thread equivalence, private tokenizer state, interruption/resume, validation failures, hard context checks and full-game transaction rollback. Batch tests cover retry schedules, seeds, bounded job counts, comparison metrics and independent per-job PRNG progression. Worker tests check exact batch membership across shards, shared weights with isolated mutable state, and wired-memory units. Trace tests cover clipping, overlapping-span unions, boundary membership and gap accounting. Tuning tests cover multiworker sharding, configuration validation, pending-review catalogue sampling with exclusions, weighted summary rates and same-pass control normalization. The bounded real-model smoke test covers **8 reviews / 4 games, 8 greedy attempts + 2 retries, 6 page embeddings and two UMAP seeds**. Its [mechanical validation](outputs/smoke-real-v1/validation.json) replays spans, native prompt hashes, boundary IDs, pooling and map contracts. A separate [bounded refresh validation](outputs/incremental-real-v2/validation.json) against `datasets/2026-mid-refresh` confirms automatic schema/export upgrades, four metadata updates and bytewise preservation of prior attempts, segmentations, page vectors, profiles and coordinates. It does not import or process the full catalogue. Programmatic map checks are not browser visual QA.

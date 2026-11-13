@@ -152,7 +152,9 @@ def run(args):
             def process(encoder, runtime, process_settings):
                 pin(db, 'embedding_runtime', runtime)
                 execution = {**execution_record(settings, encoder.multiple), **process_settings,
-                             'runner_sha256': file_sha(__file__)}
+                             'runner_sha256': file_sha(__file__),
+                             'compression_policy_sha256': (meta(db,'compression_policy') or {}).get('sha'),
+                             'input_policy_sha256': (meta(db,'input_policy') or {}).get('sha')}
                 history = meta(db, 'embedding_execution_history', [])
                 if not history or history[-1]['execution'] != execution:
                     history.append({'started_unix': time.time(), 'execution': execution})

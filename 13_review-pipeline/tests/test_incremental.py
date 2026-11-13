@@ -1,6 +1,7 @@
 """Growing-source and cache invalidation integration tests; no inference weights."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import sqlite3
@@ -170,7 +171,7 @@ class IncrementalTests(unittest.TestCase):
             db.commit()
             before=db.execute('SELECT COUNT(*) FROM profiles').fetchone()[0]
         with connect(self.run) as db:
-            self.assertEqual(meta(db,'schema_version'),4)
+            self.assertEqual(meta(db,'schema_version'),7)
             self.assertEqual(meta(db,'packing_input')['selection_sha256'],'legacy')
             self.assertNotIn('selection_sha256',meta(db,'embedding_config')['packing'])
             self.assertNotIn('unresolved_reviews',meta(db,'pooling_config')['embedding']['packing'])
@@ -198,6 +199,26 @@ class IncrementalTests(unittest.TestCase):
         with patch('inference.configuration',return_value=({},config)),patch('inference.load_backend') as backend,patch('inference.Generator',return_value=generate):
             run_segment(args);self.assertEqual(set(seen),{'1-1001'});self.assertEqual(backend.call_count,1)
             run_segment(args);self.assertEqual(backend.call_count,1)
+
+    def test_catalogue_only_resume_explains_source_refresh_without_loading_model(self):
+        self.complete()
+        config={'target_mode':'global','relative_tolerance':.75,'absolute_tolerance':2}
+        with connect(self.run) as db:
+            put(db,'segmentation_config',config);db.commit()
+        self.edit_source(lambda db:db.execute('INSERT INTO appreviews VALUES(1001,1,"New controls review. I enjoyed the game.")'))
+        args=argparse.Namespace(**vars(self.args),run=self.run,db=None,memory_gib=72)
+        output=io.StringIO()
+        with patch('inference.configuration',return_value=({},config)),patch('inference.load_backend') as backend,patch('sys.stdout',output):
+            run_segment(args)
+        backend.assert_not_called()
+        message=output.getvalue()
+        self.assertIn('No pending segmentation in the working catalogue',message)
+        self.assertIn('Source changes are not imported by --run alone',message)
+        self.assertIn(str(self.source),message)
+        self.assertIn('sync.py',message)
+        self.assertIn('--run',message)
+        with connect(self.run,readonly=True) as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM reviews WHERE id="1-1001"').fetchone())
 
     def test_map_reuses_coordinates_for_metadata_but_refits_changed_profiles(self):
         self.complete()
