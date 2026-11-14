@@ -76,7 +76,7 @@ class AvailablePipelineTests(unittest.TestCase):
             def fit_transform(self,values):
                 if callback is not None:callback()
                 return np.stack([np.arange(len(values)),np.asarray(values)[:,0]],axis=1)
-        return types.SimpleNamespace(UMAP=Projector)
+        return types.SimpleNamespace(UMAP=Projector,umap_=types.SimpleNamespace(nearest_neighbors=fixtures.fake_neighbors))
 
     def test_partial_pool_and_normal_map_refresh_while_embedding_holds_legacy_lock(self):
         self.partial_pack()

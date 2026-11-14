@@ -68,7 +68,7 @@ class QuarantineTests(unittest.TestCase):
             def __init__(self,**kwargs):pass
             def fit_transform(self,x):return np.zeros((len(x),2))
         out=self.root/'plotly'
-        with patch.dict('sys.modules',{'umap':types.SimpleNamespace(UMAP=Projector)}):
+        with patch.dict('sys.modules',{'umap':types.SimpleNamespace(UMAP=Projector,umap_=types.SimpleNamespace(nearest_neighbors=fixtures.fake_neighbors))}):
             export(argparse.Namespace(run=self.run,output=out,seeds=[0],neighbors=10,min_dist=.01,epochs=10))
         excluded=json.loads((out/'excluded-games.json').read_text())
         self.assertEqual(next(r for r in excluded if r['appid']==1)['reason'],'all stored reviews quarantined')

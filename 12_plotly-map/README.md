@@ -35,7 +35,7 @@ uv venv --python ../06_review-segmentation/.venv-llm/bin/python .venv-map
 uv pip sync --python .venv-map/bin/python requirements-bounded-map.lock
 ```
 
-The tested numerical stack is Python 3.12.15, NumPy 2.2.6, SciPy 1.16.3, scikit-learn 1.7.2 and umap-learn 0.5.9.post2. SciPy 1.15.3's arm64 wheel failed to load on this Mac; 1.16.3 passes the runtime check. All resolved versions are recorded in the lockfile and numerical results.
+The historical bounded experiments used Python 3.12.15, NumPy 2.2.6, SciPy 1.16.3, scikit-learn 1.7.2 and umap-learn 0.5.9.post2. The current environment/lockfile now uses **umap-learn 0.6.0** for the production exporter’s parallel Adam layout. Historical maps were not regenerated. The bounded scripts use UMAP’s legacy compatibility defaults unless explicitly configured otherwise; existing experiment provenance checks still apply. See [the production map update](../docs/2026/77_parallel-umap-export.md). SciPy 1.15.3's arm64 wheel failed to load on this Mac; 1.16.3 passes the runtime check. All resolved versions are recorded in the lockfile and numerical results.
 
 This machine has **96 GB of shared unified memory**. CPU and GPU allocations use the same pool. Segmentation and embedding stay on Metal; UMAP and numerical analysis use their native CPU implementations. CPU placement is not a response to a separate GPU-memory budget. The pipeline runs the two model-loading stages serially and records their timings separately.
 

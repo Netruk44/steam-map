@@ -26,6 +26,12 @@ class Tokenizer:
     def count_document_tokens(self, text): return len(text) + 1
 
 
+def fake_neighbors(values,n_neighbors,*args,**kwargs):
+    # Tiny numeric stand-in for graph-construction plumbing, not ANN accuracy.
+    indices=np.tile(np.arange(n_neighbors,dtype=np.int32),(len(values),1))
+    return indices,np.zeros_like(indices,dtype=np.float32),None
+
+
 class PipelineTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

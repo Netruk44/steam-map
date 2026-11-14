@@ -6,10 +6,12 @@ import json
 from pathlib import Path
 import re
 import shutil
+import time
 import numpy as np
 from tqdm import tqdm
 from common import (REPO, GAME_PREDICATE, GAME_TYPE_PREDICATE, BANNED_CONTENT_PREDICATE,
-    BANNED_CONTENT_DESCRIPTORS, connect, digest, dumps, file_sha, meta, population, primary_tables, save, writer, check_vectors)
+    BANNED_CONTENT_DESCRIPTORS, connect, digest, dumps, file_sha, meta, population, primary_tables, save, writer, check_vectors, ProgressFile)
+from map_projection import execution_options, perspectives
 
 
 def export_state(previous, identity, config, output):
@@ -18,20 +20,30 @@ def export_state(previous, identity, config, output):
         return {'identity': identity, 'projection_config': config, 'maps': {}, 'status': 'running'}
     old = previous['identity']
     pinned = previous.get('projection_config')
+    upgrade=False
     if pinned is None:
         # Version-one exports recorded capped neighbor counts, not requested ones.
         compatible = (old['seeds'] == identity['seeds'] and old['min_dist'] == identity['min_dist']
-            and old['n_epochs'] == identity['n_epochs'] and old['software'] == identity['software']
+            and old['n_epochs'] == identity['n_epochs']
             and old['metric'] == 'cosine' and old['pca'] is None
             and old['dimension'] == identity['dimension']
             and old['n_neighbors'] == min(config['neighbors'], old['games'] - 1))
         if not compatible:
             raise ValueError('Projection settings differ; use a new --output directory')
+        upgrade=config.get('version')==2
+        if not upgrade and old['software']!=identity['software']:
+            raise ValueError('Projection settings differ; use a new --output directory')
     elif pinned != config:
-        raise ValueError('Projection settings differ; use a new --output directory')
-    if old['profiles_sha256'] == identity['profiles_sha256']:
+        # One-time migration of the explicitly requested 0.5 -> 0.6 layout.
+        # Keep the normal output URL, but archive all old perspectives first.
+        upgrade=(pinned.get('version',1)==1 and config.get('version')==2 and
+            all(pinned.get(k)==config.get(k) for k in
+                ['dimension','seeds','neighbors','min_dist','epochs','metric','pca']))
+        if not upgrade:raise ValueError('Projection settings differ; use a new --output directory')
+    if old['profiles_sha256'] == identity['profiles_sha256'] and not upgrade:
         return {**previous, 'identity': identity, 'projection_config': config}
     archive = output / 'history' / old['profiles_sha256']
+    if upgrade:archive=archive/('projection-'+digest(dumps(pinned or old))[:12])
     archive.mkdir(parents=True, exist_ok=True)
     for seed, record in previous['maps'].items():
         name = f'map-seed-{int(seed)}.json'
@@ -43,7 +55,8 @@ def export_state(previous, identity, config, output):
     if (output / 'data/shared.json').exists():
         shutil.copyfile(output / 'data/shared.json', archive / 'shared.json')
     return {'identity': identity, 'projection_config': config, 'maps': {}, 'status': 'running',
-            'previous_profiles_sha256': old['profiles_sha256']}
+            'previous_profiles_sha256': old['profiles_sha256'],
+            **({'previous_projection_config':pinned,'projection_migration':'UMAP 0.6 parallel Adam'} if upgrade else {})}
 
 
 def app_detail(app, raw):
@@ -56,14 +69,29 @@ def app_detail(app, raw):
             'review_description': raw.get('_review_description') or 'unknown', 'tags': raw.get('_tags') or []}
 
 
-def _export(args):
+def save_metadata(path,value):
+    """Preserve identical files/HTTP timestamps instead of rewriting 100k files."""
+    payload=(json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode('utf-8')
+    try:
+        if path.read_bytes()==payload:return False
+    except FileNotFoundError:pass
+    tmp=path.with_suffix(path.suffix+'.tmp');tmp.write_bytes(payload);tmp.replace(path)
+    return True
+
+
+def _export(args, progress=None):
+    started=time.perf_counter();timings={'maps':[]}
     output = args.output.resolve()
     marker = output / '.review-map-export.json'
-    if output.exists() and any(p.name != '.export.writer.lock' for p in output.iterdir()) and not marker.exists() and not (output / 'export.json').exists():
+    if output.exists() and any(p.name not in ['.export.writer.lock','export-progress.json'] for p in output.iterdir()) and not marker.exists() and not (output / 'export.json').exists():
         raise ValueError('Output is not an empty directory or an existing pipeline export; refusing to replace unrelated files')
     if marker.exists() and json.loads(marker.read_text())['run'] != str(args.run.resolve()):
         raise ValueError('Export output belongs to another source dataset')
     output.mkdir(parents=True, exist_ok=True)
+    repulsion=getattr(args,'repulsion',4.)
+    if not np.isfinite(repulsion) or repulsion<=0:raise ValueError('Repulsion must be finite and positive')
+    options=execution_options(args,len(args.seeds))
+    if progress:progress.update({**progress.latest,'phase':'snapshotting profiles',**options})
     save(marker, {'run': str(args.run.resolve())})
     with connect(args.run, readonly=True) as db:
         db.execute('BEGIN')
@@ -94,16 +122,22 @@ def _export(args):
         if n:
             values.flush()
         del values
-        identity = {'version': 1, 'profiles_sha256': h.hexdigest(), 'games': n, 'dimension': dim,
+        identity = {'version': 2, 'profiles_sha256': h.hexdigest(), 'games': n, 'dimension': dim,
                     'seeds': args.seeds, 'n_neighbors': max(0, min(args.neighbors, n - 1)), 'min_dist': args.min_dist,
-                    'n_epochs': args.epochs, 'metric': 'cosine', 'init': 'fixed' if n <= 2 else ('random' if n <= 4 else 'spectral'),
+                    'n_epochs': args.epochs, 'metric': 'cosine', 'init': 'fixed' if n <= 2 else ('random' if n <= 4 else 'recursive'),
+                    'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
+                    'repulsion_strength':repulsion,
+                    'nearest_neighbors':'shared per invocation; PyNNDescent',
                     'pca': None, 'app_eligibility': {'field': 'Steam app type', 'equals': 'game',
                         'banned_content_descriptors': list(BANNED_CONTENT_DESCRIPTORS)},
                     'implementation_sha256': file_sha(Path(__file__)),
                     'software': {n: importlib.metadata.version(n) for n in ['numpy', 'scikit-learn', 'umap-learn']}}
-        config = {'version': 1, 'dimension': dim, 'seeds': args.seeds, 'neighbors': args.neighbors,
+        config = {'version': 2, 'dimension': dim, 'seeds': args.seeds, 'neighbors': args.neighbors,
                   'min_dist': args.min_dist, 'epochs': args.epochs, 'metric': 'cosine', 'pca': None,
-                  'init_policy': 'random for <=4 games, otherwise spectral', 'software': identity['software']}
+                  'init_policy': 'random for <=4 games, otherwise recursive', 'software': identity['software'],
+                  'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
+                  'repulsion_strength':repulsion,
+                  'nearest_neighbors':'shared per invocation; PyNNDescent'}
         try:
             previous = export_state(previous, identity, config, output)
         except BaseException:
@@ -126,11 +160,14 @@ def _export(args):
         save(data / 'shared.json', shared)
         entries = []
         packing = meta(db, 'packing_config', {'target_tokens': 512})
+        directories=set();written=0
         for r in tqdm(db.execute(f'SELECT g.* FROM games g JOIN profiles p USING(appid) WHERE {GAME_PREDICATE} ORDER BY appid'), total=n, desc='Export game metadata', smoothing=0):
             app = str(r['appid'])
             dest = data / app[0] / app[:2]
-            dest.mkdir(parents=True, exist_ok=True)
-            save(dest / (app + '.json'), app_detail(r['appid'], json.loads(r['details'])))
+            if dest not in directories:
+                dest.mkdir(parents=True,exist_ok=True);directories.add(dest)
+            written+=save_metadata(dest/(app+'.json'),app_detail(r['appid'],json.loads(r['details'])))
+        timings.update(metadata_files_written=written,metadata_files_reused=n-written)
         primary, _ = primary_tables(db)
         exclusion_query = f"""SELECT g.appid,g.label,CASE
             WHEN COALESCE(json_extract(g.details,'$.type'),'')='' THEN 'app type not yet available'
@@ -150,30 +187,42 @@ def _export(args):
         # End the source read transaction before UMAP; a long projection must
         # not pin the embedding/import WAL while other stages keep committing.
     db.close()
-    for seed in tqdm(args.seeds, desc='Projection seeds', smoothing=0):
+    timings['snapshot_metadata_seconds']=time.perf_counter()-started
+    for seed in args.seeds:
         filename = f'map-seed-{seed}.json'
         path = data / filename
         old = previous['maps'].get(str(seed))
         if old:
             if file_sha(path) != old['sha256']:
                 raise ValueError('Completed projection changed')
-        else:
-            if n <= 2:
-                xy = np.zeros((n, 2), dtype=np.float32)
-                xy[:, 0] = np.arange(n)
-            else:
-                import umap
-                projector = umap.UMAP(n_neighbors=identity['n_neighbors'], min_dist=args.min_dist,
-                    n_components=2, metric='cosine', random_state=seed, init=identity['init'], n_epochs=args.epochs,
-                    n_jobs=1, verbose=True, tqdm_kwds={'smoothing': 0, 'desc': f'UMAP seed {seed}'})
-                xy = projector.fit_transform(values)
-            if xy.shape != (n, 2) or not np.isfinite(xy).all():
-                raise ValueError('Invalid UMAP output')
-            save(path, {'xs': xy[:, 0].tolist(), 'ys': xy[:, 1].tolist(), 'appids': appids})
-            previous['maps'][str(seed)] = {'sha256': file_sha(path)}
-            save(manifest_path, previous)
         entries.append({'id': f'snippet-pages-{seed}', 'label': f'Snippet pages · seed {seed} [{n:,} games]',
-                        'file': './data/' + filename, 'notes': f'Qwen3-Embedding-4B; review-only snippets in shuffled {packing["target_tokens"]}-token pages; page source-token-weighted game means. UMAP coordinates are a projection, not original cosine distance.'})
+                        'file': './data/' + filename, 'notes': f'Qwen3-Embedding-4B; review-only snippets in shuffled {packing["target_tokens"]}-token pages; page source-token-weighted game means. UMAP 0.6 parallel Adam; {identity["n_neighbors"]} neighbors; repulsion {repulsion:g}. Coordinates are a projection, not original cosine distance.'})
+    pending=[seed for seed in args.seeds if str(seed) not in previous['maps']]
+    options=execution_options(args,len(pending))
+    if progress:progress.update({**progress.latest,'completed':len(args.seeds)-len(pending),'total':len(args.seeds),**options})
+    projection_start=time.perf_counter()
+    def report(info):
+        timings.update(info)
+        if progress:progress.update({**progress.latest,**info})
+    with tqdm(total=len(args.seeds),initial=len(args.seeds)-len(pending),desc='Projection perspectives',smoothing=0) as bar:
+        for seed,xy,stats in perspectives(profile_path,pending,neighbors=identity['n_neighbors'],
+                min_dist=args.min_dist,epochs=args.epochs,init=identity['init'],options=options,
+                repulsion=repulsion,
+                temporary_parent=output,report=report):
+            if seed not in pending or xy.shape!=(n,2) or not np.isfinite(xy).all():
+                raise ValueError('Invalid projection result or seed identity')
+            path=data/f'map-seed-{seed}.json'
+            save(path,{'xs':xy[:,0].tolist(),'ys':xy[:,1].tolist(),'appids':appids})
+            previous['maps'][str(seed)]={'sha256':file_sha(path)}
+            save(manifest_path,previous);timings['maps'].append(stats)
+            bar.update()
+            if progress:progress.update({**progress.latest,'phase':'layouts','completed':bar.n,'total':len(args.seeds),'last_map':stats})
+    timings['projection_wall_seconds']=time.perf_counter()-projection_start
+    execution={**options,**timings,'started_unix':time.time()-time.perf_counter()+started,
+        'projection_worker_sha256':file_sha(Path(__file__).with_name('map_projection.py'))}
+    if pending:previous['last_projection_execution']=execution
+    previous['last_export_execution']=execution
+    if progress:progress.update({**progress.latest,'phase':'bundling viewer'})
     # Bundle, do not alter the original Plotly dataset manifest or shared metadata.
     viewer = REPO / '12_plotly-map'
     for filename in ['index.html', 'index.js', 'index.css']:
@@ -194,12 +243,21 @@ def _export(args):
                     excluded_games=len(excluded), manifest_entries=entries,
                     note='Uses the existing Plotly app contract. Serve this directory over HTTP; the inherited Plotly CDN and images require network access.')
     save(manifest_path, previous)
+    timings['total_export_seconds']=time.perf_counter()-started
+    save(output/'export-timings.json',timings)
     print(f'Serve with: python3 -m http.server 8000 --directory {output}')
 
 
 def export(args):
     with writer(args.output.resolve(), 'export'):
-        _export(args)
+        progress=ProgressFile(args.output.resolve()/'export-progress.json')
+        progress.update({'status':'running','phase':'starting'},force=True)
+        try:_export(args,progress)
+        except BaseException as error:
+            progress.update({**progress.latest,'status':'interrupted' if isinstance(error,KeyboardInterrupt) else 'failed',
+                'error':f'{type(error).__name__}: {error}'},force=True)
+            raise
+        progress.update({**progress.latest,'status':'complete'},force=True)
 
 
 if __name__ == '__main__':
@@ -210,7 +268,14 @@ if __name__ == '__main__':
     p.add_argument('--neighbors', type=int, default=10)
     p.add_argument('--min-dist', type=float, default=.01)
     p.add_argument('--epochs', type=int, default=500)
+    p.add_argument('--map-workers',type=int,default=3,help='Simultaneous UMAP perspectives (default 3)')
+    p.add_argument('--threads-per-map',type=int,help='Numba threads per layout; default divides logical CPU cores between active workers')
+    p.add_argument('--neighbor-threads',type=int,help='Threads for the invocation-local shared neighbor search; default up to 24')
+    p.add_argument('--repulsion',type=float,default=4.,help='UMAP repulsion strength; default 4 from the bounded layout-quality comparison')
     a = p.parse_args()
     if a.neighbors < 2 or not 0 <= a.min_dist <= 1 or a.epochs < 1 or any(s < 0 for s in a.seeds) or len(set(a.seeds)) != len(a.seeds):
         p.error('Invalid UMAP settings or duplicate seeds')
+    if a.map_workers<1 or any(v is not None and v<1 for v in [a.threads_per_map,a.neighbor_threads]):
+        p.error('Worker and thread counts must be positive')
+    if not np.isfinite(a.repulsion) or a.repulsion<=0:p.error('Repulsion must be finite and positive')
     export(a)

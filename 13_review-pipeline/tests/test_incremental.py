@@ -12,6 +12,7 @@ from unittest.mock import patch
 import numpy as np
 import test_pipeline as fixtures
 Tokenizer = fixtures.Tokenizer
+fake_neighbors = fixtures.fake_neighbors
 from common import connect, digest, dumps, meta, pin, put, stage
 from source_sync import synchronize
 from snapshot import snapshot
@@ -223,12 +224,12 @@ class IncrementalTests(unittest.TestCase):
     def test_map_reuses_coordinates_for_metadata_but_refits_changed_profiles(self):
         self.complete()
         out=self.root/'map'
-        args=argparse.Namespace(run=self.run,output=out,seeds=[0,1],neighbors=10,min_dist=.01,epochs=10)
+        args=argparse.Namespace(run=self.run,output=out,seeds=[0,1],neighbors=10,min_dist=.01,epochs=10,map_workers=1)
         calls=[]
         class Projector:
             def __init__(self,**kwargs):calls.append(kwargs['random_state'])
             def fit_transform(self,x):return np.stack([np.arange(len(x)),np.asarray(x)[:,0]],axis=1)
-        with patch.dict('sys.modules',{'umap':types.SimpleNamespace(UMAP=Projector)}):
+        with patch.dict('sys.modules',{'umap':types.SimpleNamespace(UMAP=Projector,umap_=types.SimpleNamespace(nearest_neighbors=fixtures.fake_neighbors))}):
             export(args);self.assertEqual(len(calls),2)
             old=json.loads((out/'export.json').read_text())['identity']['profiles_sha256']
             self.edit_source(lambda db:db.execute('UPDATE gamelist SET name="New map title" WHERE appid=3'))
