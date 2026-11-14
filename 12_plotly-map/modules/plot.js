@@ -12,6 +12,7 @@ import { fetchAppJson } from "./network.js";
 import {
   renderSelectionDetails,
   renderSelectionError,
+  resetSelectionUi,
   showSelectionLoading
 } from "./ui-renderer.js";
 
@@ -76,7 +77,8 @@ function pointsFor(indices) {
 }
 
 function referencePoints() {
-  const pins = State.references.filter(pin => State.indexByAppId.has(pin.appid));
+  const pins = State.references.filter(pin => State.indexByAppId.has(pin.appid) &&
+    (State.filters.keepPins || isIndexVisible(State.indexByAppId.get(pin.appid))));
   return {
     ...pointsFor(pins.map(pin => State.indexByAppId.get(pin.appid))),
     marker: {
@@ -88,6 +90,43 @@ function referencePoints() {
   };
 }
 
+export function isIndexVisible(index) {
+  return State.visibleSet == null || State.visibleSet.has(index);
+}
+
+function backgroundPoints(searching = State.lastQuery.length >= 2) {
+  const indices = State.visibleIndices ?? Array.from({ length: State.n }, (_, i) => i);
+  return {
+    ...pointsFor(indices),
+    marker: {
+      size: indices.map(i => searching ? smallSize : State.baseSizes[i]),
+      color: indices.map(i => State.baseColors[i]),
+      line: { color: indices.map(i => State.baseLineColors[i]), width: 0.6 }
+    },
+    hoverlabel: {
+      bgcolor: indices.map(i => State.baseHoverColors[i]),
+      bordercolor: indices.map(i => State.baseHoverColors[i]),
+      font: { color: "#0b141a", family: "'Space Grotesk','Segoe UI',sans-serif" }
+    }
+  };
+}
+
+export function refreshFilteredPlot() {
+  if (!State.plotInitialized) return;
+  // Lock the current view before changing coordinates, otherwise autorange
+  // would jump to the bounds of each filtered subset.
+  const axes = plotDiv._fullLayout || plotDiv.layout;
+  if (axes?.xaxis?.range && axes?.yaxis?.range) Plotly.relayout(plotDiv, {
+    "xaxis.range": axes.xaxis.range.slice(), "yaxis.range": axes.yaxis.range.slice(),
+    "xaxis.autorange": false, "yaxis.autorange": false
+  });
+  const selected = State.selectedIndex;
+  if (selected != null && !isIndexVisible(selected) && !(State.filters.keepPins &&
+    State.references.some(pin => pin.appid === String(State.appids[selected])))) resetSelectionUi();
+  updateReferenceMarkers();
+  applySearch(State.lastQuery, { force: true });
+}
+
 export function buildPlotTraces() {
   const foreground = {
     x: [], y: [], text: [], customdata: [],
@@ -95,17 +134,8 @@ export function buildPlotTraces() {
   };
   return [
     {
-      x: State.xs, y: State.ys, text: State.labels,
-      customdata: State.appids.map(String),
-      hoverinfo: "text", mode: "markers", type: "scattergl",
-      marker: {
-        size: State.baseSizes, color: State.baseColors,
-        line: { color: State.baseLineColors, width: 0.6 }
-      },
-      hoverlabel: {
-        bgcolor: State.baseHoverColors, bordercolor: State.baseHoverColors,
-        font: { color: "#0b141a", family: "'Space Grotesk','Segoe UI',sans-serif" }
-      }
+      ...backgroundPoints(),
+      hoverinfo: "text", mode: "markers", type: "scattergl"
     },
     {
       ...foreground, name: "Search matches",
@@ -136,27 +166,32 @@ export function updateReferenceMarkers() {
 export function resetStyles() {
   if (!State.plotInitialized || !State.n) return;
   State.currentSizes = State.baseSizes.slice();
-  Plotly.restyle(plotDiv, { "marker.size": [State.currentSizes] }, [TRACE.background]);
+  restylePoints(backgroundPoints(false), TRACE.background);
   restylePoints(pointsFor([]), TRACE.search);
   if (State.selectedIndex != null) updateSelectionMarker(State.selectedIndex);
 }
 
-export function applySearch(query) {
+export function applySearch(query, { force = false } = {}) {
   if (!State.plotInitialized || !State.n) return;
   const q = normalizeSearchText(query);
   if (!q || q.length < 2) {
     State.lastQuery = q;
+    State.hiddenSearchCount = 0;
     State.searchResults = [];
     State.searchIndex = -1;
     resetStyles();
     return;
   }
-  if (q === State.lastQuery) return;
+  if (!force && q === State.lastQuery) return;
   State.lastQuery = q;
   const results = [];
+  State.hiddenSearchCount = 0;
   for (let i = 0; i < State.n; i++) {
     const text = State.labelsLower?.[i] ?? normalizeSearchText(State.labels[i]);
-    if (text.includes(q)) results.push(i);
+    if (text.includes(q)) {
+      if (isIndexVisible(i)) results.push(i);
+      else State.hiddenSearchCount++;
+    }
   }
   State.searchResults = results;
   State.searchIndex = -1;
@@ -164,7 +199,7 @@ export function applySearch(query) {
   for (const i of results) State.currentSizes[i] = highlightSize;
   // Keep coordinates and identity stable in the background. Matches are redrawn
   // in a later trace so background points cannot cover their highlight.
-  Plotly.restyle(plotDiv, { "marker.size": [Array(State.n).fill(smallSize)] }, [TRACE.background]);
+  restylePoints(backgroundPoints(true), TRACE.background);
   restylePoints(pointsFor(results), TRACE.search);
   if (State.selectedIndex != null) updateSelectionMarker(State.selectedIndex);
 }
@@ -173,6 +208,8 @@ export async function selectPointByIndex(idx, { recenter = false } = {}) {
   if (idx == null || !Number.isFinite(Number(idx))) return;
   const index = Number(idx);
   if (!Number.isInteger(index) || index < 0 || index >= State.n || State.datasetLoading) return;
+  if (!isIndexVisible(index) && !(State.filters.keepPins &&
+    State.references.some(pin => pin.appid === String(State.appids[index])))) return;
   const appid = Array.isArray(State.appids) ? State.appids[index] : null;
   if (appid == null) return;
   const label = State.labels[index];

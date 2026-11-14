@@ -9,5 +9,5 @@ if [[ -f "$OUTPUT_FILE" ]]; then
 fi
 
 echo "Compressing data directories..."
-tar --zstd -cf data.tar.zstd data/{1..9}
+tar --zstd -cf data.tar.zstd data/{1..9} data/filters
 echo "All files compressed successfully."

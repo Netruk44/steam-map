@@ -24,6 +24,7 @@
     <button id="clear-btn" type="button">Clear</button>
     <button id="zoom-in-btn" type="button">+</button>
     <button id="zoom-out-btn" type="button">-</button>
+    <button id="filters-btn" type="button" aria-controls="filters-panel" aria-expanded="false">Filters</button>
     <button id="references-btn" type="button" aria-controls="references-panel" aria-expanded="false"><img src="./icons/pin.svg" alt="" aria-hidden="true" /><span id="pins-button-label">Pins (0)</span></button>
     <button id="about-btn" type="button" aria-label="About this graph"><span aria-hidden="true">&#9881;</span></button>
   </div>
@@ -50,6 +51,52 @@
     <p id="references-hint">Select a game, then choose “Pin game”.</p>
     <div id="reference-list"></div>
     <p id="references-status" role="status"></p>
+  </section>
+
+  <section id="filters-panel" aria-labelledby="filters-title" hidden>
+    <div class="references-heading"><strong id="filters-title">Filter games</strong><button id="close-filters-btn" type="button">Close</button></div>
+    <p id="filters-count" role="status"></p>
+    <div id="filter-chips" aria-label="Active filters"></div>
+    <p id="filters-empty" hidden>No games match these filters. Adjust them or use Reset filters below. Pins may still be visible.</p>
+    <form id="filters-form" onsubmit="return false">
+      <details id="filter-years">
+        <summary>Release year</summary>
+        <p id="filter-years-status" role="status"></p><button id="filter-years-retry" type="button" hidden>Retry years</button>
+        <fieldset id="filter-years-fields" disabled>
+          <legend>Inclusive year range</legend>
+          <div class="filter-year-range"><label>From <input id="filter-from" type="number" min="1900" max="2199" step="1" placeholder="Any" /></label>
+          <label>To <input id="filter-to" type="number" min="1900" max="2199" step="1" placeholder="Any" /></label></div>
+          <p id="filter-year-error" role="status"></p>
+          <label><input id="filter-unknown-years" type="checkbox" /> Include unknown years in range</label>
+          <label><input id="filter-upcoming" type="checkbox" /> Include known upcoming releases in range</label>
+          <small>Years reflect stored release dates. Some older records have no release-status information.</small>
+        </fieldset>
+      </details>
+      <details id="filter-platforms">
+        <summary>Supported platforms</summary>
+        <p id="filter-platforms-status" role="status"></p><button id="filter-platforms-retry" type="button" hidden>Retry platforms</button>
+        <fieldset id="filter-platforms-fields" disabled>
+          <legend>Platform support</legend>
+          <label><input name="filter-platform" type="checkbox" value="1" /> Windows</label>
+          <label><input name="filter-platform" type="checkbox" value="2" /> macOS</label>
+          <label><input name="filter-platform" type="checkbox" value="4" /> Linux</label>
+          <label>Match <select id="filter-platform-mode"><option value="any">Any selected platform</option><option value="all">All selected platforms</option></select></label>
+        </fieldset>
+      </details>
+      <details id="filter-tags">
+        <summary>Tags</summary>
+        <p id="filter-tags-status" role="status"></p><button id="filter-tags-retry" type="button" hidden>Retry tags</button>
+        <fieldset id="filter-tags-fields" disabled>
+          <legend>Community tags</legend>
+          <label>Match <select id="filter-tag-mode"><option value="all">All included tags</option><option value="any">Any included tag</option></select></label>
+          <label>Find tags <input id="filter-tag-search" type="search" placeholder="Search tags…" /></label>
+          <small id="filter-tags-summary"></small>
+          <div id="filter-tag-options"></div>
+        </fieldset>
+      </details>
+      <label class="filter-pin-option"><input id="filters-keep-pins" type="checkbox" checked /> Keep pins outside filters visible</label>
+      <button id="reset-filters-btn" type="button">Reset filters</button>
+    </form>
   </section>
 
   <div id="plot" style="width:100vw; height:100vh;"></div>

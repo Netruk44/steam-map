@@ -31,6 +31,63 @@ The [review pipeline](../13_review-pipeline/README.md) exports full processed da
 
 The latest [suppressed-order paging map comparison](outputs/suppressed-pages-v1/report/index.html) is complete: 63 games and the matched 3,137-review pilot, comparing newly encoded pages ordered by length-suppressed snippets with the prior PCA/shuffle pages. Eighteen profile constructions have five seeds each. [Read the findings](../docs/2026/35_length-suppressed-paging-and-maps.md) or [inspect page contents](outputs/suppressed-pages-v1/report/pages.html). This pilot-sized comparison is separate from the full-review v2 map below.
 
+## Lazy filters
+
+The main viewer supports inclusive release-year ranges, Windows/macOS/Linux
+(any/all), and included community tags (any/all) plus excluded tags. Categories
+combine with AND. Missing years can be included explicitly; missing platform or
+required-tag metadata does not match. Upcoming releases are excluded from active
+year ranges unless enabled. Existing exports without `coming_soon` retain an
+unknown release status rather than guessing from a date string.
+
+The Filters button downloads no index data. Expanding a category fetches a tiny
+manifest and only that category's JSON. Concurrent requests are shared, successful
+loads are cached in memory, and failed loads offer Retry without changing the
+current filters. Filter settings persist across dataset changes within the visit.
+Reset filters leaves search and saved pins intact. Search operates within filters
+and reports hidden title matches. Pins outside filters remain visible by default,
+are labelled in the Pins list, and can be hidden with the panel's checkbox.
+
+Generate indexes after exporting game details:
+
+```sh
+cd 12_plotly-map
+python3 make_filter_indexes.py --data-dir data
+# Prefer the source DB when available, to preserve explicit release status:
+python3 make_filter_indexes.py --db ../steam_qwen3.db --data-dir data
+```
+
+Outputs live in the ignored `data/filters/` directory: a version-1 manifest,
+content-hashed category JSON files, and gzip companions. Install the optional
+Python `brotli` package to also generate `.br` files and report Brotli sizes.
+Upload the new category files before their manifest; retain old hashes while
+cached manifests may reference them. Configure the host to revalidate
+`manifest.json` and cache hashed files long-term. Enable HTTP compression (or
+serve the companions with the correct `Content-Encoding` and `Vary:
+Accept-Encoding` headers); simply uploading `.gz`/`.br` files does not enable
+compression. The data archive script now includes `data/filters`.
+
+Measured on the current export (231,339 games):
+
+| Category | Raw bytes | Gzip bytes | Brotli bytes (quality 9) |
+| --- | ---: | ---: | ---: |
+| Years | 6,218,661 | 650,696 | 654,187 |
+| Platforms | 2,715,990 | 607,900 | 509,382 |
+| Tags | 20,022,915 | 6,712,136 | 5,498,428 |
+
+These sizes support keeping tags separate. Brotli was measured with Node's
+built-in compressor; raw JSON parsing in that local runtime took about 5–20 ms
+per category, excluding fetch, decompression, and membership-set construction.
+Actual browser performance depends on the device.
+
+Validation:
+
+```sh
+python3 -m unittest discover -s 12_plotly-map/tests -p 'test_filter_indexes.py' -v
+node --experimental-default-type=module 12_plotly-map/tests/filters.test.mjs
+node --experimental-default-type=module 12_plotly-map/tests/map-markers.test.mjs
+```
+
 ## Bounded whole-review / section comparison
 
 **[Bounded map v2](outputs/bounded-map-v2/report/index.html)** uses all 20,500 eligible stored reviews for the same 63 games. It adds [review-level evidence](outputs/bounded-map-v2/report/evidence.html) for the recurring unusual relationships and related-game controls, with links from the selected game to its cases. [Read the evidence findings](../docs/2026/31_review-relationship-evidence.md). V2 reuses the completed full-bank vectors and forty maps; it does not regenerate embeddings or alter their geometry. Large frozen generation artifacts use relative symlinks to `outputs/bounded-map-all`, so keep that sibling directory.

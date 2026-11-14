@@ -8,6 +8,7 @@ import { fetchJson, normalizeSearchText } from "./modules/utils.js";
 import { hydrateSharedArrays, loadSharedData } from "./modules/network.js";
 import { initSearchResults } from "./modules/search-results.js";
 
+import { initFilters, refreshFilters } from "./modules/filters.js";
 import { initReferences, renderReferences } from "./modules/references.js";
 
 const plotDiv = document.getElementById("plot");
@@ -58,6 +59,7 @@ initImagePopover({ bannerEl: banner });
 initPlot({ plotDiv });
 initTouchZoom({ plotDiv });
 initReferences();
+initFilters();
 
 async function loadDataset(datasetId) {
   if (State.datasetLoading) return;
@@ -92,6 +94,7 @@ async function loadDataset(datasetId) {
     State.reviewScores = shared.scoresArr;
     State.n = State.labels.length;
     recomputeBaseStyles();
+    refreshFilters({ renderPlot: false });
     searchBox.value = "";
     searchDropdown.hidden = true;
     searchBox.setAttribute("aria-expanded", "false");
@@ -121,6 +124,7 @@ async function loadDataset(datasetId) {
     setDatasetStatus("");
   } finally {
     State.datasetLoading = false;
+    refreshFilters();
     datasetLoadBtn.disabled = false;
     renderReferences();
   }

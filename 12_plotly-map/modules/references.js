@@ -1,11 +1,15 @@
 import { State } from "./state.js";
-import { selectPointByIndex, updateReferenceMarkers } from "./plot.js";
+import { selectPointByIndex, isIndexVisible, refreshFilteredPlot } from "./plot.js";
 import { loadReferences, saveReferences, referenceSymbols, referenceColors } from "./reference-store.js";
 
 const $ = id => document.getElementById(id);
 
 function setPanelOpen(open) {
   $("references-panel").hidden = !open;
+  if (open) {
+    document.getElementById("filters-panel").hidden = true;
+    document.getElementById("filters-btn").setAttribute("aria-expanded", "false");
+  }
   $("references-btn").setAttribute("aria-expanded", String(open));
 }
 
@@ -16,7 +20,7 @@ function commit({ render = true } = {}) {
   } catch {
     $("references-status").textContent = "Pins work for this visit, but could not be saved in this browser.";
   }
-  updateReferenceMarkers();
+  refreshFilteredPlot();
   if (render) renderReferences();
 }
 
@@ -37,12 +41,12 @@ export function renderReferences() {
     const jump = document.createElement("button");
     jump.className = "reference-jump";
     jump.textContent = title;
-    jump.disabled = index == null || State.datasetLoading;
+    jump.disabled = index == null || State.datasetLoading || (!State.filters.keepPins && !isIndexVisible(index));
     jump.addEventListener("click", () => selectPointByIndex(index, { recenter: true }));
     row.append(jump);
-    if (index == null) {
+    if (index == null || !isIndexVisible(index)) {
       const missing = document.createElement("small");
-      missing.textContent = "Unavailable in this dataset";
+      missing.textContent = index == null ? "Unavailable in this dataset" : "Outside filters";
       row.append(missing);
     }
     const controls = document.createElement("div");

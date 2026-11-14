@@ -18,7 +18,8 @@ function setSearchDropdownVisible(visible) {
   searchBox.setAttribute("aria-expanded", visible ? "true" : "false");
 }
 
-function renderSearchResults() {
+export function renderSearchResults({ reveal = true } = {}) {
+  if (!searchBox) return;
   const query = State.lastQuery || "";
   const results = Array.isArray(State.searchResults) ? State.searchResults : [];
   if (!query || query.length < 2) {
@@ -32,7 +33,7 @@ function renderSearchResults() {
   }
   const total = results.length;
   const activeIndex = State.searchIndex;
-  searchCountEl.textContent = `${total} match${total === 1 ? "" : "es"}`;
+  searchCountEl.textContent = `${total} match${total === 1 ? "" : "es"}${State.hiddenSearchCount ? ` · ${State.hiddenSearchCount} hidden by filters` : ""}`;
   searchResultsEl.innerHTML = "";
   results.forEach((idx, i) => {
     const absoluteIndex = i;
@@ -52,7 +53,7 @@ function renderSearchResults() {
   searchMoreEl.hidden = true;
   searchPrevBtn.disabled = activeIndex <= 0;
   searchNextBtn.disabled = total === 0 || activeIndex >= total - 1;
-  setSearchDropdownVisible(true);
+  if (reveal) setSearchDropdownVisible(true);
 }
 
 function setSearchIndex(nextIndex, { select = false, recenter = false } = {}) {
@@ -87,7 +88,7 @@ export function initSearchResults(elements) {
   searchBox.addEventListener("input", debouncedSearch);
   searchBox.addEventListener("focus", () => {
     const hasResults = Array.isArray(State.searchResults) && State.searchResults.length > 0;
-    if (hasResults) renderSearchResults();
+    if (hasResults || State.lastQuery.length >= 2) renderSearchResults();
   });
   searchBox.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") {

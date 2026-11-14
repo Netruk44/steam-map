@@ -128,6 +128,7 @@ def _extract_fields(app_data: Dict[str, Any], appid: int) -> Dict[str, Any]:
         "screenshots": screenshots,
         "categories": categories,
         "release_date": release_date,
+        "coming_soon": (app_data.get("release_date") or {}).get("coming_soon"),
     }
 
 

@@ -1,8 +1,15 @@
+import { defaultFilters } from "./filters-core.js";
+
 export const State = {
   sharedByAppId: null,
   sharedLoadPromise: null,
   indexByAppId: new Map(),
   references: [],
+  filters: defaultFilters(),
+  filterIndexes: {},
+  visibleIndices: null,
+  visibleSet: null,
+  hiddenSearchCount: 0,
   xs: [],
   ys: [],
   labels: [],

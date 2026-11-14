@@ -1,6 +1,7 @@
 // Run with: node --experimental-default-type=module 12_plotly-map/tests/map-markers.test.mjs
 import assert from 'node:assert/strict';
 import { initImagePopover } from '../modules/ui-popover.js';
+import { defaultFilters } from '../modules/filters-core.js';
 import { State } from '../modules/state.js';
 import { TRACE } from '../modules/config.js';
 import { buildPlotTraces, recomputeBaseStyles, initPlot, applySearch, resetStyles,
@@ -25,7 +26,7 @@ export async function runMarkerTests() {
   initImagePopover({bannerEl: element()});
   initPlot({ plotDiv: plot });
   try {
-    Object.assign(State, { xs: [0, 0, 0], ys: [0, 0, 0], appids: [90, 10, 30],
+    Object.assign(State, { filters: defaultFilters(), visibleIndices: null, visibleSet: null, xs: [0, 0, 0], ys: [0, 0, 0], appids: [90, 10, 30],
       labels: ['Background', 'Target one', 'Target two'], labelsLower: ['background', 'target one', 'target two'],
       totalReviews: [100, 100, 100], reviewScores: [90, 90, 90], n: 3,
       references: [{appid: '30', label: 'Target two', symbol: 'diamond', color: '#ffcc33'}],
