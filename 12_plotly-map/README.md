@@ -1,3 +1,28 @@
+## Main Steam map viewer
+
+Serve this folder over HTTP and open `index.html`. The main viewer pins Plotly.js
+4.2.0 from the Plotly CDN. It uses four `scattergl` traces in drawing order:
+background games, search matches, saved pins, and the active selection outline.
+Search matches are redrawn in the foreground rather than recolored in place.
+All trace clicks resolve Steam app IDs through the active dataset lookup.
+
+Select a game and click **Pin game**. The **Pins** toolbar button opens the saved
+list, where each game can be centered, given a built-in symbol and custom color,
+or removed. Pins use versioned browser local storage and survive clearing search,
+reloading, and changing datasets. Games absent from a dataset stay in the list
+with an unavailable message. Storage failures leave pins usable for the visit.
+
+Marker regression checks (Node 22+):
+
+```sh
+node --experimental-default-type=module 12_plotly-map/tests/map-markers.test.mjs
+```
+
+These cover search clearing, trace-local click identity, stale selection requests,
+pin remapping across datasets, and malformed or unavailable browser storage.
+Browser checks should additionally exercise dense overlap, pan/zoom, saved pin
+appearance, and narrow viewports with the real Plotly bundle.
+
 # Plotly game maps
 
 The [review pipeline](../13_review-pipeline/README.md) exports full processed datasets in this application's `{xs,ys,appids}` format, with shared metadata, game shards and a configured copy of this viewer. Its exports do not replace the existing dataset manifest. Use `export_map.py` after pooling, then serve the generated directory over HTTP.

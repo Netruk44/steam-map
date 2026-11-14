@@ -2,7 +2,7 @@
   <meta charset="UTF-8" />
   <title>Steam Game Map</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
-  <script src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>
+  <script src="https://cdn.plot.ly/plotly-4.2.0.min.js"></script>
   <link rel="stylesheet" href="./index.css">
 </head>
 <body>
@@ -24,6 +24,7 @@
     <button id="clear-btn" type="button">Clear</button>
     <button id="zoom-in-btn" type="button">+</button>
     <button id="zoom-out-btn" type="button">-</button>
+    <button id="references-btn" type="button" aria-controls="references-panel" aria-expanded="false"><img src="./icons/pin.svg" alt="" aria-hidden="true" /><span id="pins-button-label">Pins (0)</span></button>
     <button id="about-btn" type="button" aria-label="About this graph"><span aria-hidden="true">&#9881;</span></button>
   </div>
 
@@ -38,8 +39,18 @@
       </div>
       <div id="selection-images" class="banner-strip"></div>
     </div>
-    <button id="open-link-btn" type="button" disabled>Open store page</button>
+    <div class="selection-actions">
+      <button id="pin-reference-btn" type="button">Pin game</button>
+      <button id="open-link-btn" type="button" disabled>Open store page</button>
+    </div>
   </div>
+
+  <section id="references-panel" aria-labelledby="references-title" hidden>
+    <div class="references-heading"><strong id="references-title">Pinned games</strong><button id="close-references-btn" type="button">Close</button></div>
+    <p id="references-hint">Select a game, then choose “Pin game”.</p>
+    <div id="reference-list"></div>
+    <p id="references-status" role="status"></p>
+  </section>
 
   <div id="plot" style="width:100vw; height:100vh;"></div>
 

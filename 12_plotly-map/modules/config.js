@@ -53,8 +53,11 @@ export const config = {
   scrollZoom: true,
   displaylogo: false,
   modeBarButtonsToRemove: [
-    "select2d", "lasso2d", "zoom2d", "pan2d", "toImage",
+    "sendChartToCloud", "select2d", "lasso2d", "zoom2d", "pan2d", "toImage",
     "zoomIn2d", "zoomOut2d", "autoScale2d"
   ],
   responsive: true
 };
+
+// Trace order is also the WebGL drawing order.
+export const TRACE = Object.freeze({ background: 0, search: 1, references: 2, selection: 3 });

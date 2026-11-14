@@ -1,3 +1,4 @@
+import { TRACE } from "./config.js";
 import { State } from "./state.js";
 import { hideImagePopover, wireImagePreview } from "./ui-popover.js";
 
@@ -49,6 +50,7 @@ export function toggleAbout(show) {
 }
 
 export function resetSelectionUi() {
+  State.selectionRequestId++;
   State.pendingSelection = null;
   State.selectedIndex = null;
   if (State.plotInitialized) {
@@ -56,7 +58,7 @@ export function resetSelectionUi() {
       x: [[]],
       y: [[]],
       "marker.size": [[]]
-    }, [1]);
+    }, [TRACE.selection]);
   }
   bannerTitle.textContent = "Select a point";
   bannerDetail.textContent = "";
@@ -66,6 +68,7 @@ export function resetSelectionUi() {
   bannerTags.innerHTML = "";
   openLinkBtn.disabled = true;
   banner.hidden = true;
+  document.dispatchEvent(new Event("map-selection-change"));
   hideImagePopover();
 }
 
@@ -78,6 +81,7 @@ export function showSelectionLoading({ label }) {
   bannerTags.innerHTML = "";
   openLinkBtn.disabled = false;
   banner.hidden = false;
+  document.dispatchEvent(new Event("map-selection-change"));
 }
 
 export function renderSelectionError(appid, label) {

@@ -8,6 +8,8 @@ import { fetchJson, normalizeSearchText } from "./modules/utils.js";
 import { hydrateSharedArrays, loadSharedData } from "./modules/network.js";
 import { initSearchResults } from "./modules/search-results.js";
 
+import { initReferences, renderReferences } from "./modules/references.js";
+
 const plotDiv = document.getElementById("plot");
 const searchBox = document.getElementById("search-box");
 const searchWrap = document.querySelector(".search-wrap");
@@ -55,6 +57,7 @@ initUiRenderer({
 initImagePopover({ bannerEl: banner });
 initPlot({ plotDiv });
 initTouchZoom({ plotDiv });
+initReferences();
 
 async function loadDataset(datasetId) {
   if (State.datasetLoading) return;
@@ -65,6 +68,7 @@ async function loadDataset(datasetId) {
   }
   State.datasetLoading = true;
   datasetLoadBtn.disabled = true;
+  renderReferences();
   setDatasetStatus("Loading…");
   setDatasetError("");
   try {
@@ -88,6 +92,9 @@ async function loadDataset(datasetId) {
     State.reviewScores = shared.scoresArr;
     State.n = State.labels.length;
     recomputeBaseStyles();
+    searchBox.value = "";
+    searchDropdown.hidden = true;
+    searchBox.setAttribute("aria-expanded", "false");
     State.lastQuery = "";
     State.searchResults = [];
     State.searchIndex = -1;
@@ -105,6 +112,7 @@ async function loadDataset(datasetId) {
       await Plotly.react(plotDiv, traces, layout, config);
     }
     State.activeDatasetId = manifestEntry.id;
+    renderReferences();
     setDatasetStatus(`Currently using: ${manifestEntry.label}`);
     localStorage.setItem(datasetStorageKey, State.activeDatasetId);
   } catch (err) {
@@ -114,6 +122,7 @@ async function loadDataset(datasetId) {
   } finally {
     State.datasetLoading = false;
     datasetLoadBtn.disabled = false;
+    renderReferences();
   }
 }
 
