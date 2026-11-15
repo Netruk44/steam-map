@@ -40,3 +40,4 @@ experiments/**/outputs/*
 
 datasets/
 .kopiaignore
+*.tar.gz

@@ -749,8 +749,16 @@ body {
 .filter-year-range input { width: 100%; min-width: 0; }
 #filter-chips { display: flex; gap: 5px; flex-wrap: wrap; }
 #filter-chips button { font-size: 12px; }
-#filter-tag-options { max-height: 240px; overflow-y: auto; }
+#filter-tag-options, #filter-review-options { max-height: 240px; overflow-y: auto; }
 .filter-tag-row { display: flex; align-items: center; gap: 5px; margin: 6px 0; font-size: 12px; }
 .filter-tag-row span { flex: 1; overflow-wrap: anywhere; }
 .filter-pin-option { display: block; margin: 14px 0; font-size: 12px; }
 #filters-count, #filters-empty { font-size: 13px; }
+
+.filter-tag-row .review-color-swatch {
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  border: 1px solid rgba(217, 230, 242, 0.3);
+}

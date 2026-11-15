@@ -57,7 +57,7 @@
     <div class="toolbar-panel-heading"><strong id="filters-title">Filter games</strong><button id="close-filters-btn" type="button">Close</button></div>
     <p id="filters-count" role="status"></p>
     <div id="filter-chips" aria-label="Active filters"></div>
-    <p id="filters-empty" hidden>No games match these filters. Adjust them or use Reset filters below. Pins may still be visible.</p>
+    <p id="filters-empty" hidden>No games match these filters. Adjust them or use Reset filters below.</p>
     <form id="filters-form" onsubmit="return false">
       <details id="filter-years">
         <summary>Release year</summary>
@@ -69,7 +69,7 @@
           <p id="filter-year-error" role="status"></p>
           <label><input id="filter-unknown-years" type="checkbox" /> Include unknown years in range</label>
           <label><input id="filter-upcoming" type="checkbox" /> Include known upcoming releases in range</label>
-          <small>Years reflect stored release dates. Some older records have no release-status information.</small>
+          <small>Some games may have no release status information.</small>
         </fieldset>
       </details>
       <details id="filter-platforms">
@@ -94,6 +94,26 @@
           <div id="filter-tag-options"></div>
         </fieldset>
       </details>
+      <details id="filter-reviews">
+        <summary>Review rating</summary>
+        <p id="filter-reviews-status" role="status"></p>
+        <fieldset id="filter-reviews-fields" disabled>
+          <legend>Steam review summary</legend>
+          <div id="filter-review-options"></div>
+        </fieldset>
+      </details>
+      <details id="filter-review-count">
+        <summary>Number of reviews</summary>
+        <fieldset id="filter-review-count-fields" disabled>
+          <legend>Inclusive review count range</legend>
+          <div class="filter-year-range">
+            <label>Minimum reviews <input id="filter-review-min" type="number" min="0" max="9007199254740991" step="1" placeholder="Any" /></label>
+            <label>Maximum reviews <input id="filter-review-max" type="number" min="0" max="9007199254740991" step="1" placeholder="Any" /></label>
+          </div>
+          <p id="filter-review-count-error" role="status"></p>
+          <label><input id="filter-unknown-review-counts" type="checkbox" /> Include unknown counts in range</label>
+        </fieldset>
+      </details>
       <label class="filter-pin-option"><input id="filters-keep-pins" type="checkbox" checked /> Keep pins outside filters visible</label>
       <button id="reset-filters-btn" type="button">Reset filters</button>
     </form>
@@ -107,9 +127,6 @@
       <button id="close-about-btn" type="button" aria-label="Close about panel">Close</button>
       <h2 id="about-title">Steam Game Map</h2>
       <p id="about-intro">An experiment in Steam game discovery.</p>
-      <!--<h3>IMPORTANT: Early Work In Progress!</h3>
-      <p>This whole thing is still a work-in-progress. Lots of data isn't fetched and/or processed yet, so current positions might look a little strange.</p>
-      <p>It's going to take a while for all of the data to process, so while I'm sitting around waiting for the math to math I keep poking and changing things. If things are broken, you might need to force a hard refresh in your browser (shift-refresh) for things to actually update for you.</p>-->
       <div class="dataset-section" aria-label="Dataset selector">
         <h3>Settings</h3>
         <div class="dataset-field">

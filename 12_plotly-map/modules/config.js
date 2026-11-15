@@ -60,4 +60,4 @@ export const config = {
 };
 
 // Trace order is also the WebGL drawing order.
-export const TRACE = Object.freeze({ background: 0, search: 1, references: 2, selection: 3 });
+export const TRACE = Object.freeze({ background: 0, references: 1, search: 2, selection: 3 });

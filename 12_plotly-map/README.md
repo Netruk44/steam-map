@@ -5,7 +5,7 @@ Serve this directory or a generated export over HTTP. The viewer uses Plotly.js
 The original dataset manifest/data stay here; production exports bundle a configured
 copy using [stage 08](../08_map-export/README.md).
 
-Four scattergl traces draw background games, search matches, saved pins and active
+Four scattergl traces draw background games, saved pins, search matches and active
 selection. Clicks resolve app IDs through the active dataset. Pins persist in
 versioned browser local storage, survive search/reset/dataset changes and retain
 unavailable games. Their symbols/colors can be edited in the Pins panel. Browser
@@ -16,10 +16,23 @@ upcoming/unknown release status, platform/tag any/all/exclusions and searching
 within the filtered population. A failed category load can be retried. The exporter
 builds these files from the same eligible metadata snapshot as its map.
 
+Review rating has Include/Exclude buttons for each Steam summary category. Included
+ratings combine with OR; an excluded rating always fails. Selecting Include clears
+Exclude for that rating and vice versa. Number of reviews accepts an inclusive
+minimum and/or maximum (zero is valid), with an option to include unknown counts.
+Negative, absent, or invalid counts remain unknown rather than becoming zero.
+These two groups combine with every other active filter using AND and survive
+dataset switches. They use `review_score` and `total_reviews` already in
+`data/shared.json`, so opening them fetches no extra indexes. Counts represent
+all Steam reviews in that stored snapshot, not processed review/page coverage.
+The existing stage-08 exporter and legacy shared-data builder already export both
+fields; no database change, index rebuild, or new processing run is needed.
+
 ```sh
 python3 -m http.server 8000 --directory 12_plotly-map
 node 12_plotly-map/tests/map-markers.test.mjs
 node 12_plotly-map/tests/filters.test.mjs
+node 12_plotly-map/tests/review-filters.test.mjs
 08_map-export/.venv/bin/python 08_map-export/build_filters.py --data-dir 12_plotly-map/data
 ```
 

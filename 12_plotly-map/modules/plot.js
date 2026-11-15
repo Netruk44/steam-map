@@ -137,11 +137,11 @@ export function buildPlotTraces() {
       ...backgroundPoints(),
       hoverinfo: "text", mode: "markers", type: "scattergl"
     },
+    { ...foreground, name: "Pins", ...referencePoints() },
     {
       ...foreground, name: "Search matches",
       marker: { size: highlightSize, color: highlightColor, line: { color: "#0b141a", width: 1.5 } }
     },
-    { ...foreground, name: "Pins", ...referencePoints() },
     {
       ...foreground, name: "Selection",
       marker: {

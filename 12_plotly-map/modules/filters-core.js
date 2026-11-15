@@ -1,11 +1,35 @@
+// Steam summary categories are mutually exclusive; included ratings use OR.
+export const reviewRatings = [
+  ['9', 'Overwhelmingly Positive'], ['8', 'Very Positive'], ['7', 'Positive'],
+  ['6', 'Mostly Positive'], ['5', 'Mixed'], ['4', 'Mostly Negative'],
+  ['3', 'Negative'], ['2', 'Very Negative'], ['1', 'Overwhelmingly Negative'],
+  ['0', 'Unrated / no reviews'], ['unknown', 'Unknown rating']
+];
+
+function nonnegativeInteger(value) {
+  if (!['number', 'string'].includes(typeof value) || typeof value === 'string' && !value.trim()) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= 0 ? number : null;
+}
+
+export function normalizeReviewSummary(summary) {
+  const count = nonnegativeInteger(summary?.total_reviews);
+  const score = nonnegativeInteger(summary?.review_score);
+  return { count, rating: count === 0 ? '0' : score != null && score <= 9 ? String(score) : 'unknown' };
+}
+
 export function defaultFilters() {
   return { from: null, to: null, unknownYears: false, upcoming: false,
-    platforms: [], platformMode: 'any', tags: [], tagMode: 'all', excludedTags: [], keepPins: true };
+    platforms: [], platformMode: 'any', tags: [], tagMode: 'all', excludedTags: [],
+    reviewRatings: [], excludedReviewRatings: [], minReviews: null, maxReviews: null,
+    unknownReviewCounts: false, keepPins: true };
 }
 
 export function activeFilterCount(filters) {
   return Number(filters.from != null || filters.to != null) + Number(filters.platforms.length > 0)
-    + Number(filters.tags.length > 0 || filters.excludedTags.length > 0);
+    + Number(filters.tags.length > 0 || filters.excludedTags.length > 0)
+    + Number(filters.reviewRatings.length > 0 || filters.excludedReviewRatings.length > 0)
+    + Number(filters.minReviews != null || filters.maxReviews != null);
 }
 
 export function decodeFilterIndex(raw, kind) {
@@ -54,7 +78,7 @@ export function createFilterLoader(fetcher = fetch) {
   };
 }
 
-export function matchesFilters(appid, filters, indexes) {
+export function matchesFilters(appid, filters, indexes, reviewSummary) {
   const id = String(appid);
   if (filters.from != null || filters.to != null) {
     if (!indexes.years) throw new Error('Year filters have not loaded');
@@ -74,6 +98,15 @@ export function matchesFilters(appid, filters, indexes) {
     const hasTag = tag => indexes.tags.get(tag)?.apps.has(id) || false;
     if (filters.tags.length && (filters.tagMode === 'all' ? !filters.tags.every(hasTag) : !filters.tags.some(hasTag))) return false;
     if (filters.excludedTags.some(hasTag)) return false;
+  }
+  if (filters.reviewRatings.length || filters.excludedReviewRatings.length || filters.minReviews != null || filters.maxReviews != null) {
+    const { rating, count } = normalizeReviewSummary(reviewSummary);
+    if (filters.reviewRatings.length && !filters.reviewRatings.includes(rating)) return false;
+    if (filters.excludedReviewRatings.includes(rating)) return false;
+    if (filters.minReviews != null || filters.maxReviews != null) {
+      if (count == null) { if (!filters.unknownReviewCounts) return false; }
+      else if (filters.minReviews != null && count < filters.minReviews || filters.maxReviews != null && count > filters.maxReviews) return false;
+    }
   }
   return true;
 }
