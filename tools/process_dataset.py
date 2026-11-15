@@ -64,7 +64,7 @@ def main(argv=None):
         if migration and json.loads(migration[0])!='complete':
             parser.error('Catalogue migration is incomplete; resume/validate migration before processing')
     if args.work_dir:validate_destination(args.work_dir,upstream=upstream)
-    for flag in ['--output','--unresolved-jsonl','--quality-output']:
+    for flag in ['--output','--deployment-bundle','--unresolved-jsonl','--quality-output']:
         for i,arg in enumerate(remaining):
             target=remaining[i+1] if arg==flag and i+1<len(remaining) else arg.split('=',1)[1] if arg.startswith(flag+'=') else None
             if target is not None:

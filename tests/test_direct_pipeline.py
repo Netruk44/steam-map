@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -75,8 +76,16 @@ class DirectPipelineTests(unittest.TestCase):
                 raw.execute('UPDATE appdetails SET datajson=? WHERE appid=1',('{"type":"game","release_date":{"date":"2030","coming_soon":true}}',))
             raw.close()
             output=self.root/'map'
-            export_args=argparse.Namespace(run=self.work,output=output,seeds=[0],neighbors=2,min_dist=.01,epochs=10)
+            bundle=self.root/'deployment.tar.gz'
+            export_args=argparse.Namespace(run=self.work,output=output,seeds=[0],neighbors=2,min_dist=.01,epochs=10,
+                deployment_bundle=bundle)
             export(export_args)
+            with tarfile.open(bundle,'r:gz') as archive:
+                self.assertEqual(archive.extractfile('data/map-seed-0.json').read(),(output/'data/map-seed-0.json').read_bytes())
+                self.assertEqual(archive.extractfile('modules/config.js').read(),(output/'modules/config.js').read_bytes())
+                self.assertIn('data/filters/manifest.json',archive.getnames())
+                self.assertNotIn('profiles.npy',archive.getnames())
+                self.assertNotIn('export.json',archive.getnames())
             first=(output/'data/map-seed-0.json').read_bytes()
             manifest=json.loads((output/'data/filters/manifest.json').read_text())
             years=json.loads((output/'data/filters'/manifest['categories']['years']['url']).read_text())
@@ -86,9 +95,11 @@ class DirectPipelineTests(unittest.TestCase):
             db.close()
             self.path.rename(renamed)
             self.path=renamed
+            bundle.unlink()
             with bind(renamed,self.root/'other-work') as another:
                 export_args.run=another
                 export(export_args)
+                self.assertTrue(bundle.is_file())
                 self.assertEqual((output/'data/map-seed-0.json').read_bytes(),first)
                 # The CPU helper opens the physical file independently, as
                 # actual packing threads do, without inheriting a connection.

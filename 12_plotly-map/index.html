@@ -24,8 +24,8 @@
     <button id="clear-btn" type="button">Clear</button>
     <button id="zoom-in-btn" type="button">+</button>
     <button id="zoom-out-btn" type="button">-</button>
-    <button id="filters-btn" type="button" aria-controls="filters-panel" aria-expanded="false">Filters</button>
-    <button id="references-btn" type="button" aria-controls="references-panel" aria-expanded="false"><img src="./icons/pin.svg" alt="" aria-hidden="true" /><span id="pins-button-label">Pins (0)</span></button>
+    <button id="filters-btn" type="button" aria-label="Filters (0 active)" title="Filters (0 active)" aria-controls="filters-panel" aria-expanded="false"><img src="./icons/filter.svg" alt="" aria-hidden="true" /><span id="filters-button-count" aria-hidden="true">(0)</span></button>
+    <button id="references-btn" type="button" aria-label="Pins (0)" title="Pins (0)" aria-controls="references-panel" aria-expanded="false"><img src="./icons/pin.svg" alt="" aria-hidden="true" /><span id="pins-button-label" aria-hidden="true">(0)</span></button>
     <button id="about-btn" type="button" aria-label="About this graph"><span aria-hidden="true">&#9881;</span></button>
   </div>
 
@@ -46,15 +46,15 @@
     </div>
   </div>
 
-  <section id="references-panel" aria-labelledby="references-title" hidden>
-    <div class="references-heading"><strong id="references-title">Pinned games</strong><button id="close-references-btn" type="button">Close</button></div>
+  <section id="references-panel" class="toolbar-panel" aria-labelledby="references-title" hidden>
+    <div class="toolbar-panel-heading"><strong id="references-title">Pinned games</strong><button id="close-references-btn" type="button">Close</button></div>
     <p id="references-hint">Select a game, then choose “Pin game”.</p>
     <div id="reference-list"></div>
     <p id="references-status" role="status"></p>
   </section>
 
-  <section id="filters-panel" aria-labelledby="filters-title" hidden>
-    <div class="references-heading"><strong id="filters-title">Filter games</strong><button id="close-filters-btn" type="button">Close</button></div>
+  <section id="filters-panel" class="toolbar-panel" aria-labelledby="filters-title" hidden>
+    <div class="toolbar-panel-heading"><strong id="filters-title">Filter games</strong><button id="close-filters-btn" type="button">Close</button></div>
     <p id="filters-count" role="status"></p>
     <div id="filter-chips" aria-label="Active filters"></div>
     <p id="filters-empty" hidden>No games match these filters. Adjust them or use Reset filters below. Pins may still be visible.</p>

@@ -6,12 +6,49 @@ import json
 from pathlib import Path
 import re
 import shutil
+import tarfile
+import tempfile
 import time
 import numpy as np
 from tqdm import tqdm
 from common import (REPO, GAME_PREDICATE, GAME_TYPE_PREDICATE, BANNED_CONTENT_PREDICATE,
     BANNED_CONTENT_DESCRIPTORS, connect, digest, dumps, file_sha, meta, population, primary_tables, save, writer, check_vectors, ProgressFile, table_exists)
 from map_projection import execution_options, perspectives
+
+
+VIEWER_FILES = ('index.html', 'index.js', 'index.css')
+VIEWER_DIRECTORIES = ('modules', 'icons')
+DEPLOYMENT_PATHS = (*VIEWER_FILES, *VIEWER_DIRECTORIES, 'data')
+
+
+def deployment_destination(output, destination):
+    from shared.storage.paths import validate_destination
+    destination = validate_destination(destination)
+    output = output.resolve()
+    if destination == output or output in destination.parents:
+        raise ValueError('Deployment bundle must be outside the export directory')
+    if not destination.parent.is_dir():
+        raise ValueError('Deployment bundle parent directory must exist')
+    if destination.is_dir():
+        raise ValueError('Deployment bundle destination must be a file')
+    return destination
+
+
+def write_deployment_bundle(output, destination):
+    """Publish only serving assets, with paths relative to the web root."""
+    destination = deployment_destination(output, destination)
+    with tempfile.NamedTemporaryFile(dir=destination.parent,
+            prefix=destination.name + '.', suffix='.tmp', delete=False) as temporary:
+        path = Path(temporary.name)
+    try:
+        with tarfile.open(path, 'w:gz', compresslevel=6) as archive:
+            for name in DEPLOYMENT_PATHS:
+                archive.add(output / name, arcname=name)
+        path.chmod(0o644)
+        path.replace(destination)
+    finally:
+        path.unlink(missing_ok=True)
+    return destination
 
 
 def export_state(previous, identity, config, output):
@@ -244,9 +281,9 @@ def _export(args, progress=None):
     if progress:progress.update({**progress.latest,'phase':'bundling viewer'})
     # Bundle, do not alter the original Plotly dataset manifest or shared metadata.
     viewer = REPO / '12_plotly-map'
-    for filename in ['index.html', 'index.js', 'index.css']:
+    for filename in VIEWER_FILES:
         shutil.copyfile(viewer / filename, output / filename)
-    for name in ['modules', 'icons']:
+    for name in VIEWER_DIRECTORIES:
         shutil.copytree(viewer / name, output / name, dirs_exist_ok=True)
     config = (output / 'modules/config.js').read_text()
     config, count = re.subn(r'export const datasetManifest = \[.*?\n\];', lambda _: 'export const datasetManifest = ' + json.dumps(entries, ensure_ascii=True, indent=2) + ';', config, count=1, flags=re.S)
@@ -264,10 +301,22 @@ def _export(args, progress=None):
     save(manifest_path, previous)
     timings['total_export_seconds']=time.perf_counter()-started
     save(output/'export-timings.json',timings)
+    if getattr(args, 'deployment_bundle', None) is not None:
+        if progress:progress.update({**progress.latest, 'phase': 'compressing deployment bundle'})
+        bundle = write_deployment_bundle(output, args.deployment_bundle)
+        print(f'Deployment bundle: {bundle}')
     print(f'Serve with: python3 -m http.server 8000 --directory {output}')
 
 
 def export(args):
+    if getattr(args, 'deployment_bundle', None) is not None:
+        destination = deployment_destination(args.output, args.deployment_bundle)
+        from shared.storage.runtime import ACTIVE
+        from shared.storage.paths import validate_destination
+        active = ACTIVE.get()
+        if active:
+            validate_destination(destination, upstream=active['db'])
+            validate_destination(destination, upstream=active['upstream'])
     with writer(args.output.resolve(), 'export'):
         progress=ProgressFile(args.output.resolve()/'export-progress.json')
         progress.update({'status':'running','phase':'starting'},force=True)
@@ -283,6 +332,8 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--deployment-bundle', type=Path, metavar='FILE.tar.gz',
+                   help='Also create a gzip deployment archive outside --output (viewer assets and data only)')
     p.add_argument('--seeds', type=int, nargs='+', default=[0])
     p.add_argument('--neighbors', type=int, default=10)
     p.add_argument('--min-dist', type=float, default=.01)

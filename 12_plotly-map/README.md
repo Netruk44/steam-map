@@ -26,6 +26,9 @@ node 12_plotly-map/tests/filters.test.mjs
 For production generation, use `08_map-export/run.py --db FILE --output DIRECTORY`.
 The supported separate metadata/archive builders and numerical environment also
 live in stage 08. Viewing requires only the resulting static files.
+Add `--deployment-bundle FILE.tar.gz` to produce an archive you can extract
+directly into a server's web root; build-time files such as `profiles.npy` are
+excluded.
 
 Historical bounded maps, report builders and comparison locks now live under
 [bounded-map-comparison](../experiments/2026/bounded-map-comparison/README-historical.md).

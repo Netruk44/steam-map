@@ -17,6 +17,27 @@ compressed filter indexes from the same eligible snapshot. Explicit upcoming/unk
 release status is preserved. The existing viewer datasets are not overwritten.
 No model weights are required. The local environment uses Python 3.12.15.
 
+Add `--deployment-bundle FILE.tar.gz` to also create a compressed deployment
+archive after the export completes:
+
+```sh
+08_map-export/.venv/bin/python 08_map-export/run.py --db FILE --output DIRECTORY --seeds 0 --neighbors 10 --deployment-bundle steam-map.tar.gz
+```
+
+The archive contains `index.html`, `index.js`, `index.css`, `modules/`, `icons/`
+and `data/`, with no enclosing directory. It excludes the build-time
+`profiles.npy`, history, logs and export bookkeeping. The bundle must be outside
+the export directory, and its parent directory must already exist. An existing
+bundle is replaced atomically only after compression succeeds. Re-running an
+export with this option reuses completed projections and creates a fresh bundle.
+
+Copy the archive to the server, then extract it into your web root:
+
+```sh
+mkdir -p /path/to/web-root
+tar -xzf steam-map.tar.gz -C /path/to/web-root
+```
+
 `build_details.py --db FILE --out-dir DIRECTORY`, `build_shared.py --db FILE
 --output FILE`, and `build_filters.py --data-dir DIRECTORY` expose the separate
 static builders. Their database inputs are read-only. `archive_data.py --data-dir

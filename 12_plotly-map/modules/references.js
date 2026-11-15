@@ -29,7 +29,9 @@ export function renderReferences() {
   const pinned = selected && State.references.some(pin => pin.appid === String(selected.appid));
   $("pin-reference-btn").disabled = !selected || State.datasetLoading;
   $("pin-reference-btn").textContent = pinned ? "Edit pin" : "Pin game";
-  $("pins-button-label").textContent = `Pins (${State.references.length})`;
+  $("pins-button-label").textContent = `(${State.references.length})`;
+  $("references-btn").setAttribute("aria-label", `Pins (${State.references.length})`);
+  $("references-btn").title = `Pins (${State.references.length})`;
   $("references-hint").hidden = State.references.length > 0;
   const list = $("reference-list");
   list.replaceChildren();

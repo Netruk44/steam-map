@@ -15,7 +15,9 @@ export function refreshFilters({ renderPlot = true } = {}) {
   if (!$('filters-count')) return;
   $('filters-count').textContent = `Showing ${(State.visibleIndices?.length ?? State.n).toLocaleString()} of ${State.n.toLocaleString()} games`;
   $('filters-empty').hidden = !State.n || State.visibleIndices?.length !== 0;
-  $('filters-btn').textContent = active ? `Filters (${active})` : 'Filters';
+  $('filters-button-count').textContent = `(${active})`;
+  $('filters-btn').setAttribute('aria-label', `Filters (${active} active)`);
+  $('filters-btn').title = `Filters (${active} active)`;
   $('filters-keep-pins').checked = State.filters.keepPins;
   const chips = $('filter-chips');
   chips.replaceChildren();
