@@ -534,6 +534,57 @@ body {
   color: #cdd9e4;
 }
 
+.about-tabs {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(12, 21, 30, 0.5);
+}
+
+.about-tab-list {
+  display: flex;
+  gap: 4px;
+  padding: 6px 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.about-tab-list [role="tab"] {
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.about-tab-list [role="tab"]:hover {
+  color: var(--text);
+  background: rgba(102, 192, 244, 0.06);
+}
+
+.about-tab-list [aria-selected="true"] {
+  color: var(--glow);
+  border-bottom-color: var(--glow);
+  background: rgba(102, 192, 244, 0.1);
+}
+
+.about-tab-list [role="tab"]:focus-visible,
+.about-tab-panel:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: -2px;
+}
+
+.about-tab-panel {
+  padding: 14px;
+}
+
+.about-tab-panel > :first-child {
+  margin-top: 0;
+}
+
 .about-links {
   margin-top: 12px;
   display: flex;
