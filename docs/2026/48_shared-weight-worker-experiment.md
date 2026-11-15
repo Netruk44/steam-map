@@ -69,10 +69,10 @@ Keep a single-worker execution option and record worker count, batch width, pref
 
 ## Evidence and reproduction
 
-- [Standalone throughput, memory and source comparison](../../13_review-pipeline/outputs/throughput-workers-v1/index.html).
-- [Matched-trial manifest](../../13_review-pipeline/outputs/throughput-workers-v1/manifest.json) and [summary](../../13_review-pipeline/outputs/throughput-workers-v1/summary.json).
-- [Persistent-worker allocation check](../../13_review-pipeline/outputs/throughput-worker-cache-v1/manifest.json).
-- [Final validation](../../13_review-pipeline/outputs/throughput-workers-v1/validation.json).
+- [Standalone throughput, memory and source comparison](../../experiments/2026/pipeline-performance/outputs/throughput-workers-v1/index.html).
+- [Matched-trial manifest](../../experiments/2026/pipeline-performance/outputs/throughput-workers-v1/manifest.json) and [summary](../../experiments/2026/pipeline-performance/outputs/throughput-workers-v1/summary.json).
+- [Persistent-worker allocation check](../../experiments/2026/pipeline-performance/outputs/throughput-worker-cache-v1/manifest.json).
+- [Final validation](../../experiments/2026/pipeline-performance/outputs/throughput-workers-v1/validation.json).
 
 The output directories retain exact implementation copies, source-panel identities, raw attempts and decisions, per-worker timing, MLX allocation peaks, and sampled RSS/system wired memory.
 

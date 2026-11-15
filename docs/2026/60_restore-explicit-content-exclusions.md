@@ -19,4 +19,4 @@ The ordinary three-seed export was regenerated in the existing `catalogue-v1/plo
 
 Production verification checks every exported ID against its stored Steam type and descriptor list, verifies matching profile/coordinate/shared-metadata membership and projection checksums, and confirms that none of the 3,063 prohibited IDs from the prior map remain in any of seeds 0, 1 or 2. The ordinary viewer is refreshed at `http://127.0.0.1:8765/`.
 
-Artifacts: [content-policy verification](../../13_review-pipeline/outputs/available-data-v1/content-ban-validation.json), [normal export manifest](../../datasets/2026-mid-refresh/outputs/catalogue-v1/plotly/export.json). Earlier type-only findings are in [document 59](59_game-only-map-eligibility.md).
+Artifacts: [content-policy verification](../../experiments/2026/pipeline-incremental/outputs/available-data-v1/content-ban-validation.json), [normal export manifest](../../datasets/2026-mid-refresh/outputs/catalogue-v1/plotly/export.json). Earlier type-only findings are in [document 59](59_game-only-map-eligibility.md).

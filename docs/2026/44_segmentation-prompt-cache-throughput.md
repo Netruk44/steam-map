@@ -23,11 +23,11 @@ At the user's earlier checkpoint, 5,624,665 reviews remained. At 7.139 reviews/s
 
 Raw evidence:
 
-- [Frozen source panel](../../13_review-pipeline/outputs/throughput-cache-v1/panel.json).
-- [Trial manifest and exact comparisons](../../13_review-pipeline/outputs/throughput-cache-v1/benchmark/manifest.json).
-- [Combined rates](../../13_review-pipeline/outputs/throughput-cache-v1/benchmark/summary.json).
-- [Repeated cache-use validation](../../13_review-pipeline/outputs/throughput-cache-v1/cache-reuse.json).
-- [Stopped source state](../../13_review-pipeline/outputs/throughput-cache-v1/source-state.json).
+- [Frozen source panel](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/panel.json).
+- [Trial manifest and exact comparisons](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/benchmark/manifest.json).
+- [Combined rates](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/benchmark/summary.json).
+- [Repeated cache-use validation](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/cache-reuse.json).
+- [Stopped source state](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/source-state.json).
 
 ## Cache and provenance rules
 

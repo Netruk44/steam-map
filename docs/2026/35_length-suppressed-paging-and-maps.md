@@ -4,7 +4,7 @@ This experiment follows [ordered paging](33_ordered-paging-findings.md) and [len
 
 The source bank is the matched **50-review pilot: 63 games, 3,137 reviews, 8,880 snippets**. This preserves direct comparability with the existing PCA/shuffled page vectors. It does not replace the 20,500-review map v2 bank. There are no new source selections, text filters, segmentation runs, template changes or dataset database writes.
 
-**The experiment is complete and verified.** [Open the map comparison](../../12_plotly-map/outputs/suppressed-pages-v1/report/index.html) · [Inspect page contents](../../12_plotly-map/outputs/suppressed-pages-v1/report/pages.html) · [Verification](../../12_plotly-map/outputs/suppressed-pages-v1/report/verification.json).
+**The experiment is complete and verified.** [Open the map comparison](../../experiments/2026/bounded-map-comparison/outputs/suppressed-pages-v1/report/index.html) · [Inspect page contents](../../experiments/2026/bounded-map-comparison/outputs/suppressed-pages-v1/report/pages.html) · [Verification](../../experiments/2026/bounded-map-comparison/outputs/suppressed-pages-v1/report/verification.json).
 
 Output: `12_plotly-map/outputs/suppressed-pages-v1`. Pipeline state and per-stage logs remain in the output root. The controller ran generation, analysis/maps and verification in sequence.
 
@@ -104,7 +104,7 @@ Page inspection shows some clearer grouping. NPLH's first corrected-order pages 
 
 **Conclusion:** suppression before ordering does what was intended at the grouping level and yields small map-preservation gains, but it does not establish a consistently better game representation. The interactive comparison and source pages are the next review surface. The experiment does not adopt any corrected order as the production default or trigger another full-bank generation run.
 
-Generation took **599 seconds (10.0 minutes)**, analysis and 90 projections **8.4 seconds**, and verification **33.3 seconds**. Completion was October 30, 2026, at **3:58 p.m. Eastern**. The audit replayed all 189 new orders, verified exact old-profile reuse and new pooling/token counts, reran all 90 UMAP fits and metrics/exports, and exercised **11,664 mocked viewer states**. All eight tests passed. The [five-seed scientific gallery](../../12_plotly-map/outputs/suppressed-pages-v1/report/seed-gallery.png) is a separate export; it is not a browser screenshot.
+Generation took **599 seconds (10.0 minutes)**, analysis and 90 projections **8.4 seconds**, and verification **33.3 seconds**. Completion was October 30, 2026, at **3:58 p.m. Eastern**. The audit replayed all 189 new orders, verified exact old-profile reuse and new pooling/token counts, reran all 90 UMAP fits and metrics/exports, and exercised **11,664 mocked viewer states**. All eight tests passed. The [five-seed scientific gallery](../../experiments/2026/bounded-map-comparison/outputs/suppressed-pages-v1/report/seed-gallery.png) is a separate export; it is not a browser screenshot.
 
 ## Clarification: Dungeon Brewmaster / NPLH on the displayed maps
 

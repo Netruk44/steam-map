@@ -1,6 +1,6 @@
 # Reviews behind the persistent relationships, and bounded map v2
 
-[Open bounded map v2](../../12_plotly-map/outputs/bounded-map-v2/report/index.html) · [Read the review evidence](../../12_plotly-map/outputs/bounded-map-v2/report/evidence.html) · [Compare coverage with v1](../../12_plotly-map/outputs/bounded-map-v2/report/comparison.html).
+[Open bounded map v2](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v2/report/index.html) · [Read the review evidence](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v2/report/evidence.html) · [Compare coverage with v1](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v2/report/comparison.html).
 
 V2 contains **all 20,500 eligible stored reviews for the same 63 games**, yielding 54,661 sections. It publishes the completed full-bank analysis under an explicit version name, retaining both representations, all five UMAP seeds, three mapped bootstrap panels, and the existing original-space rankings. It does not regenerate models or choose a favorable map seed. The v1 pilot and existing production map are preserved.
 

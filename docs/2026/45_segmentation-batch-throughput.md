@@ -4,15 +4,15 @@ The bounded tests show that batching is useful, especially when similarly sized 
 
 ## Setup and evidence
 
-All comparisons use the same [88 frozen source reviews](../../13_review-pipeline/outputs/throughput-cache-v1/panel.json): 64 uniformly sampled completed reviews, 12 long diagnostics and 12 retry/unresolved diagnostics. The sampled completed population is an early ID-ordered part of the working catalogue. Diagnostic sources remain separate from the primary throughput estimate.
+All comparisons use the same [88 frozen source reviews](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/panel.json): 64 uniformly sampled completed reviews, 12 long diagnostics and 12 retry/unresolved diagnostics. The sampled completed population is an early ID-ordered part of the working catalogue. Diagnostic sources remain separate from the primary throughput estimate.
 
 The model, quantization, prompt, examples, candidate boundaries, per-review seeds, temperature-zero default, T=0.7 retries and target-rate selection are unchanged. Benchmarks hold the dataset's writer lock, validate source hashes, and leave attempts/selections read-only. Every produced partition conserves the original source bytes. All progress bars use `smoothing=0`. Matched passes reverse variant order and report warm throughput, excluding model loading and warmup.
 
-- [Source-order comparison](../../13_review-pipeline/outputs/throughput-batches-v1/benchmark/index.html), with batch sizes 1/2/4/8 and immediate/deferred retries.
-- [Length-ordered comparison](../../13_review-pipeline/outputs/throughput-batches-v1/ordered/index.html).
-- [Separate-prefill comparison](../../13_review-pipeline/outputs/throughput-batches-v1/sequential-prefill/index.html).
-- [Independent PRNG validation](../../13_review-pipeline/outputs/throughput-batches-v1/rng-validation.json).
-- [Two-review numerical diagnostic](../../13_review-pipeline/outputs/throughput-batches-v1/numerics.json).
+- [Source-order comparison](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/benchmark/index.html), with batch sizes 1/2/4/8 and immediate/deferred retries.
+- [Length-ordered comparison](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/ordered/index.html).
+- [Separate-prefill comparison](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/sequential-prefill/index.html).
+- [Independent PRNG validation](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/rng-validation.json).
+- [Two-review numerical diagnostic](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/numerics.json).
 
 The HTML reports contain expandable source sections for changed partitions, with no annotation forms or external dependencies. Raw trials, manifests, summaries and implementation snapshots are retained beside each report.
 

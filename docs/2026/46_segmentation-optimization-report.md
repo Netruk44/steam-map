@@ -14,9 +14,9 @@ This accepts the tested execution direction. It is not a finding that a changed 
 
 | Execution | Uniform reviews/s | Evidence |
 | --- | ---: | --- |
-| Original sequential decoder | 3.90 | [Prefix-cache trials](../../13_review-pipeline/outputs/throughput-cache-v1/benchmark/manifest.json) |
+| Original sequential decoder | 3.90 | [Prefix-cache trials](../../experiments/2026/pipeline-performance/outputs/throughput-cache-v1/benchmark/manifest.json) |
 | Shared prefix and immediate retry-prompt cache | 7.14 | Same source panel; exact outputs in cache comparison |
-| Length-grouped batches of 8, inline retries | 12.57 | [Batch trials](../../13_review-pipeline/outputs/throughput-batches-v1/ordered/manifest.json); matched cached control 6.99 |
+| Length-grouped batches of 8, inline retries | 12.57 | [Batch trials](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/ordered/manifest.json); matched cached control 6.99 |
 
 The final batching comparison is **12.57 / 6.99 ≈ 1.80×** the throughput, or **6.99 / 12.57 ≈ 55.6%** of the runtime (about 44.4% saved). The original-to-final bounded rates imply roughly 3.2× throughput overall, measured in separate suites with the same frozen source panel. These are warm, bounded measurements from completed sources, with long/retry diagnostics kept separate from the 64-review uniform sample. They are not a full-catalogue runtime guarantee.
 
@@ -26,7 +26,7 @@ The user reports GPU utilization increasing from roughly 80% to 85%, and CPU uti
 
 ## New evidence: decoder batch fill
 
-A [read-only audit](../../13_review-pipeline/outputs/throughput-batches-v1/decoder-slot-audit.json) reconstructs active decoder slots from the first length-ordered size-8 uniform trial. It uses actual generated-token lengths, including both temperature retries when triggered.
+A [read-only audit](../../experiments/2026/pipeline-performance/outputs/throughput-batches-v1/decoder-slot-audit.json) reconstructs active decoder slots from the first length-ordered size-8 uniform trial. It uses actual generated-token lengths, including both temperature retries when triggered.
 
 | Phase | Model jobs | Nonempty batches | Mean jobs at start | Used token slots / possible size-8 slots | Fill |
 | --- | ---: | ---: | ---: | ---: | ---: |

@@ -4,11 +4,11 @@ Investigation date: October 23, 2026. Implements the immediate experiment recomm
 
 The spherical-k-means backend recovers more interpretable groups in several inspected examples, and some important groups survive review subsampling. Reliability is uneven across games and k. These results justify continued panel inspection, not a catalog rollout or renewed alpha tuning.
 
-Open the [combined review panel](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/local-objectives/review-panel/index.html). It opens on GTA V with spherical k-means; the objective selector switches to average linkage or Ward on the same frozen reviews. All proposals remain visible independently of mechanical retention rules. It includes source text, length/recommendation diagnostics, exact-duplicate display groups, assignment margins, per-cluster recovery and optional review-pair checks. No forms are required.
+Open the [combined review panel](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/local-objectives/review-panel/index.html). It opens on GTA V with spherical k-means; the objective selector switches to average linkage or Ward on the same frozen reviews. All proposals remain visible independently of mechanical retention rules. It includes source text, length/recommendation diagnostics, exact-duplicate display groups, assignment margins, per-cluster recovery and optional review-pair checks. No forms are required.
 
 ## Fixed scope
 
-The [panel manifest](../../05_review-aggregation/cohorts/local-clustering-panel.json) was saved before alternative fits. Its 12 games contain 3,383 frozen reviews:
+The [panel manifest](../../experiments/2026/review-clustering/cohorts/local-clustering-panel.json) was saved before alternative fits. Its 12 games contain 3,383 frozen reviews:
 
 - The six previously inspected anchors: GTA V Enhanced, Counter-Strike: Source, Stardew Valley, Factorio, Satisfactory and Dyson Sphere Program.
 - Three accepted average-linkage k=2 cases from the frozen main cohort, sampled across review-count bands: Shufflepuck Cantina Deluxe, Loddlenaut and No Place Like Home.

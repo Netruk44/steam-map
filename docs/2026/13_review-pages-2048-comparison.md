@@ -2,7 +2,7 @@
 
 Analysis date: October 24, 2026, America/New_York. Follows the [512-token experiment](11_review-pages-512-comparison.md) and [MPS memory diagnosis](12_mps-embedding-memory.md).
 
-Open the [combined HTML comparison](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/review-page-size-comparison/index.html) or [all-target page evidence viewer](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/review-page-size-comparison/evidence.html). The viewer starts with the new 2,048-token arm and can switch among all six target/seed variants plus individual reviews. All pages remain inspectable when there are too few units for a cluster proposal.
+Open the [combined HTML comparison](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/review-page-size-comparison/index.html) or [all-target page evidence viewer](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/review-page-size-comparison/evidence.html). The viewer starts with the new 2,048-token arm and can switch among all six target/seed variants plus individual reviews. All pages remain inspectable when there are too few units for a cluster proposal.
 
 **Finding:** the completed 2,048-token run does not strengthen the case for larger pages as a topic-clustering representation on this panel. It compresses each game into substantially fewer mixed-topic units, produces less reproducible four-cluster partitions and repeatedly isolates tiny or unusual-text groups. Game-level pooled vectors remain fairly consistent across packing seeds, but less consistent than 512-token pages. Their downstream recommendation quality remains unmeasured.
 
@@ -26,7 +26,7 @@ The interrupted original 2,048-token run provides an unusually useful control: 2
 
 Fourteen new batches have no completed old counterpart; they are not assigned fabricated parity scores. The evidence makes a material execution-policy effect unlikely on the measured overlap, while preserving the distinction in provenance. It is not a proof of globally bitwise-identical outputs or semantic quality.
 
-The audit is [saved separately](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/review-pages-2048/execution-audit.json). Default generation matching remains strict. An explicit `--execution-reference-recipe` option enables this narrow comparison only when template, non-execution model metadata, preparation and page target/seed match, the recorded MPS policy is recognized, and every available old complete batch passes the exact-input parity thresholds. Every changed seed needs at least one complete reference batch. Other model/revision/tokenizer/software changes remain errors.
+The audit is [saved separately](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/review-pages-2048/execution-audit.json). Default generation matching remains strict. An explicit `--execution-reference-recipe` option enables this narrow comparison only when template, non-execution model metadata, preparation and page target/seed match, the recorded MPS policy is recognized, and every available old complete batch passes the exact-input parity thresholds. Every changed seed needs at least one complete reference batch. Other model/revision/tokenizer/software changes remain errors.
 
 ## Page size and sample reduction
 

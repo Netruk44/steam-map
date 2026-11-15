@@ -74,6 +74,6 @@ This suggests a separate report-only audit of excessive repeated characters, wor
 
 ## Evidence and validation
 
-[Static browsable evidence](../../13_review-pipeline/outputs/suspicious-cluster-v1/evidence.html) includes source IDs/full raw text, current quality metrics, exact and map neighbors, coverage, page weight and one-/both-side sensitivity controls. Reproduction scripts are `analyze.py`, `sensitivity.py` and `write_report.py` in the same output directory; `nearby-source-evidence.json`, `quality-checks.json` and `shared-spam-occurrences.json` retain the additional bounded read-only checks.
+[Static browsable evidence](../../experiments/2026/map-diagnostics/outputs/suspicious-cluster-v1/evidence.html) includes source IDs/full raw text, current quality metrics, exact and map neighbors, coverage, page weight and one-/both-side sensitivity controls. Reproduction scripts are `analyze.py`, `sensitivity.py` and `write_report.py` in the same output directory; `nearby-source-evidence.json`, `quality-checks.json` and `shared-spam-occurrences.json` retain the additional bounded read-only checks.
 
 The profile-bank checksum and all three map checksums were verified. Raw text hashes, current rendered page hashes, page member token sums, stored vector checksums and derived source slicing were checked. Export subsets reconstruct the original means; all omission vectors are finite and normalized. `validation.json` records the mechanical checks. No CPU/GPU throughput claim follows from this read-only analysis, and the embedding run was not interrupted.

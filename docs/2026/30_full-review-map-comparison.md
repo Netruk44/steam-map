@@ -1,6 +1,6 @@
 # Full stored-review coverage: more stable profiles, no pooling winner
 
-[Open the pilot-versus-full comparison](../../12_plotly-map/outputs/bounded-map-all/report/comparison.html) or [the full-review interactive maps](../../12_plotly-map/outputs/bounded-map-all/report/index.html). The comparison contains every game's old/new neighbors, bootstrap recurrence, and map retention; it requires no annotations.
+[Open the pilot-versus-full comparison](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-all/report/comparison.html) or [the full-review interactive maps](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-all/report/index.html). The comparison contains every game's old/new neighbors, bootstrap recurrence, and map retention; it requires no annotations.
 
 The full run is complete: **20,500 reviews, 54,661 sections, and 63,264 distinct embedding inputs across the same 63 games**. It splits 10,323 reviews. All 3,137 pilot sources are an exact subset, with identical source records, section partitions, and byte-identical embedding vectors. The population records, embedding recipe, UMAP settings, and seeds also match. Population JSON files differ only because replay adds provenance metadata; the underlying source records match exactly.
 

@@ -4,7 +4,7 @@ The next experiment moves from twelve-game ranking checks to a broader neighborh
 
 This machine has 96 GB of unified memory shared by CPU and GPU. Both embedding models continue to run on Metal. UMAP and numerical calculations use their native CPU implementations; their placement is not a response to a separate GPU memory pool.
 
-[Open the completed offline map comparison](../../12_plotly-map/outputs/bounded-map-v1/report/index.html). All 63 games and 3,137 matched sources are complete, with forty projection fits and a saved verification audit.
+[Open the completed offline map comparison](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v1/report/index.html). All 63 games and 3,137 matched sources are complete, with forty projection fits and a saved verification audit.
 
 ## Frozen pilot
 
@@ -108,4 +108,4 @@ The approximately 5.5 hours is a model-time planning scenario for the supported 
 
 All six new tests pass, including the isolated synthetic projection/viewer fixture. The real-data audit replays matched review sampling and all thirteen source-profile draws, checks exact original-space rankings, reruns all forty UMAP fits, recomputes neighbor preservation and trustworthiness, verifies the existing-map JSON exports, replays all 3,137 native prompts/output traces and exact source slices, retokenizes all embedding inputs, and checks checkpoint/vector hashes. The scientific gallery was visually inspected. The 2,520 interactive viewer states are exercised using mocked DOM/Plotly calls; this is not browser visual QA.
 
-See [verification.json](../../12_plotly-map/outputs/bounded-map-v1/report/verification.json), [timing-estimate.json](../../12_plotly-map/outputs/bounded-map-v1/analysis/timing-estimate.json) and [the all-seed gallery](../../12_plotly-map/outputs/bounded-map-v1/report/seed-gallery.png).
+See [verification.json](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v1/report/verification.json), [timing-estimate.json](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v1/analysis/timing-estimate.json) and [the all-seed gallery](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v1/report/seed-gallery.png).

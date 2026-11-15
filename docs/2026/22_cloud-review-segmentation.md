@@ -2,7 +2,7 @@
 
 Date: 2026-10-26. This experiment uses the explicitly requested `opencode-go/deepseek-v4.1-flash` model through the installed `opencode run` CLI. It complements the [local zero/one/four-shot comparison](21_few-shot-review-segmentation.md) on the same 30 original reviews across 12 games. No embeddings or database records are changed.
 
-The experiment is complete. [Open the cloud comparison and flagged copies](../../06_review-segmentation/outputs/cloud-deepseek-v41/real-reviews-30/report/index.html). All 180 submissions are retained, including failures. Source-preserving ID selection is more reliable than asking the model to copy source text exactly in this run.
+The experiment is complete. [Open the cloud comparison and flagged copies](../../experiments/2026/segmentation-models/outputs/cloud-deepseek-v41/real-reviews-30/report/index.html). All 180 submissions are retained, including failures. Source-preserving ID selection is more reliable than asking the model to copy source text exactly in this run.
 
 ## Results
 
@@ -28,7 +28,7 @@ Examples have a smaller overall effect on cloud ID totals than on the local 27B 
 
 Representative cases: cloud IDs give Dyson Sphere Program 10/9/9 sections across zero/one/four shots, and Loddlenaut's mixed assessment 11/11/11. The long Loddlenaut markup review receives 15/9/14 ID sections, compared with local 27B's 1/1/8; this is a useful qualitative comparison, not a scored accuracy result. The GTA migration complaint receives six cloud ID sections in every condition. Cloud generation retains default reasoning, whereas the local runs disable it, so these differences cannot be attributed to model size alone.
 
-The CLI reports approximately **$0.34** across the 179 requests with cost metadata. The timed-out request has no final cost record, so this is an observed subtotal rather than a complete billing total. [Independent verification](../../06_review-segmentation/outputs/cloud-deepseek-v41/real-reviews-30/report/verification.json) passed for all request artifacts, intended/actual prompts, model identities, accepted partitions, rejected-copy flags, source links and report rendering. Initial-fragment/hashchange actions were exercised for all 30 review cards with a mocked DOM; no browser visual inspection is claimed.
+The CLI reports approximately **$0.34** across the 179 requests with cost metadata. The timed-out request has no final cost record, so this is an observed subtotal rather than a complete billing total. [Independent verification](../../experiments/2026/segmentation-models/outputs/cloud-deepseek-v41/real-reviews-30/report/verification.json) passed for all request artifacts, intended/actual prompts, model identities, accepted partitions, rejected-copy flags, source links and report rendering. Initial-fragment/hashchange actions were exercised for all 30 review cards with a mocked DOM; no browser visual inspection is claimed.
 
 ## Methods and conditions
 
@@ -37,7 +37,7 @@ The cloud run requests both methods at **zero, one and four shots**: 30 reviews 
 * **Prompt-only copy:** Ask for the entire original review verbatim, inserting only `§` section markers. Unlike local constrained copying, the model is free to generate other text. An automated character replay checks the answer against the exact original source, allowing only inserted markers. Whitespace is not stripped, normalized or repaired. Changed wording, removed/added source whitespace, truncation, explanations and code fences are rejected. A failed answer remains available in full.
 * **Boundary IDs:** Supply the complete review with the same `punctuation-lines` candidate map, then ask for IDs only. Strict JSON validation rejects extra prose, duplicate keys, unknown or repeated IDs and nonascending lists. Accepted sections are reconstructed directly from original source offsets. This guarantees source preservation after validation, independently of whether the selected boundaries are useful.
 
-One-shot and four-shot use the [same frozen synthetic examples](../../06_review-segmentation/examples/llm-sections-v1.json) as the local runs. The CLI accepts one user prompt rather than the local runner's message array, so demonstrations are serialized as labelled example user/assistant pairs followed by the actual request. Zero-shot contains only the original method request. Example text, expected section boundaries, system instruction and actual review text are retained unchanged. Count, content and order effects are not separately isolated.
+One-shot and four-shot use the [same frozen synthetic examples](../../experiments/2026/segmentation-models/examples/llm-sections-v1.json) as the local runs. The CLI accepts one user prompt rather than the local runner's message array, so demonstrations are serialized as labelled example user/assistant pairs followed by the actual request. Zero-shot contains only the original method request. Example text, expected section boundaries, system instruction and actual review text are retained unchanged. Count, content and order effects are not separately isolated.
 
 ## Exactness and failure accounting
 

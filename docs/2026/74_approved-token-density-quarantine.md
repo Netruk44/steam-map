@@ -2,7 +2,7 @@
 
 Current workflow update: [document 75](75_preflight-input-preparation.md) consolidates classification in preflight/`review_inputs.py`. Packing and embedding consume recorded decisions without running classifiers or requiring completed check records. Thresholds, existing quarantines and the initial application results below are unchanged.
 
-2026-11-12. The user approved excluding the complete reviews from the [token-density candidate report](../../13_review-pipeline/outputs/token-density-catalogue-v1/index.html), including useful tables or prose mixed with technical dumps or large pictures. Their purpose here is to describe games for similarity embeddings; retaining these mixtures can instead make formatting, encoded data or engine diagnostics dominate. No span extraction is introduced.
+2026-11-12. The user approved excluding the complete reviews from the [token-density candidate report](../../experiments/2026/input-quality/outputs/token-density-catalogue-v1/index.html), including useful tables or prose mixed with technical dumps or large pictures. Their purpose here is to describe games for similarity embeddings; retaining these mixtures can instead make formatting, encoded data or engine diagnostics dominate. No span extraction is introduced.
 
 ## Rule
 
@@ -14,7 +14,7 @@ For each exact raw review version, measure the effective whole-review text **aft
 
 The byte denominator avoids the observed character-count penalty on Chinese. This does not claim that every high-density review is incomprehensible. Numerical tables, technical dumps and prose mixed with art are intentionally accepted exclusions under this approved policy. Short inputs remain exempt; existing Unicode and lower-compressibility policies still apply independently.
 
-The rule is implemented in [token_density_rule.py](../../13_review-pipeline/token_density_rule.py). Its versioned record includes the threshold, byte minimum, counting contract, frozen tokenizer model/revision/hash, active sanitizer identity and rule implementation hash. A tokenizer/sanitizer/rule mismatch requires an explicit policy migration. The existing sanitizer and lower-compression policy records remain unchanged.
+The rule is implemented in [token_density_rule.py](../../03_review-inputs/lib/token_density_rule.py). Its versioned record includes the threshold, byte minimum, counting contract, frozen tokenizer model/revision/hash, active sanitizer identity and rule implementation hash. A tokenizer/sanitizer/rule mismatch requires an explicit policy migration. The existing sanitizer and lower-compression policy records remain unchanged.
 
 ## Catalogue application
 
@@ -38,7 +38,7 @@ The production checker independently retokenized the current inputs rather than 
 
 ## Incremental processing
 
-[token_density_inputs.py](../../13_review-pipeline/token_density_inputs.py) uses schema **7**, adding `review_token_density_checks`. Each check binds review ID, exact raw hash, effective-input hash and token-density policy SHA, and records effective bytes/content tokens. A raw-long source whose sanitized text drops below the minimum receives an explicit retained check without tokenization.
+[token_density_inputs.py](../../03_review-inputs/lib/token_density_inputs.py) uses schema **7**, adding `review_token_density_checks`. Each check binds review ID, exact raw hash, effective-input hash and token-density policy SHA, and records effective bytes/content tokens. A raw-long source whose sanitized text drops below the minimum receives an explicit retained check without tokenization.
 
 The normal entry point remains:
 
@@ -66,7 +66,7 @@ Initial activation invalidates only games with excluded reviews. Later checks al
 
 All **10 focused tests** pass in the embedding environment. They cover the strict cutoff and UTF-8 minimum; sanitized and subminimum effective input; preservation of raw text/vectors and unaffected pages; cached reruns; new/edited sources and packing guards; normal packing/embedding/preflight entry points; interruption/rollback/resume with terminal progress; restore/fork behavior; policy mismatch rejection; source changes during tokenization; and coexistence of all three active policies in the normal checking order. They use isolated synthetic catalogues and injected token counts, without model weights. The broader map-environment regression run passed **172 tests, with 37 expected skips**, before the final Unicode-coexistence test was added. All nine existing lower-compression integration tests also pass in the embedding environment.
 
-The [production verification](../../13_review-pipeline/outputs/approved-token-density-v1/validation.json) confirms:
+The [production verification](../../experiments/2026/input-quality/outputs/approved-token-density-v1/validation.json) confirms:
 
 - Exactly the independently audited **1,018** source versions were quarantined, including all target/table/dump examples; all selected raw hashes and evidence files match.
 - All **851,918** effective long-input byte/token measurements exactly match the independent audit. The other **101** raw-long sources sanitized below the minimum were retained without tokenization for this rule.
@@ -74,6 +74,6 @@ The [production verification](../../13_review-pipeline/outputs/approved-token-de
 - All **136,818 unaffected pooled profile vectors** checked against the baseline are unchanged, and all **1,329,961 cached page vectors** remain present.
 - Raw review count, prior policies and encoder/page recipe metadata are preserved. The five bilingual controls remain primary. Source revision stays **3**; quarantine revision is **888**, reflecting bounded committed exclusion batches.
 
-An [unchanged production rerun](../../13_review-pipeline/outputs/approved-token-density-v1/unchanged-rerun.json), with tokenization calls set to raise if attempted, completed with **zero checks, tokenizations, quarantines or invalidations** and an unchanged quarantine revision. This validates reuse through the actual normal checker. The initial application counters are preserved under `token-density-policy/<policy-sha>/activation.json`; normal progress/status report the latest invocation.
+An [unchanged production rerun](../../experiments/2026/input-quality/outputs/approved-token-density-v1/unchanged-rerun.json), with tokenization calls set to raise if attempted, completed with **zero checks, tokenizations, quarantines or invalidations** and an unchanged quarantine revision. This validates reuse through the actual normal checker. The initial application counters are preserved under `token-density-policy/<policy-sha>/activation.json`; normal progress/status report the latest invocation.
 
 Packing, embedding, pooling and map export remain under the user's control. No replacement model generation process is started by applying this policy.

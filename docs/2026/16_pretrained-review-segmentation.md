@@ -19,7 +19,7 @@ Public release metadata confirms asset names and sizes; weights were not downloa
 
 ## Static source inspection: adapt the models rather than call the wrapper blindly
 
-The `edu-segmentation` 0.0.115 wheel was read in memory and its SHA-256 verified against PyPI metadata: `4d36694d8f38b62cbd80ae97067d281bfe7d1897fb702cf1dbd639e9dc2fd3a7`. It was not installed, imported, or executed. The [inspection record](../../02_embeddingdataset/outputs/segmentation-research/inspection.json) saves source-file hashes, declared dependencies, and both model releases' metadata.
+The `edu-segmentation` 0.0.115 wheel was read in memory and its SHA-256 verified against PyPI metadata: `4d36694d8f38b62cbd80ae97067d281bfe7d1897fb702cf1dbd639e9dc2fd3a7`. It was not installed, imported, or executed. The [inspection record](../../experiments/2026/embedding-controls/outputs/segmentation-research/inspection.json) saves source-file hashes, declared dependencies, and both model releases' metadata.
 
 Specific integration findings from the published source:
 

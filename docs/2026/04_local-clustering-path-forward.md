@@ -1,6 +1,6 @@
 # Local review clustering: findings and recommended next experiment
 
-Investigation date: October 23, 2026. Follows [03_gta-v-embedding-geometry.md](03_gta-v-embedding-geometry.md) and reviews the implementation in [05_review-aggregation](../../05_review-aggregation/README.md). The earlier outline remains a historical plan.
+Investigation date: October 23, 2026. Follows [03_gta-v-embedding-geometry.md](03_gta-v-embedding-geometry.md) and reviews the implementation in [05_review-aggregation](../../experiments/2026/review-clustering/README.md). The earlier outline remains a historical plan.
 
 **Recommendation:** retain the existing embeddings and experiment infrastructure, and make spherical k-means the next local clustering experiment. Compare it with the existing average-linkage proposals and a Ward control on a small set of games. Establish whether the resulting groups capture recurring review subjects before tuning frequency weights or comparing game neighbors again. The initial average-linkage result does not establish that the vectors lack usable review information.
 
@@ -36,7 +36,7 @@ The geometry document appropriately distinguishes high cosine concentration from
 
 The probe used the cached normalized review vectors, float64 calculations, and no centering, PCA, UMAP, new embeddings, or size/silhouette gates. It compared saved average-linkage proposals with Ward and spherical k-means at k = 2, 4, and 8. Spherical k-means used ten uniform distinct-review initializations, seeds 0–9, a 200-iteration limit, and the highest converged spherical objective. All 180 starts converged without empty clusters. These are selected anchors, not a representative catalog benchmark.
 
-The exact Gram-matrix implementation checks that the objective does not decrease and verifies the selected result against direct normalized-centroid assignments in the original vector space. Code and saved memberships/examples are available in the [exploratory probe](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/clusters/local-mixtures/diagnostics/objective-probe-20261023/probe.py) and [results](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/clusters/local-mixtures/diagnostics/objective-probe-20261023/results.json). Run the script from the repository root with `.venv-analysis`; it refuses to overwrite its results. This is an analysis artifact, not a production cluster backend.
+The exact Gram-matrix implementation checks that the objective does not decrease and verifies the selected result against direct normalized-centroid assignments in the original vector space. Code and saved memberships/examples are available in the [exploratory probe](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/clusters/local-mixtures/diagnostics/objective-probe-20261023/probe.py) and [results](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/clusters/local-mixtures/diagnostics/objective-probe-20261023/results.json). Run the script from the repository root with `.venv-analysis`; it refuses to overwrite its results. This is an analysis artifact, not a production cluster backend.
 
 For k = 4, sizes sorted from largest to smallest were:
 

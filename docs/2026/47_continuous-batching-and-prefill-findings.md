@@ -12,7 +12,7 @@ The final matched comparison measures **17.13 ordinary reviews/s**, compared wit
 
 Initial screening reused the original 88-review panel: 64 uniformly sampled completed sources plus separate groups of 12 long and 12 retry diagnostics. Continuous refill, eager refill, concurrency 16, grouped cache snapshots, asynchronous dispatch and 512/1,024-token prefill chunks were tested with reversed-order repeats.
 
-Small-panel results were encouraging: the best combined continuous configuration reached about 17.1 reviews/s against a 13.4 static control. A second, independently sampled [280-review panel](../../13_review-pipeline/outputs/throughput-validation-panel-v1/panel.json) then supplied **256 uniform reviews plus 12 long and 12 retry diagnostics**. The larger matched trials moderated the apparent gain. They also exposed that prefill tuning, rather than continuous scheduling alone, was responsible for most of the improvement.
+Small-panel results were encouraging: the best combined continuous configuration reached about 17.1 reviews/s against a 13.4 static control. A second, independently sampled [280-review panel](../../experiments/2026/pipeline-performance/outputs/throughput-validation-panel-v1/panel.json) then supplied **256 uniform reviews plus 12 long and 12 retry diagnostics**. The larger matched trials moderated the apparent gain. They also exposed that prefill tuning, rather than continuous scheduling alone, was responsible for most of the improvement.
 
 All source membership is fixed across methods within a suite. Ordering sorts actual marked/chat prompt token lengths within **128-review windows**, with ID ties; continuous runs may refill across window boundaries. Sources requiring no model inference still count as reviews. No full-corpus inference was started. The sampled completed population remains an early ID-ordered portion of the catalogue, so absolute rates need not match the rest of the dataset.
 
@@ -33,10 +33,10 @@ The asynchronous/grouped static row changes two low-level execution choices toge
 
 Evidence:
 
-- [Initial continuous screen](../../13_review-pipeline/outputs/throughput-continuous-v1/index.html).
-- [Larger prefill-chunk screen](../../13_review-pipeline/outputs/throughput-prefill-v1/index.html) on the original panel.
-- [Larger-panel validation](../../13_review-pipeline/outputs/throughput-continuous-validation-v1/index.html).
-- [Final static-versus-continuous ablation and source sections](../../13_review-pipeline/outputs/throughput-prefill-ablation-v1/index.html).
+- [Initial continuous screen](../../experiments/2026/pipeline-performance/outputs/throughput-continuous-v1/index.html).
+- [Larger prefill-chunk screen](../../experiments/2026/pipeline-performance/outputs/throughput-prefill-v1/index.html) on the original panel.
+- [Larger-panel validation](../../experiments/2026/pipeline-performance/outputs/throughput-continuous-validation-v1/index.html).
+- [Final static-versus-continuous ablation and source sections](../../experiments/2026/pipeline-performance/outputs/throughput-prefill-ablation-v1/index.html).
 
 Each directory retains a manifest, exact implementation files, raw attempts/decisions, timings and summary JSON. HTML source comparisons require no annotation forms or external resources.
 
@@ -60,9 +60,9 @@ A targeted **Metal System Trace** was captured using the installed Xcode's `xctr
 
 The workload used 32 eligible ordinary sources, one warmup traversal and four measured traversals. This deliberately omits no-candidate sources and is a profiling workload, not another corpus-rate estimate. Model loading and warmup are excluded from the analyzed steady-state time window using recorded wall timestamps.
 
-- [Open the Instruments recording](../../13_review-pipeline/outputs/throughput-instruments-v1/metal-system.trace).
-- [Filtered analysis](../../13_review-pipeline/outputs/throughput-instruments-v1/analysis.json).
-- [Workload, measurement timestamps and execution configuration](../../13_review-pipeline/outputs/throughput-instruments-v1/workload/workload.json).
+- [Open the Instruments recording](../../experiments/2026/pipeline-performance/outputs/throughput-instruments-v1/metal-system.trace).
+- [Filtered analysis](../../experiments/2026/pipeline-performance/outputs/throughput-instruments-v1/analysis.json).
+- [Workload, measurement timestamps and execution configuration](../../experiments/2026/pipeline-performance/outputs/throughput-instruments-v1/workload/workload.json).
 
 During the **10.436-second measured window**, the target had **28,128 active compute-encoder intervals**. Their overlapping-span union covers **8.340 seconds (79.9%)**, leaving **2.096 seconds** between target encoder spans. Median gaps are about 0.8 microseconds, but the 95th percentile is about 398 microseconds. Median reported CPU-to-GPU interval latency is about 1.07 ms; it includes queueing and must not be read as CPU preparation time.
 
@@ -74,7 +74,7 @@ CPU samples show activity in the main Python thread and several worker threads. 
 
 The user's zoomed Instruments screenshots show periods of high main-thread CPU activity coincident with missing compute work, including the region around trace time 15.2–15.55 seconds. This is inside the analyzed steady-state window, which starts at **12.595 seconds** and ends at 23.032 seconds. The heavy earlier startup activity is outside that window.
 
-A [follow-up sample/interval comparison](../../13_review-pipeline/outputs/throughput-instruments-v1/threading-observation.json) finds 1,388 main-thread running samples during the 2.096 seconds of encoder gaps, versus 2,452 during the 8.340 seconds of active encoder spans. That is approximately **662 versus 294 running samples per second**, a 2.25× density ratio. Within 15.300–15.350 seconds, target encoder span coverage was 57.8% with 36 main-thread running samples; within 15.450–15.500 seconds, coverage was 99.9% with nine such samples. This is temporal evidence consistent with intermittent host-limited execution, not proof that all gaps have one cause or are recoverable.
+A [follow-up sample/interval comparison](../../experiments/2026/pipeline-performance/outputs/throughput-instruments-v1/threading-observation.json) finds 1,388 main-thread running samples during the 2.096 seconds of encoder gaps, versus 2,452 during the 8.340 seconds of active encoder spans. That is approximately **662 versus 294 running samples per second**, a 2.25× density ratio. Within 15.300–15.350 seconds, target encoder span coverage was 57.8% with 36 main-thread running samples; within 15.450–15.500 seconds, coverage was 99.9% with nine such samples. This is temporal evidence consistent with intermittent host-limited execution, not proof that all gaps have one cause or are recoverable.
 
 The green Metal track named “Main Thread” identifies the submission thread. Its command activity is separate from the blue CPU-usage track. CPU time in the Python process can be Python bytecode, native MLX graph/evaluation work or Metal-driver command encoding. The screenshots alone cannot attribute it to Python grammar processing.
 

@@ -2,9 +2,9 @@
 
 Experiment date: October 26, 2026, America/New_York. Follows [the feasibility review](16_pretrained-review-segmentation.md).
 
-**Result:** all four model families now produce sample outputs on this Apple Silicon host using **Python 3.10.22 and PyTorch 2.8.0**. Separate venvs were prepared with `uv` under [06_review-segmentation](../../06_review-segmentation/README.md). SegBot and BART use small inference-only ports loaded from the old checkpoints; BERT loads its original classifier tensors directly. Span-ASTE runs the author model with a small AllenNLP source compatibility patch and explicit dependency overrides.
+**Result:** all four model families now produce sample outputs on this Apple Silicon host using **Python 3.10.22 and PyTorch 2.8.0**. Separate venvs were prepared with `uv` under [06_review-segmentation](../../experiments/2026/segmentation-models/README.md). SegBot and BART use small inference-only ports loaded from the old checkpoints; BERT loads its original classifier tensors directly. Span-ASTE runs the author model with a small AllenNLP source compatibility patch and explicit dependency overrides.
 
-Open [the side-by-side HTML samples](../../06_review-segmentation/outputs/smoke-report/index.html), [full results](../../06_review-segmentation/outputs/smoke-report/metrics.json), or [environment status](../../06_review-segmentation/environments.json).
+Open [the side-by-side HTML samples](../../experiments/2026/segmentation-models/outputs/smoke-report/index.html), [full results](../../experiments/2026/segmentation-models/outputs/smoke-report/metrics.json), or [environment status](../../experiments/2026/segmentation-models/environments.json).
 
 ## Environment findings
 
@@ -50,7 +50,7 @@ The three segmenters retain identical predicted token ends on **21 paired cases*
 
 SegBot and BART ports additionally match the published Python classes' boundaries on all seven inputs each under Torch 2.8. Their maximum absolute pointer-score differences are below **1.2×10⁻⁵**. This compares the published classes running under the compatibility environment; no original 2018 executable/runtime parity is claimed. State dictionaries load strictly. The final report validates frozen source membership, segmentation coverage and extraction offsets.
 
-All **seven source-mapping/report tests pass** with warnings treated as errors. The [offline audit](../../06_review-segmentation/outputs/verification.json) verifies original/converted assets, tokenizer files, unchanged upstream source files, the declared compatibility patch, output and implementation identities, frozen actual-review texts, parity records, and local report/document links. The report is static HTML; browser visual QA is not claimed.
+All **seven source-mapping/report tests pass** with warnings treated as errors. The [offline audit](../../experiments/2026/segmentation-models/outputs/verification.json) verifies original/converted assets, tokenizer files, unchanged upstream source files, the declared compatibility patch, output and implementation identities, frozen actual-review texts, parity records, and local report/document links. The report is static HTML; browser visual QA is not claimed.
 
 These are short CPU smoke tests. Technical input limits are explicit and overlong inputs are rejected, not truncated. The published wrapper's long-sentence loop is bypassed, but a full long-review/window/context adapter has not been implemented. No larger panel has been processed, no new review embeddings have been generated, and the database and existing embedding/analysis environments were untouched.
 

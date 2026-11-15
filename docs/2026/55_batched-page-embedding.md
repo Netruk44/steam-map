@@ -56,7 +56,7 @@ This is a conservative starting configuration, **not a measured optimum**. Defau
 - Six new adapter forwards use six tokenizer calls and zero extra per-input `encode` calls. A stale packed-token-count check rejects input before forwarding; cached-only resume loads no model.
 - The source segmentation status is **running both before and after**. No production pipeline rows or frozen assets were changed.
 
-See [smoke validation](../../13_review-pipeline/outputs/embedding-batch-smoke-v1/validation.json). The recorded post-cleanup allocation is approximately 16.0 GiB of MPS driver memory for this test process; it is not a system-wide or long-run peak measurement. Timings printed by progress bars are affected by concurrent segmentation and are **not performance results**. This short test does not establish sustained memory behavior across the full page-length distribution.
+See [smoke validation](../../experiments/2026/pipeline-performance/outputs/embedding-batch-smoke-v1/validation.json). The recorded post-cleanup allocation is approximately 16.0 GiB of MPS driver memory for this test process; it is not a system-wide or long-run peak measurement. Timings printed by progress bars are affected by concurrent segmentation and are **not performance results**. This short test does not establish sustained memory behavior across the full page-length distribution.
 
 Reproduce the same small correctness check with a fresh output directory:
 

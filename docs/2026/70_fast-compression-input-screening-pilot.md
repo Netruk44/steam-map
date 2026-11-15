@@ -34,4 +34,4 @@ Three in-process traversals of the 5,971 unique already-loaded byte strings had 
 
 ## Evidence
 
-[Static candidate report](../../13_review-pipeline/outputs/compression-screen-v1/evidence.html) contains all 26 candidates, source hashes/text, length distributions and algorithm details. `analysis.json` retains all trial counts, known-source measurements, comparison examples and timing. `analyze.py` and `write_report.py` reproduce the pilot using only the standard library and the saved 24-game source panel. Full-dataset scanning and production integration have not been performed or enabled.
+[Static candidate report](../../experiments/2026/input-quality/outputs/compression-screen-v1/evidence.html) contains all 26 candidates, source hashes/text, length distributions and algorithm details. `analysis.json` retains all trial counts, known-source measurements, comparison examples and timing. `analyze.py` and `write_report.py` reproduce the pilot using only the standard library and the saved 24-game source panel. Full-dataset scanning and production integration have not been performed or enabled.

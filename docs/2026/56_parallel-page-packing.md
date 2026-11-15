@@ -46,7 +46,7 @@ Every mode runs in a fresh Python process and isolated database with WAL/FULL du
 
 RSS is the process high-water mark, including CPU library/tokenizer initialization. It is neither GPU memory nor a full-catalogue memory-peak guarantee. Eight workers were faster than four on the larger panel; counts above eight and other tokenizer batch sizes were not investigated. Game-size mix, database size, cache state and startup work can change the production speedup relative to this panel.
 
-Artifacts: [screening results](../../13_review-pipeline/outputs/packing-optimization-v1/results.json), [confirmation results](../../13_review-pipeline/outputs/packing-optimization-v1/confirmation/results.json), [frozen membership](../../13_review-pipeline/outputs/packing-optimization-v1/confirmation/membership.json), [equivalence verification](../../13_review-pipeline/outputs/packing-optimization-v1/confirmation/verification.json).
+Artifacts: [screening results](../../experiments/2026/pipeline-performance/outputs/packing-optimization-v1/results.json), [confirmation results](../../experiments/2026/pipeline-performance/outputs/packing-optimization-v1/confirmation/results.json), [frozen membership](../../experiments/2026/pipeline-performance/outputs/packing-optimization-v1/confirmation/membership.json), [equivalence verification](../../experiments/2026/pipeline-performance/outputs/packing-optimization-v1/confirmation/verification.json).
 
 ## Production observation
 
@@ -67,7 +67,7 @@ These are user-reported production observations, separate from the controlled ma
 
 The pipeline suite now contains **75 passing tests**. New cases cover scalar/batched/parallel equivalence on Unicode and repeated sources, distinct worker tokenizer/lock state, chunk boundaries and special-token policy, committed-game retention across interruption and changed execution settings, worker validation failures, context limits, and rollback after an injected mid-game SQLite insert failure.
 
-Real-source comparisons hash every column of all sorted `pages` and `packed_games` rows. All 25 runs across the screen/confirmation agree within their matched panel. Separately, the actual `pack.run` entry point resumed an isolated 148-game dataset with 147 games already packed, regenerated the omitted largest game with eight workers, and recovered the exact original page/membership hash. A cached-only rerun with different settings preserved it again. [Entry-point validation](../../13_review-pipeline/outputs/packing-optimization-v1/entrypoint-resume/verification.json).
+Real-source comparisons hash every column of all sorted `pages` and `packed_games` rows. All 25 runs across the screen/confirmation agree within their matched panel. Separately, the actual `pack.run` entry point resumed an isolated 148-game dataset with 147 games already packed, regenerated the omitted largest game with eight workers, and recovered the exact original page/membership hash. A cached-only rerun with different settings preserved it again. [Entry-point validation](../../experiments/2026/pipeline-performance/outputs/packing-optimization-v1/entrypoint-resume/verification.json).
 
 During the isolated optimization tests, no dependencies were installed, frozen assets changed, production games repacked, or embeddings generated. The subsequent production resume completed packing as reported above. The original packer is retained with the experiment's implementation snapshots. Reproduce into a new output directory after saving that original file:
 

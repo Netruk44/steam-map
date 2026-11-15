@@ -4,9 +4,9 @@
 
 The **five shared-weight workers × batch size four** recording is complete. It contains CPU, command-submission, GPU-interval and process-ownership evidence. **Occupancy, bandwidth, performance-limiter and runtime shader samples are absent**, despite enabling their recording options. These metrics cannot be inferred from encoder intervals.
 
-- [Instruments recording](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/metal-system.trace).
-- [Standalone analysis](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/index.html), [results JSON](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/analysis.json), and [recorded settings/schema inventory](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/toc.xml).
-- [Reusable template](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/MLX%20GPU%20Counters.tracetemplate).
+- [Instruments recording](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/metal-system.trace).
+- [Standalone analysis](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/index.html), [results JSON](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/analysis.json), and [recorded settings/schema inventory](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/toc.xml).
+- [Reusable template](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/MLX%20GPU%20Counters.tracetemplate).
 
 ## Workload and recording
 
@@ -37,7 +37,7 @@ The custom Metal System Trace template retains GPU, driver, application, resourc
 | CPU samples, including additional collection kinds | 21,056 |
 | Compiled shader metadata, all processes | 3,494 |
 
-There are **267 target-process shader metadata names**, including quantized matrix operations, RMS normalization, attention and gated-delta kernels. Names retain pipeline identifiers; this is not a count of distinct mathematical operations. Compiled metadata provides neither execution counts nor runtime costs. See the [shader inventory](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/shader-inventory.json).
+There are **267 target-process shader metadata names**, including quantized matrix operations, RMS normalization, attention and gated-delta kernels. Names retain pipeline identifiers; this is not a count of distinct mathematical operations. Compiled metadata provides neither execution counts nor runtime costs. See the [shader inventory](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/shader-inventory.json).
 
 The measured windows contain 3,067 timer-fired CPU rows and 9,162 additional `LPET` rows, all labeled `Running`; 10,531 contain kernel-stack addresses. Collection kinds are retained separately. These exports contain raw backtrace addresses, not symbolicated function names; sample counts are not converted into waiting durations or function costs. Measured process resource-usage deltas average approximately **2.56 CPU cores traced versus 2.12 untraced**.
 
@@ -59,7 +59,7 @@ These unions include stalls inside encoders and can overlap across categories. T
 
 Every GPU counter information/value/profile/interval export and runtime shader sample/interval export contains **zero rows across the entire recording**. An explicit export using the recorded counter-profile/device attributes also returned zero. Instruments' native **GPU Counters** view displays **No Results**, confirming this is not just an XML filter mistake.
 
-First-launch setup checking returned success. The public Metal API identified the same GPU registry ID as the capture but exposed only the `timestamp` set and `GPUTimestamp`. Stage-boundary counter sampling reports supported; dispatch-boundary sampling reports false. See [capabilities](../../13_review-pipeline/outputs/throughput-five-worker-counters-v1/metal-capabilities.json) and its retained Swift probe. This public API result **does not establish that Instruments' private profiling mechanisms or the hardware cannot support other counters**. The reason Instruments collected none remains undetermined.
+First-launch setup checking returned success. The public Metal API identified the same GPU registry ID as the capture but exposed only the `timestamp` set and `GPUTimestamp`. Stage-boundary counter sampling reports supported; dispatch-boundary sampling reports false. See [capabilities](../../experiments/2026/pipeline-performance/outputs/throughput-five-worker-counters-v1/metal-capabilities.json) and its retained Swift probe. This public API result **does not establish that Instruments' private profiling mechanisms or the hardware cannot support other counters**. The reason Instruments collected none remains undetermined.
 
 Apple documents [occupancy](https://developer.apple.com/documentation/xcode/finding-your-metal-apps-gpu-occupancy), [bandwidth measurements](https://developer.apple.com/documentation/xcode/measuring-the-gpus-use-of-memory-bandwidth), and [public counter availability](https://developer.apple.com/documentation/metal/confirming-which-counters-and-counter-sets-a-gpu-supports) separately. This recording supports scheduling/ownership analysis but cannot distinguish bandwidth limitation from low shader occupancy.
 

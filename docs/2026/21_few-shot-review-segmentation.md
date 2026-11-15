@@ -2,13 +2,13 @@
 
 Date: 2026-10-26. This experiment adds short synthetic demonstrations to the existing constrained-copy and boundary-ID prompts for Qwen3.5-9B and Qwen3.8-27B. It uses the same frozen 30 original reviews across 12 games and retains both zero-shot runs as baselines. No embeddings or database records are changed.
 
-All four new local runs are complete. [Open the zero/one/four-shot comparison](../../06_review-segmentation/outputs/llm-shot-experiment-v1/report/index.html). All 240 new outputs preserve the original source; the report independently audits all 360 baseline/new results. Prompting changes behavior substantially, but four examples do not uniformly outperform one.
+All four new local runs are complete. [Open the zero/one/four-shot comparison](../../experiments/2026/segmentation-models/outputs/llm-shot-experiment-v1/report/index.html). All 240 new outputs preserve the original source; the report independently audits all 360 baseline/new results. Prompting changes behavior substantially, but four examples do not uniformly outperform one.
 
 ## Experimental design
 
 Each model receives **one-shot** and **four-shot** conditions, giving four new complete-panel runs and 240 new review/arm results. Including the two zero-shot baselines gives six runs and 360 review/arm results. Models and conditions run sequentially, with no concurrent GPU inference.
 
-The [frozen example file](../../06_review-segmentation/examples/llm-sections-v1.json) contains four hand-authored examples, in a fixed order:
+The [frozen example file](../../experiments/2026/segmentation-models/examples/llm-sections-v1.json) contains four hand-authored examples, in a fixed order:
 
 1. Three distinct aspects: building tools and their explanation; music and its qualification; multiplayer failures and the resulting recommendation. Multiple sentences/newlines can belong to one section.
 2. A change of opinion about combat, kept together across paragraph breaks because later sentences explain the initial impression.
@@ -69,4 +69,4 @@ Use `--shots 1` for one-shot, `--shots 0` for the original prompt, or `--example
 
 `report_llm_shots.py` independently audits all six runs, reconstructs every prompt from the declared demonstration messages and unchanged final request, verifies source/token preservation, and refuses unrelated checkpoint, software, candidate or decoding changes. The static viewer displays all three shot counts side by side for each model/protocol, the demonstrations themselves, and full original reviews without annotation forms.
 
-The [independent verification](../../06_review-segmentation/outputs/llm-shot-experiment-v1/report/verification.json) checks all 360 source/token/prompt replays, both checkpoint identities against local/published hashes, the original evaluation snapshot, identical report re-export, and all 30 initial/changed fragment links with a mocked DOM. No browser visual inspection is claimed. The demonstration/control checks, cloud copy checks and failure-accounting tests bring the segmentation suite to **46 passing tests**.
+The [independent verification](../../experiments/2026/segmentation-models/outputs/llm-shot-experiment-v1/report/verification.json) checks all 360 source/token/prompt replays, both checkpoint identities against local/published hashes, the original evaluation snapshot, identical report re-export, and all 30 initial/changed fragment links with a mocked DOM. No browser visual inspection is claimed. The demonstration/control checks, cloud copy checks and failure-accounting tests bring the segmentation suite to **46 passing tests**.

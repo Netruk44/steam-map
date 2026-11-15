@@ -1,0 +1,45 @@
+{
+  "status": "complete",
+  "db": "/Users/danielperry/Developer/repos/steam-natural-search/datasets/2026-mid-refresh/source.db",
+  "device": "mps",
+  "processing_database_writes": false,
+  "load_seconds": 8.665839917000001,
+  "inference_seconds": 0.6751984999999987,
+  "samples": [
+    {
+      "document_sha": "8c666ba8df41d8e28b20f1d7fb0b9d43a1197a56d36d37d23bcfb0bdbe16164b",
+      "input_tokens": 515,
+      "dimension": 2560,
+      "cached_cosine": 1.0,
+      "max_absolute_error": 0.0
+    },
+    {
+      "document_sha": "17e346be1395dbc6d5ea7a1d151c9ba7e92bf5d2656d85b50c60059c595158c0",
+      "input_tokens": 532,
+      "dimension": 2560,
+      "cached_cosine": 1.0,
+      "max_absolute_error": 0.0
+    }
+  ],
+  "runtime": {
+    "family": "qwen3",
+    "model_name": "Qwen/Qwen3-Embedding-4B",
+    "resolved_revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+    "model_config_sha256": "9cec3a8a3035dadee93a9de35af738c687fea137ff7ed853c58f247db3dd9b92",
+    "tokenizer_name": "Qwen/Qwen3-Embedding-4B",
+    "tokenizer_sha256": "e9c36caf4d67ba308a49cae93f34e2373172acab82cc217b96d2c116982c715d",
+    "max_length": 8192,
+    "pooling": "last non-padding token; L2 normalized",
+    "document_instruction": null,
+    "document_special_tokens": true,
+    "inference_policy": {
+      "use_cache": false,
+      "mps_padding_multiple": 128,
+      "mps_padding": "Masked right padding; last real token pooled; capped at configured context",
+      "mps_allocator_cleanup": "Synchronize and release after every forward"
+    },
+    "transformers_version": "4.57.6",
+    "torch_version": "2.8.0",
+    "implementation_sha256": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0"
+  }
+}

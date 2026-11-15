@@ -1,6 +1,14 @@
 # Ignore virtual environments
 **/.venv*/
 **/venv*/
+**/.python/
+**/.model-cache/
+**/.uv-cache/
+**/.numba-cache/
+
+# Relocated study outputs retain their original ignored status.
+experiments/**/outputs/*
+!experiments/**/outputs/.gitkeep
 
 # Ignore compiled Python files
 *.pyc

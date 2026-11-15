@@ -4,7 +4,7 @@ Investigation date: October 23, 2026. This examines the frozen review cohort and
 
 **Finding:** GTA V Enhanced has a strong shared embedding direction, but its review vectors have substantial remaining variation. It is less concentrated than the five comparison games on the measures checked here. The evidence does not support blaming the 497/3 split on numerical collapse or an exceptionally tight GTA cloud alone. Length-associated geometry and the clustering objective need further investigation. Remaining variance does not by itself establish useful semantic topics or cleanly separated groups.
 
-The [exported analysis](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/clusters/local-mixtures/geometry/gta-v/index.html) includes figures, metrics, per-review measurements and a manifest. The reproducible command is documented in the experiment README.
+The [exported analysis](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/clusters/local-mixtures/geometry/gta-v/index.html) includes figures, metrics, per-review measurements and a manifest. The reproducible command is documented in the experiment README.
 
 ## Inputs and scope
 

@@ -1,0 +1,63 @@
+{
+  "status": "complete",
+  "bounded_cases": 2,
+  "reference_offsets_matched": true,
+  "db_only_handoffs": 2,
+  "host": "local Apple Silicon; remote host/CUDA not exercised",
+  "completed_records_unchanged_on_return": true,
+  "coordinate_reuse": true,
+  "dataset_db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+  "static_export": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/map",
+  "events": [
+    {
+      "stage": "04_review-segmentation",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/first/arbitrary-name.db",
+      "seconds": 10.597798583
+    },
+    {
+      "stage": "05_review-paging",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/away/gpu-work.db",
+      "seconds": 7.582132542
+    },
+    {
+      "stage": "06_embeddingdataset",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/away/gpu-work.db",
+      "seconds": 3.714510999999998
+    },
+    {
+      "stage": "07_review-aggregation",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/away/gpu-work.db",
+      "seconds": 0.30455262499999947
+    },
+    {
+      "stage": "04_review-segmentation",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+      "seconds": 0.17146666599999705
+    },
+    {
+      "stage": "05_review-paging",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+      "seconds": 0.08032445799999977
+    },
+    {
+      "stage": "06_embeddingdataset",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+      "seconds": 0.10113566600000112
+    },
+    {
+      "stage": "07_review-aggregation",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+      "seconds": 0.09126233299999953
+    },
+    {
+      "stage": "08_map-export",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+      "seconds": 0.11104704199999915
+    },
+    {
+      "stage": "08_map-export",
+      "db": "/Users/danielperry/Developer/repos/steam-natural-search/.private/cleanup-portability-final/returned/resumed-under-another-name.db",
+      "seconds": 0.10608020899999815
+    }
+  ]
+}

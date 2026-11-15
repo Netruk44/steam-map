@@ -1,0 +1,2317 @@
+[
+  {
+    "old": "01_gamedataset/playground.ipynb",
+    "new": "experiments/2025/notebooks/01_gamedataset/playground.ipynb",
+    "deferred": true
+  },
+  {
+    "old": "01a_gametags/get_product_info-response.py",
+    "new": "02_gametags/resources/response-example.py",
+    "deferred": false
+  },
+  {
+    "old": "01a_gametags/requirements.txt",
+    "new": "02_gametags/requirements.in",
+    "deferred": false
+  },
+  {
+    "old": "01a_gametags/run.py",
+    "new": "02_gametags/lib/fetch_tags.py",
+    "deferred": false
+  },
+  {
+    "old": "01a_gametags/sqlite_helpers.py",
+    "new": "02_gametags/lib/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/.gitignore",
+    "new": "experiments/2026/embedding-controls/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/README.md",
+    "new": "experiments/2026/embedding-controls/README.md",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/diagnose_mps_memory.py",
+    "new": "experiments/2026/embedding-controls/diagnose_mps_memory.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/document_preparation.py",
+    "new": "experiments/2026/embedding-controls/document_preparation.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/embedding_provenance.py",
+    "new": "experiments/2026/embedding-controls/embedding_provenance.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/embedding_templates.py",
+    "new": "experiments/2026/embedding-controls/embedding_templates.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/estimate_progress.py",
+    "new": "experiments/2026/embedding-controls/estimate_progress.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/init.sh",
+    "new": "experiments/2026/embedding-controls/init.sh",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/instructor_model.py",
+    "new": "experiments/2026/embedding-controls/instructor_model.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/qwen3_model.py",
+    "new": "experiments/2026/embedding-controls/qwen3_model.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/requirements.txt",
+    "new": "experiments/2026/embedding-controls/requirements.txt",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/review_experiments.py",
+    "new": "experiments/2026/embedding-controls/review_experiments.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/run.py",
+    "new": "experiments/2026/embedding-controls/run.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/sqlite_helpers.py",
+    "new": "experiments/2026/embedding-controls/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/templates/description.txt",
+    "new": "experiments/2026/embedding-controls/templates/description.txt",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/templates/review.txt",
+    "new": "experiments/2026/embedding-controls/templates/review.txt",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/templates/reviews.txt",
+    "new": "experiments/2026/embedding-controls/templates/reviews.txt",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/tests/check_qwen_cached_mps.py",
+    "new": "experiments/2026/embedding-controls/tests/check_qwen_cached_mps.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/tests/check_qwen_mps_memory.py",
+    "new": "experiments/2026/embedding-controls/tests/check_qwen_mps_memory.py",
+    "deferred": false
+  },
+  {
+    "old": "02_embeddingdataset/tests/test_embedding_experiments.py",
+    "new": "experiments/2026/embedding-controls/tests/test_embedding_experiments.py",
+    "deferred": false
+  },
+  {
+    "old": "03_hnsw-index/init.sh",
+    "new": "legacy/search/hnsw-index/init.sh",
+    "deferred": false
+  },
+  {
+    "old": "03_hnsw-index/playground.ipynb",
+    "new": "experiments/2025/notebooks/03_hnsw-index/playground.ipynb",
+    "deferred": false
+  },
+  {
+    "old": "03_hnsw-index/requirements.txt",
+    "new": "legacy/search/hnsw-index/requirements.txt",
+    "deferred": false
+  },
+  {
+    "old": "03_hnsw-index/run.py",
+    "new": "legacy/search/hnsw-index/run.py",
+    "deferred": false
+  },
+  {
+    "old": "03_hnsw-index/sqlite_helpers.py",
+    "new": "legacy/search/hnsw-index/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "04_querydataset/init.sh",
+    "new": "legacy/search/querydataset/init.sh",
+    "deferred": false
+  },
+  {
+    "old": "04_querydataset/instructor_model.py",
+    "new": "legacy/search/querydataset/instructor_model.py",
+    "deferred": false
+  },
+  {
+    "old": "04_querydataset/playground.ipynb",
+    "new": "experiments/2025/notebooks/04_querydataset/playground.ipynb",
+    "deferred": false
+  },
+  {
+    "old": "04_querydataset/requirements.txt",
+    "new": "legacy/search/querydataset/requirements.txt",
+    "deferred": false
+  },
+  {
+    "old": "04_querydataset/run.py",
+    "new": "legacy/search/querydataset/run.py",
+    "deferred": false
+  },
+  {
+    "old": "04_querydataset/sqlite_helpers.py",
+    "new": "legacy/search/querydataset/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/.gitignore",
+    "new": "experiments/2026/review-clustering/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/README.md",
+    "new": "experiments/2026/review-clustering/README.md",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/analyze_review_pages.py",
+    "new": "experiments/2026/review-clustering/analyze_review_pages.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/analyze_source_influence.py",
+    "new": "experiments/2026/review-clustering/analyze_source_influence.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cluster.py",
+    "new": "experiments/2026/review-clustering/cluster.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cluster_diagnostics.py",
+    "new": "experiments/2026/review-clustering/cluster_diagnostics.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cluster_diagnostics.template.html",
+    "new": "experiments/2026/review-clustering/cluster_diagnostics.template.html",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cluster_length_analysis.py",
+    "new": "experiments/2026/review-clustering/cluster_length_analysis.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cluster_stability.py",
+    "new": "experiments/2026/review-clustering/cluster_stability.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/clustering.py",
+    "new": "experiments/2026/review-clustering/clustering.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cohort.py",
+    "new": "experiments/2026/review-clustering/cohort.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cohorts/appids-source.txt",
+    "new": "experiments/2026/review-clustering/cohorts/appids-source.txt",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cohorts/appids.txt",
+    "new": "experiments/2026/review-clustering/cohorts/appids.txt",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cohorts/local-clustering-pairs.json",
+    "new": "experiments/2026/review-clustering/cohorts/local-clustering-pairs.json",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cohorts/local-clustering-panel.json",
+    "new": "experiments/2026/review-clustering/cohorts/local-clustering-panel.json",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/cohorts/pilot.json",
+    "new": "experiments/2026/review-clustering/cohorts/pilot.json",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/compare_cluster_panel.py",
+    "new": "experiments/2026/review-clustering/compare_cluster_panel.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/compare_embedding_variants.py",
+    "new": "experiments/2026/review-clustering/compare_embedding_variants.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/compare_review_page_targets.py",
+    "new": "experiments/2026/review-clustering/compare_review_page_targets.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/geometry_analysis.py",
+    "new": "experiments/2026/review-clustering/geometry_analysis.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/import_experiment.py",
+    "new": "experiments/2026/review-clustering/import_experiment.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/mixture_impact.py",
+    "new": "experiments/2026/review-clustering/mixture_impact.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/neighbors.py",
+    "new": "experiments/2026/review-clustering/neighbors.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/outputs/.gitkeep",
+    "new": "experiments/2026/review-clustering/outputs/.gitkeep",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/pool.py",
+    "new": "experiments/2026/review-clustering/pool.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/pooling.py",
+    "new": "experiments/2026/review-clustering/pooling.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/report.html",
+    "new": "experiments/2026/review-clustering/report.html",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/report.py",
+    "new": "experiments/2026/review-clustering/report.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/requirements-analysis.txt",
+    "new": "experiments/2026/review-clustering/requirements-analysis.txt",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/requirements.txt",
+    "new": "experiments/2026/review-clustering/requirements.txt",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/review_pages.py",
+    "new": "experiments/2026/review-clustering/review_pages.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/review_pages.template.html",
+    "new": "experiments/2026/review-clustering/review_pages.template.html",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/run.py",
+    "new": "experiments/2026/review-clustering/run.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/sqlite_helpers.py",
+    "new": "experiments/2026/review-clustering/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/subset_extraction.py",
+    "new": "experiments/2026/review-clustering/subset_extraction.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/check_cluster_diagnostics_ui.cjs",
+    "new": "experiments/2026/review-clustering/tests/check_cluster_diagnostics_ui.cjs",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/check_report_ui.cjs",
+    "new": "experiments/2026/review-clustering/tests/check_report_ui.cjs",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/check_review_pages_ui.cjs",
+    "new": "experiments/2026/review-clustering/tests/check_review_pages_ui.cjs",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_cluster_diagnostics.py",
+    "new": "experiments/2026/review-clustering/tests/test_cluster_diagnostics.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_cluster_length_analysis.py",
+    "new": "experiments/2026/review-clustering/tests/test_cluster_length_analysis.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_cluster_panel.py",
+    "new": "experiments/2026/review-clustering/tests/test_cluster_panel.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_clustering.py",
+    "new": "experiments/2026/review-clustering/tests/test_clustering.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_cohort.py",
+    "new": "experiments/2026/review-clustering/tests/test_cohort.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_extraction.py",
+    "new": "experiments/2026/review-clustering/tests/test_extraction.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_geometry_analysis.py",
+    "new": "experiments/2026/review-clustering/tests/test_geometry_analysis.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_import_experiment.py",
+    "new": "experiments/2026/review-clustering/tests/test_import_experiment.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_mixture_impact.py",
+    "new": "experiments/2026/review-clustering/tests/test_mixture_impact.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_pooling.py",
+    "new": "experiments/2026/review-clustering/tests/test_pooling.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_report.py",
+    "new": "experiments/2026/review-clustering/tests/test_report.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_review_pages.py",
+    "new": "experiments/2026/review-clustering/tests/test_review_pages.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_source_influence.py",
+    "new": "experiments/2026/review-clustering/tests/test_source_influence.py",
+    "deferred": false
+  },
+  {
+    "old": "05_review-aggregation/tests/test_spherical.py",
+    "new": "experiments/2026/review-clustering/tests/test_spherical.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/.gitignore",
+    "new": "experiments/2026/segmentation-models/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/README.md",
+    "new": "experiments/2026/segmentation-models/README.md",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/analyze_moe_temperatures.py",
+    "new": "experiments/2026/segmentation-models/analyze_moe_temperatures.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/analyze_profile_stability.py",
+    "new": "experiments/2026/segmentation-models/analyze_profile_stability.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/analyze_split_embeddings.py",
+    "new": "experiments/2026/segmentation-models/analyze_split_embeddings.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/analyze_target_fallback.py",
+    "new": "experiments/2026/segmentation-models/analyze_target_fallback.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/bounded_runtime.py",
+    "new": "experiments/2026/segmentation-models/bounded_runtime.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/bounded_windows.py",
+    "new": "experiments/2026/segmentation-models/bounded_windows.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/check_pointer_parity.py",
+    "new": "experiments/2026/segmentation-models/check_pointer_parity.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/checkpoints.json",
+    "new": "experiments/2026/segmentation-models/checkpoints.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/cohorts/real-reviews-30.json",
+    "new": "experiments/2026/segmentation-models/cohorts/real-reviews-30.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/compare_current_models.py",
+    "new": "experiments/2026/segmentation-models/compare_current_models.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/compare_llm_runs.py",
+    "new": "experiments/2026/segmentation-models/compare_llm_runs.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/compare_samples.py",
+    "new": "experiments/2026/segmentation-models/compare_samples.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/convert_legacy.py",
+    "new": "experiments/2026/segmentation-models/convert_legacy.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/current_models_viewer.js",
+    "new": "experiments/2026/segmentation-models/current_models_viewer.js",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/embed_profile_bank.py",
+    "new": "experiments/2026/segmentation-models/embed_profile_bank.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/embed_split_reviews.py",
+    "new": "experiments/2026/segmentation-models/embed_split_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/environments.json",
+    "new": "experiments/2026/segmentation-models/environments.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/examples/llm-sections-v1.json",
+    "new": "experiments/2026/segmentation-models/examples/llm-sections-v1.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/fetch_checkpoints.py",
+    "new": "experiments/2026/segmentation-models/fetch_checkpoints.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/fetch_llm.py",
+    "new": "experiments/2026/segmentation-models/fetch_llm.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/fetch_sources.py",
+    "new": "experiments/2026/segmentation-models/fetch_sources.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/fetch_tokenizers.py",
+    "new": "experiments/2026/segmentation-models/fetch_tokenizers.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/freeze_real_reviews.py",
+    "new": "experiments/2026/segmentation-models/freeze_real_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/inspect_environments.py",
+    "new": "experiments/2026/segmentation-models/inspect_environments.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm-checkpoint-qwen36-35b-a3b.json",
+    "new": "experiments/2026/segmentation-models/llm-checkpoint-qwen36-35b-a3b.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm-checkpoint-qwen38-27b.json",
+    "new": "experiments/2026/segmentation-models/llm-checkpoint-qwen38-27b.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm-checkpoint.json",
+    "new": "experiments/2026/segmentation-models/llm-checkpoint.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm-model-research.json",
+    "new": "experiments/2026/segmentation-models/llm-model-research.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm_constraints.py",
+    "new": "experiments/2026/segmentation-models/llm_constraints.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm_demonstrations.py",
+    "new": "experiments/2026/segmentation-models/llm_demonstrations.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm_segment_reviews.py",
+    "new": "experiments/2026/segmentation-models/llm_segment_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/llm_thinking.py",
+    "new": "experiments/2026/segmentation-models/llm_thinking.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/moe_lower_count_math.py",
+    "new": "experiments/2026/segmentation-models/moe_lower_count_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/moe_target_math.py",
+    "new": "experiments/2026/segmentation-models/moe_target_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/moe_temperature_math.py",
+    "new": "experiments/2026/segmentation-models/moe_temperature_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/moe_temperature_report.html",
+    "new": "experiments/2026/segmentation-models/moe_temperature_report.html",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/moe_temperature_viewer.js",
+    "new": "experiments/2026/segmentation-models/moe_temperature_viewer.js",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/overrides-span-aste-modern.txt",
+    "new": "experiments/2026/segmentation-models/overrides-span-aste-modern.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/overrides-span-aste.txt",
+    "new": "experiments/2026/segmentation-models/overrides-span-aste.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/patch_span_aste.py",
+    "new": "experiments/2026/segmentation-models/patch_span_aste.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/pointer_models.py",
+    "new": "experiments/2026/segmentation-models/pointer_models.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/prepare_environments.py",
+    "new": "experiments/2026/segmentation-models/prepare_environments.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/prepare_llm.py",
+    "new": "experiments/2026/segmentation-models/prepare_llm.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/prepare_profile_experiment.py",
+    "new": "experiments/2026/segmentation-models/prepare_profile_experiment.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/profile_math.py",
+    "new": "experiments/2026/segmentation-models/profile_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/profile_sampling.py",
+    "new": "experiments/2026/segmentation-models/profile_sampling.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/render_profile_report.py",
+    "new": "experiments/2026/segmentation-models/render_profile_report.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/render_split_embeddings.py",
+    "new": "experiments/2026/segmentation-models/render_split_embeddings.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_bounded_reviews.py",
+    "new": "experiments/2026/segmentation-models/report_bounded_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_cloud_sections.py",
+    "new": "experiments/2026/segmentation-models/report_cloud_sections.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_current_models.py",
+    "new": "experiments/2026/segmentation-models/report_current_models.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_id_validation.py",
+    "new": "experiments/2026/segmentation-models/report_id_validation.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_llm_reviews.py",
+    "new": "experiments/2026/segmentation-models/report_llm_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_llm_shots.py",
+    "new": "experiments/2026/segmentation-models/report_llm_shots.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_no_thinking_control.py",
+    "new": "experiments/2026/segmentation-models/report_no_thinking_control.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/report_thinking_comparison.py",
+    "new": "experiments/2026/segmentation-models/report_thinking_comparison.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-bart-edu.lock",
+    "new": "experiments/2026/segmentation-models/requirements-bart-edu.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-bert-edu.lock",
+    "new": "experiments/2026/segmentation-models/requirements-bert-edu.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-edu-modern.in",
+    "new": "experiments/2026/segmentation-models/requirements-edu-modern.in",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-edu.in",
+    "new": "experiments/2026/segmentation-models/requirements-edu.in",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-llm.in",
+    "new": "experiments/2026/segmentation-models/requirements-llm.in",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-llm.lock",
+    "new": "experiments/2026/segmentation-models/requirements-llm.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-segbot-modern.in",
+    "new": "experiments/2026/segmentation-models/requirements-segbot-modern.in",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-segbot-torch2.lock",
+    "new": "experiments/2026/segmentation-models/requirements-segbot-torch2.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-segbot.in",
+    "new": "experiments/2026/segmentation-models/requirements-segbot.in",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-segbot.lock",
+    "new": "experiments/2026/segmentation-models/requirements-segbot.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-span-aste-modern.lock",
+    "new": "experiments/2026/segmentation-models/requirements-span-aste-modern.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-span-aste.in",
+    "new": "experiments/2026/segmentation-models/requirements-span-aste.in",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/requirements-span-aste.lock",
+    "new": "experiments/2026/segmentation-models/requirements-span-aste.lock",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/retrieve_profile_passages.py",
+    "new": "experiments/2026/segmentation-models/retrieve_profile_passages.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_bounded_reviews.py",
+    "new": "experiments/2026/segmentation-models/run_bounded_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_cloud_sections.py",
+    "new": "experiments/2026/segmentation-models/run_cloud_sections.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_id_validation.py",
+    "new": "experiments/2026/segmentation-models/run_id_validation.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_llm_shot_experiment.py",
+    "new": "experiments/2026/segmentation-models/run_llm_shot_experiment.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_moe_temperatures.py",
+    "new": "experiments/2026/segmentation-models/run_moe_temperatures.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_profile_segments.py",
+    "new": "experiments/2026/segmentation-models/run_profile_segments.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_samples.py",
+    "new": "experiments/2026/segmentation-models/run_samples.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_span_samples.py",
+    "new": "experiments/2026/segmentation-models/run_span_samples.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/run_thinking_reviews.py",
+    "new": "experiments/2026/segmentation-models/run_thinking_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/samples.json",
+    "new": "experiments/2026/segmentation-models/samples.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/span-aste-compat.json",
+    "new": "experiments/2026/segmentation-models/span-aste-compat.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/span-aste-compat.patch",
+    "new": "experiments/2026/segmentation-models/span-aste-compat.patch",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/split_embedding_math.py",
+    "new": "experiments/2026/segmentation-models/split_embedding_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-copy-original.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-copy-original.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-copy-revised.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-copy-revised.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-copy.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-copy.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-ids.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-ids.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-system-original.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-system-original.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-system-revised.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-system-revised.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/templates/llm-section-system.txt",
+    "new": "experiments/2026/segmentation-models/templates/llm-section-system.txt",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_bounded_report.py",
+    "new": "experiments/2026/segmentation-models/tests/test_bounded_report.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_bounded_windows.py",
+    "new": "experiments/2026/segmentation-models/tests/test_bounded_windows.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_cloud_report.py",
+    "new": "experiments/2026/segmentation-models/tests/test_cloud_report.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_cloud_sections.py",
+    "new": "experiments/2026/segmentation-models/tests/test_cloud_sections.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_id_validation.py",
+    "new": "experiments/2026/segmentation-models/tests/test_id_validation.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_id_validation_report.py",
+    "new": "experiments/2026/segmentation-models/tests/test_id_validation_report.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_llm_comparison.py",
+    "new": "experiments/2026/segmentation-models/tests/test_llm_comparison.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_llm_constraints.py",
+    "new": "experiments/2026/segmentation-models/tests/test_llm_constraints.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_llm_demonstrations.py",
+    "new": "experiments/2026/segmentation-models/tests/test_llm_demonstrations.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_llm_report.py",
+    "new": "experiments/2026/segmentation-models/tests/test_llm_report.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_llm_shot_controls.py",
+    "new": "experiments/2026/segmentation-models/tests/test_llm_shot_controls.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_llm_thinking.py",
+    "new": "experiments/2026/segmentation-models/tests/test_llm_thinking.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_moe_lower_count_math.py",
+    "new": "experiments/2026/segmentation-models/tests/test_moe_lower_count_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_moe_target_math.py",
+    "new": "experiments/2026/segmentation-models/tests/test_moe_target_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_moe_temperature_math.py",
+    "new": "experiments/2026/segmentation-models/tests/test_moe_temperature_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_no_thinking_control.py",
+    "new": "experiments/2026/segmentation-models/tests/test_no_thinking_control.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_profile_sampling.py",
+    "new": "experiments/2026/segmentation-models/tests/test_profile_sampling.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_source_mapping.py",
+    "new": "experiments/2026/segmentation-models/tests/test_source_mapping.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_thinking_comparison.py",
+    "new": "experiments/2026/segmentation-models/tests/test_thinking_comparison.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests/test_thinking_viewer.py",
+    "new": "experiments/2026/segmentation-models/tests/test_thinking_viewer.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests_numerical/test_profile_math.py",
+    "new": "experiments/2026/segmentation-models/tests_numerical/test_profile_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests_numerical/test_profile_passages.py",
+    "new": "experiments/2026/segmentation-models/tests_numerical/test_profile_passages.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tests_numerical/test_split_embedding_math.py",
+    "new": "experiments/2026/segmentation-models/tests_numerical/test_split_embedding_math.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/tokenizers.json",
+    "new": "experiments/2026/segmentation-models/tokenizers.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/vendor-sources.json",
+    "new": "experiments/2026/segmentation-models/vendor-sources.json",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_bounded_reviews.py",
+    "new": "experiments/2026/segmentation-models/verify_bounded_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_cloud_sections.py",
+    "new": "experiments/2026/segmentation-models/verify_cloud_sections.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_current_models_viewer.mjs",
+    "new": "experiments/2026/segmentation-models/verify_current_models_viewer.mjs",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_llm_comparison.py",
+    "new": "experiments/2026/segmentation-models/verify_llm_comparison.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_llm_reviews.py",
+    "new": "experiments/2026/segmentation-models/verify_llm_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_llm_shots.py",
+    "new": "experiments/2026/segmentation-models/verify_llm_shots.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_moe_temperature_viewer.mjs",
+    "new": "experiments/2026/segmentation-models/verify_moe_temperature_viewer.mjs",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_profile_experiment.py",
+    "new": "experiments/2026/segmentation-models/verify_profile_experiment.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_smoke.py",
+    "new": "experiments/2026/segmentation-models/verify_smoke.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_split_embeddings.py",
+    "new": "experiments/2026/segmentation-models/verify_split_embeddings.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/verify_thinking_comparison.py",
+    "new": "experiments/2026/segmentation-models/verify_thinking_comparison.py",
+    "deferred": false
+  },
+  {
+    "old": "06_review-segmentation/watch_thinking_reviews.py",
+    "new": "experiments/2026/segmentation-models/watch_thinking_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/.gitignore",
+    "new": "experiments/2026/ordered-review-paging/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/README.md",
+    "new": "experiments/2026/ordered-review-paging/README.md",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/compare_packings.py",
+    "new": "experiments/2026/ordered-review-paging/compare_packings.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/execute.py",
+    "new": "experiments/2026/ordered-review-paging/execute.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/execute_suppressed_pages.py",
+    "new": "experiments/2026/ordered-review-paging/execute_suppressed_pages.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/paging_math.py",
+    "new": "experiments/2026/ordered-review-paging/paging_math.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/plot_suppressed_gallery.py",
+    "new": "experiments/2026/ordered-review-paging/plot_suppressed_gallery.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/run.py",
+    "new": "experiments/2026/ordered-review-paging/run.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/suppressed_map_viewer.js",
+    "new": "experiments/2026/ordered-review-paging/suppressed_map_viewer.js",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/suppressed_maps.py",
+    "new": "experiments/2026/ordered-review-paging/suppressed_maps.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/suppressed_pages.py",
+    "new": "experiments/2026/ordered-review-paging/suppressed_pages.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/tests/test_paging.py",
+    "new": "experiments/2026/ordered-review-paging/tests/test_paging.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/tests/test_pipeline.py",
+    "new": "experiments/2026/ordered-review-paging/tests/test_pipeline.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/tests/test_suppressed_maps.py",
+    "new": "experiments/2026/ordered-review-paging/tests/test_suppressed_maps.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/verify.py",
+    "new": "experiments/2026/ordered-review-paging/verify.py",
+    "deferred": false
+  },
+  {
+    "old": "07_review-paging/verify_suppressed_pages.py",
+    "new": "experiments/2026/ordered-review-paging/verify_suppressed_pages.py",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/.gitignore",
+    "new": "experiments/2026/length-correction/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/README.md",
+    "new": "experiments/2026/length-correction/README.md",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/length_math.py",
+    "new": "experiments/2026/length-correction/length_math.py",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/report.py",
+    "new": "experiments/2026/length-correction/report.py",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/run.py",
+    "new": "experiments/2026/length-correction/run.py",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/tests/test_length.py",
+    "new": "experiments/2026/length-correction/tests/test_length.py",
+    "deferred": false
+  },
+  {
+    "old": "08_length-correction/verify.py",
+    "new": "experiments/2026/length-correction/verify.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/.gitignore",
+    "new": "experiments/2026/throughput-benchmark/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/README.md",
+    "new": "experiments/2026/throughput-benchmark/README.md",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/analyze_results.py",
+    "new": "experiments/2026/throughput-benchmark/analyze_results.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/backends.py",
+    "new": "experiments/2026/throughput-benchmark/backends.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/benchmark.py",
+    "new": "experiments/2026/throughput-benchmark/benchmark.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/common.py",
+    "new": "experiments/2026/throughput-benchmark/common.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/compare.py",
+    "new": "experiments/2026/throughput-benchmark/compare.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/pages.jsonl",
+    "new": "experiments/2026/throughput-benchmark/data/pages.jsonl",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/reference-page-vectors.npy",
+    "new": "experiments/2026/throughput-benchmark/data/reference-page-vectors.npy",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/reviews.jsonl",
+    "new": "experiments/2026/throughput-benchmark/data/reviews.jsonl",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/segment-tokenizer/chat_template.jinja",
+    "new": "experiments/2026/throughput-benchmark/data/segment-tokenizer/chat_template.jinja",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/segment-tokenizer/tokenizer.json",
+    "new": "experiments/2026/throughput-benchmark/data/segment-tokenizer/tokenizer.json",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/segment-tokenizer/tokenizer_config.json",
+    "new": "experiments/2026/throughput-benchmark/data/segment-tokenizer/tokenizer_config.json",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/data/source.json",
+    "new": "experiments/2026/throughput-benchmark/data/source.json",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/examples/llm-sections-v1.json",
+    "new": "experiments/2026/throughput-benchmark/examples/llm-sections-v1.json",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/kernel_status.py",
+    "new": "experiments/2026/throughput-benchmark/kernel_status.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/manifest.json",
+    "new": "experiments/2026/throughput-benchmark/manifest.json",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/models.json",
+    "new": "experiments/2026/throughput-benchmark/models.json",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/package.py",
+    "new": "experiments/2026/throughput-benchmark/package.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/prepare_fixture.py",
+    "new": "experiments/2026/throughput-benchmark/prepare_fixture.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/requirements-embed.txt",
+    "new": "experiments/2026/throughput-benchmark/requirements-embed.txt",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/requirements-segment-cuda.txt",
+    "new": "experiments/2026/throughput-benchmark/requirements-segment-cuda.txt",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/requirements-segment-mac.txt",
+    "new": "experiments/2026/throughput-benchmark/requirements-segment-mac.txt",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/run.sh",
+    "new": "experiments/2026/throughput-benchmark/run.sh",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/setup.sh",
+    "new": "experiments/2026/throughput-benchmark/setup.sh",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/setup_cuda_kernels.sh",
+    "new": "experiments/2026/throughput-benchmark/setup_cuda_kernels.sh",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/templates/llm-section-copy.txt",
+    "new": "experiments/2026/throughput-benchmark/templates/llm-section-copy.txt",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/templates/llm-section-ids.txt",
+    "new": "experiments/2026/throughput-benchmark/templates/llm-section-ids.txt",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/templates/llm-section-system.txt",
+    "new": "experiments/2026/throughput-benchmark/templates/llm-section-system.txt",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/tests/test_benchmark.py",
+    "new": "experiments/2026/throughput-benchmark/tests/test_benchmark.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/tests/test_kernels.py",
+    "new": "experiments/2026/throughput-benchmark/tests/test_kernels.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/tests/test_launcher.py",
+    "new": "experiments/2026/throughput-benchmark/tests/test_launcher.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/tests/test_placement.py",
+    "new": "experiments/2026/throughput-benchmark/tests/test_placement.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/vendor/llm_constraints.py",
+    "new": "experiments/2026/throughput-benchmark/vendor/llm_constraints.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/vendor/llm_demonstrations.py",
+    "new": "experiments/2026/throughput-benchmark/vendor/llm_demonstrations.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/vendor/llm_segment_reviews.py",
+    "new": "experiments/2026/throughput-benchmark/vendor/llm_segment_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "09_throughput-benchmark/vendor/qwen3_model.py",
+    "new": "experiments/2026/throughput-benchmark/vendor/qwen3_model.py",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/Dockerfile",
+    "new": "legacy/search/flask-api/Dockerfile",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/app.py",
+    "new": "legacy/search/flask-api/app.py",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/build-image.sh",
+    "new": "legacy/search/flask-api/build-image.sh",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/config.py",
+    "new": "legacy/search/flask-api/config.py",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/docker-compose.yml",
+    "new": "legacy/search/flask-api/docker-compose.yml",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/example.http",
+    "new": "legacy/search/flask-api/example.http",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/init.sh",
+    "new": "legacy/search/flask-api/init.sh",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/instructor_model.py",
+    "new": "legacy/search/flask-api/instructor_model.py",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/make_server_db.sh",
+    "new": "legacy/search/flask-api/make_server_db.sh",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/prepare.py",
+    "new": "legacy/search/flask-api/prepare.py",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/requirements-dev.txt",
+    "new": "legacy/search/flask-api/requirements-dev.txt",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/requirements.txt",
+    "new": "legacy/search/flask-api/requirements.txt",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/sqlite_helpers.py",
+    "new": "legacy/search/flask-api/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/to_azure.sh",
+    "new": "legacy/search/flask-api/to_azure.sh",
+    "deferred": false
+  },
+  {
+    "old": "10_flask-embedding-api/version.txt",
+    "new": "legacy/search/flask-api/version.txt",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/.gitignore",
+    "new": "legacy/search/react-interface/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/README.md",
+    "new": "legacy/search/react-interface/README.md",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/package-lock.json",
+    "new": "legacy/search/react-interface/package-lock.json",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/package.json",
+    "new": "legacy/search/react-interface/package.json",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/GitHub-logo.png",
+    "new": "legacy/search/react-interface/public/GitHub-logo.png",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/appid.png",
+    "new": "legacy/search/react-interface/public/appid.png",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/favicon.ico",
+    "new": "legacy/search/react-interface/public/favicon.ico",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/index.html",
+    "new": "legacy/search/react-interface/public/index.html",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/logo192.png",
+    "new": "legacy/search/react-interface/public/logo192.png",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/logo512.png",
+    "new": "legacy/search/react-interface/public/logo512.png",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/manifest.json",
+    "new": "legacy/search/react-interface/public/manifest.json",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/public/robots.txt",
+    "new": "legacy/search/react-interface/public/robots.txt",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/App.css",
+    "new": "legacy/search/react-interface/src/App.css",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/App.js",
+    "new": "legacy/search/react-interface/src/App.js",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/App.test.js",
+    "new": "legacy/search/react-interface/src/App.test.js",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/index.css",
+    "new": "legacy/search/react-interface/src/index.css",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/index.js",
+    "new": "legacy/search/react-interface/src/index.js",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/logo.svg",
+    "new": "legacy/search/react-interface/src/logo.svg",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/reportWebVitals.js",
+    "new": "legacy/search/react-interface/src/reportWebVitals.js",
+    "deferred": false
+  },
+  {
+    "old": "11_react-interface/src/setupTests.js",
+    "new": "legacy/search/react-interface/src/setupTests.js",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/analyze_bounded_map.py",
+    "new": "experiments/2026/bounded-map-comparison/analyze_bounded_map.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/analyze_relationship_evidence.py",
+    "new": "experiments/2026/bounded-map-comparison/analyze_relationship_evidence.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/bounded_map.css",
+    "new": "experiments/2026/bounded-map-comparison/bounded_map.css",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/bounded_map_math.py",
+    "new": "experiments/2026/bounded-map-comparison/bounded_map_math.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/bounded_map_viewer.js",
+    "new": "experiments/2026/bounded-map-comparison/bounded_map_viewer.js",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/compare_review_coverage.py",
+    "new": "experiments/2026/bounded-map-comparison/compare_review_coverage.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/compress_data_dir.sh",
+    "new": "08_map-export/lib/compress_data_dir.sh",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/embed_bounded_map.py",
+    "new": "experiments/2026/bounded-map-comparison/embed_bounded_map.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/estimate_bounded_runtime.py",
+    "new": "experiments/2026/bounded-map-comparison/estimate_bounded_runtime.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/experiments/bounded_map_cohort.py",
+    "new": "experiments/2026/bounded-map-comparison/experiments/bounded_map_cohort.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/incremental_checkpoints.py",
+    "new": "experiments/2026/bounded-map-comparison/incremental_checkpoints.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/make_data_dir.py",
+    "new": "08_map-export/lib/make_data_dir.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/make_data_json.py",
+    "new": "experiments/2026/bounded-map-comparison/make_data_json.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/make_filter_indexes.py",
+    "new": "08_map-export/lib/make_filter_indexes.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/make_shared_json.py",
+    "new": "08_map-export/lib/make_shared_json.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/plot_bounded_gallery.py",
+    "new": "experiments/2026/bounded-map-comparison/plot_bounded_gallery.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/prepare_bounded_map.py",
+    "new": "experiments/2026/bounded-map-comparison/prepare_bounded_map.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/publish_bounded_map_v2.py",
+    "new": "experiments/2026/bounded-map-comparison/publish_bounded_map_v2.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/render_bounded_map.py",
+    "new": "experiments/2026/bounded-map-comparison/render_bounded_map.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/requirements-bounded-map.lock",
+    "new": "experiments/2026/bounded-map-comparison/requirements-bounded-map.lock",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/run_bounded_map.py",
+    "new": "experiments/2026/bounded-map-comparison/run_bounded_map.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/run_bounded_segments.py",
+    "new": "experiments/2026/bounded-map-comparison/run_bounded_segments.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/run_full_review_generation.py",
+    "new": "experiments/2026/bounded-map-comparison/run_full_review_generation.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/run_incremental_segments.py",
+    "new": "experiments/2026/bounded-map-comparison/run_incremental_segments.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/tests/test_bounded_math.py",
+    "new": "experiments/2026/bounded-map-comparison/tests/test_bounded_math.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/tests/test_bounded_projection.py",
+    "new": "experiments/2026/bounded-map-comparison/tests/test_bounded_projection.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/tests/test_filter_indexes.py",
+    "new": "08_map-export/tests/test_filter_indexes.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/tests/test_incremental_checkpoints.py",
+    "new": "experiments/2026/bounded-map-comparison/tests/test_incremental_checkpoints.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/tests/test_relationship_evidence.py",
+    "new": "experiments/2026/bounded-map-comparison/tests/test_relationship_evidence.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/verify_bounded_map.py",
+    "new": "experiments/2026/bounded-map-comparison/verify_bounded_map.py",
+    "deferred": false
+  },
+  {
+    "old": "12_plotly-map/verify_relationship_evidence.py",
+    "new": "experiments/2026/bounded-map-comparison/verify_relationship_evidence.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/.gitignore",
+    "new": "experiments/2026/pipeline-performance/.gitignore",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/README.md",
+    "new": "docs/2026/cleanup/legacy-catalogue-commands.md",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/activate_inputs.py",
+    "new": "03_review-inputs/lib/activate_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/analyze_counter_capture.py",
+    "new": "experiments/2026/pipeline-performance/lib/analyze_counter_capture.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/analyze_decode_ablation.py",
+    "new": "experiments/2026/pipeline-performance/lib/analyze_decode_ablation.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/analyze_metal_trace.py",
+    "new": "experiments/2026/pipeline-performance/lib/analyze_metal_trace.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/apply_overrides.py",
+    "new": "04_review-segmentation/lib/apply_overrides.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/approve_compression.py",
+    "new": "03_review-inputs/lib/approve_compression.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/audit_batch_slots.py",
+    "new": "experiments/2026/pipeline-performance/lib/audit_batch_slots.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/audit_context_risks.py",
+    "new": "03_review-inputs/lib/audit_context_risks.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/audit_worker_grid.py",
+    "new": "experiments/2026/pipeline-performance/lib/audit_worker_grid.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/batch_inference.py",
+    "new": "04_review-segmentation/lib/batch_inference.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_batches.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_batches.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_continuous.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_continuous.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_decode_ablation.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_decode_ablation.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_packing.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_packing.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_segmentation.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_segmentation.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_worker_grid.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_worker_grid.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/benchmark_workers.py",
+    "new": "experiments/2026/pipeline-performance/lib/benchmark_workers.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/check_segmentation_cache.py",
+    "new": "experiments/2026/pipeline-performance/lib/check_segmentation_cache.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/check_worker_cache.py",
+    "new": "experiments/2026/pipeline-performance/lib/check_worker_cache.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/check_worker_grid_cache.py",
+    "new": "experiments/2026/pipeline-performance/lib/check_worker_grid_cache.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/common.py",
+    "new": "shared/pipeline/common.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/compare_worker_traces.py",
+    "new": "experiments/2026/pipeline-performance/lib/compare_worker_traces.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/compression_audit.py",
+    "new": "03_review-inputs/lib/compression_audit.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/compression_inputs.py",
+    "new": "03_review-inputs/lib/compression_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/compression_report.py",
+    "new": "03_review-inputs/lib/compression_report.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/compression_rule.py",
+    "new": "03_review-inputs/lib/compression_rule.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/27b-checkpoint.json",
+    "new": "shared/resources/pipeline-v1/config/27b-checkpoint.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/README.md",
+    "new": "shared/resources/pipeline-v1/config/README.md",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/calibration.json",
+    "new": "shared/resources/pipeline-v1/config/calibration.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/embedding-tokenizer/tokenizer.json",
+    "new": "shared/resources/pipeline-v1/config/embedding-tokenizer/tokenizer.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/embedding-tokenizer/tokenizer_config.json",
+    "new": "shared/resources/pipeline-v1/config/embedding-tokenizer/tokenizer_config.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/embedding.json",
+    "new": "shared/resources/pipeline-v1/config/embedding.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/examples.json",
+    "new": "shared/resources/pipeline-v1/config/examples.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/moe-checkpoint.json",
+    "new": "shared/resources/pipeline-v1/config/moe-checkpoint.json",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/templates/llm-section-copy.txt",
+    "new": "shared/resources/pipeline-v1/config/templates/llm-section-copy.txt",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/templates/llm-section-ids.txt",
+    "new": "shared/resources/pipeline-v1/config/templates/llm-section-ids.txt",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/config/templates/llm-section-system.txt",
+    "new": "shared/resources/pipeline-v1/config/templates/llm-section-system.txt",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/continuous_inference.py",
+    "new": "experiments/2026/pipeline-performance/lib/continuous_inference.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/diagnose_page_memory.py",
+    "new": "experiments/2026/pipeline-performance/lib/diagnose_page_memory.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/embed.py",
+    "new": "06_embeddingdataset/lib/embed.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/embedding_process.py",
+    "new": "06_embeddingdataset/lib/embedding_process.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/export_map.py",
+    "new": "08_map-export/lib/export_map.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/fast_inference.py",
+    "new": "04_review-segmentation/lib/fast_inference.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/fork_dataset.py",
+    "new": "tools/legacy_catalogue/fork_dataset.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/inference.py",
+    "new": "04_review-segmentation/lib/inference.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/input_quality.py",
+    "new": "03_review-inputs/lib/input_quality.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/map_projection.py",
+    "new": "08_map-export/lib/map_projection.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/neighbors.py",
+    "new": "07_review-aggregation/lib/neighbors.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/pack.py",
+    "new": "05_review-paging/lib/pack.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/packing_workers.py",
+    "new": "05_review-paging/lib/packing_workers.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/page_embedding.py",
+    "new": "06_embeddingdataset/lib/page_embedding.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/pool.py",
+    "new": "07_review-aggregation/lib/pool.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/preflight.py",
+    "new": "03_review-inputs/lib/preflight.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/prepare_catalogue_worker_panel.py",
+    "new": "experiments/2026/pipeline-performance/lib/prepare_catalogue_worker_panel.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/probe_batch_numerics.py",
+    "new": "experiments/2026/pipeline-performance/lib/probe_batch_numerics.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/profile_segmentation.py",
+    "new": "experiments/2026/pipeline-performance/lib/profile_segmentation.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/profile_workers.py",
+    "new": "experiments/2026/pipeline-performance/lib/profile_workers.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/prune_vectors.py",
+    "new": "05_review-paging/lib/prune_vectors.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/quality_audit.py",
+    "new": "03_review-inputs/lib/quality_audit.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/quality_report.py",
+    "new": "03_review-inputs/lib/quality_report.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/quarantine.py",
+    "new": "03_review-inputs/lib/quarantine.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/render_worker_grid.py",
+    "new": "experiments/2026/pipeline-performance/lib/render_worker_grid.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/render_worker_traces.py",
+    "new": "experiments/2026/pipeline-performance/lib/render_worker_traces.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/resolve.py",
+    "new": "04_review-segmentation/lib/resolve.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/review_inputs.py",
+    "new": "03_review-inputs/lib/review_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/segment.py",
+    "new": "04_review-segmentation/lib/segment.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/snapshot.py",
+    "new": "tools/legacy_catalogue/snapshot.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/source_sync.py",
+    "new": "tools/legacy_catalogue/source_sync.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/status.py",
+    "new": "tools/pipeline/status.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/summarize_batches.py",
+    "new": "experiments/2026/pipeline-performance/lib/summarize_batches.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/summarize_workers.py",
+    "new": "experiments/2026/pipeline-performance/lib/summarize_workers.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/sync.py",
+    "new": "tools/legacy_catalogue/sync.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/embedding_fake_worker.py",
+    "new": "tests/pipeline/embedding_fake_worker.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_available_pipeline.py",
+    "new": "tests/pipeline/test_available_pipeline.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_batch_benchmark.py",
+    "new": "tests/pipeline/test_batch_benchmark.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_batch_slots.py",
+    "new": "tests/pipeline/test_batch_slots.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_catalogue_worker_panel.py",
+    "new": "tests/pipeline/test_catalogue_worker_panel.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_compression_audit.py",
+    "new": "tests/pipeline/test_compression_audit.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_compression_inputs.py",
+    "new": "tests/pipeline/test_compression_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_continuous_scheduler.py",
+    "new": "tests/pipeline/test_continuous_scheduler.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_counter_ownership.py",
+    "new": "tests/pipeline/test_counter_ownership.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_embedding_batches.py",
+    "new": "tests/pipeline/test_embedding_batches.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_embedding_process.py",
+    "new": "tests/pipeline/test_embedding_process.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_fast_inference.py",
+    "new": "tests/pipeline/test_fast_inference.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_incremental.py",
+    "new": "tests/pipeline/test_incremental.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_input_quality.py",
+    "new": "tests/pipeline/test_input_quality.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_map_projection.py",
+    "new": "tests/pipeline/test_map_projection.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_packing_workers.py",
+    "new": "tests/pipeline/test_packing_workers.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_pipeline.py",
+    "new": "tests/pipeline/test_pipeline.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_progress.py",
+    "new": "tests/pipeline/test_progress.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_prune_vectors.py",
+    "new": "tests/pipeline/test_prune_vectors.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_quarantine.py",
+    "new": "tests/pipeline/test_quarantine.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_review_inputs.py",
+    "new": "tests/pipeline/test_review_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_text_sanitization.py",
+    "new": "tests/pipeline/test_text_sanitization.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_token_density_inputs.py",
+    "new": "tests/pipeline/test_token_density_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_trace_intervals.py",
+    "new": "tests/pipeline/test_trace_intervals.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_worker_benchmark.py",
+    "new": "tests/pipeline/test_worker_benchmark.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_worker_grid.py",
+    "new": "tests/pipeline/test_worker_grid.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_worker_grid_summary.py",
+    "new": "tests/pipeline/test_worker_grid_summary.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_worker_segmentation.py",
+    "new": "tests/pipeline/test_worker_segmentation.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/tests/test_worker_trace.py",
+    "new": "tests/pipeline/test_worker_trace.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/text_sanitization.py",
+    "new": "shared/pipeline/text_sanitization.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/token_density_inputs.py",
+    "new": "03_review-inputs/lib/token_density_inputs.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/token_density_rule.py",
+    "new": "03_review-inputs/lib/token_density_rule.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/llm_constraints.py",
+    "new": "shared/resources/pipeline-v1/vendor/llm_constraints.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/llm_demonstrations.py",
+    "new": "shared/resources/pipeline-v1/vendor/llm_demonstrations.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/llm_segment_reviews.py",
+    "new": "shared/resources/pipeline-v1/vendor/llm_segment_reviews.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/moe_target_math.py",
+    "new": "shared/resources/pipeline-v1/vendor/moe_target_math.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/moe_temperature_math.py",
+    "new": "shared/resources/pipeline-v1/vendor/moe_temperature_math.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/paging_math.py",
+    "new": "shared/resources/pipeline-v1/vendor/paging_math.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/vendor/qwen3_model.py",
+    "new": "shared/resources/pipeline-v1/vendor/qwen3_model.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/verify_embedding_batches.py",
+    "new": "experiments/2026/pipeline-performance/lib/verify_embedding_batches.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/verify_embedding_process.py",
+    "new": "experiments/2026/pipeline-performance/lib/verify_embedding_process.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/verify_worker_runner.py",
+    "new": "experiments/2026/pipeline-performance/lib/verify_worker_runner.py",
+    "deferred": false
+  },
+  {
+    "old": "13_review-pipeline/worker_segmentation.py",
+    "new": "04_review-segmentation/lib/worker_segmentation.py",
+    "deferred": false
+  },
+  {
+    "old": "extract_table.py",
+    "new": "tools/extract_table.py",
+    "deferred": false
+  },
+  {
+    "old": "merge_db.py",
+    "new": "tools/merge_db.py",
+    "deferred": false
+  },
+  {
+    "old": "merge_db_tables.sh",
+    "new": "tools/merge_db_tables.sh",
+    "deferred": false
+  }
+]

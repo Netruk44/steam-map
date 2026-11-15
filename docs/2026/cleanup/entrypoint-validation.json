@@ -1,0 +1,93 @@
+{
+  "status": "complete",
+  "commands": [
+    {
+      "command": "02_gametags/run.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/activate_density.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/activate_inputs.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/approve_compression.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/audit_context.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/compression_audit.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/preflight.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/quarantine.py",
+      "returncode": 0
+    },
+    {
+      "command": "03_review-inputs/run.py",
+      "returncode": 0
+    },
+    {
+      "command": "04_review-segmentation/apply_overrides.py",
+      "returncode": 0
+    },
+    {
+      "command": "04_review-segmentation/resolve.py",
+      "returncode": 0
+    },
+    {
+      "command": "04_review-segmentation/run.py",
+      "returncode": 0
+    },
+    {
+      "command": "05_review-paging/prune_vectors.py",
+      "returncode": 0
+    },
+    {
+      "command": "05_review-paging/run.py",
+      "returncode": 0
+    },
+    {
+      "command": "06_embeddingdataset/run.py",
+      "returncode": 0
+    },
+    {
+      "command": "07_review-aggregation/neighbors.py",
+      "returncode": 0
+    },
+    {
+      "command": "07_review-aggregation/run.py",
+      "returncode": 0
+    },
+    {
+      "command": "08_map-export/archive_data.py",
+      "returncode": 0
+    },
+    {
+      "command": "08_map-export/build_details.py",
+      "returncode": 0
+    },
+    {
+      "command": "08_map-export/build_filters.py",
+      "returncode": 0
+    },
+    {
+      "command": "08_map-export/build_shared.py",
+      "returncode": 0
+    },
+    {
+      "command": "08_map-export/run.py",
+      "returncode": 0
+    }
+  ]
+}

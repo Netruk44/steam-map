@@ -1,0 +1,1273 @@
+{
+  "generated_unix": 1794695533.784918,
+  "read_only": true,
+  "datasets": [
+    {
+      "path": "/Users/danielperry/Developer/repos/steam-natural-search/datasets/2026-mid-refresh/outputs/catalogue-v1/pipeline.sqlite3",
+      "bytes": 61223825408,
+      "schema": [
+        {
+          "name": "attempts",
+          "type": "table",
+          "sql": "CREATE TABLE attempts (review_id TEXT NOT NULL REFERENCES reviews(id), pass TEXT NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(review_id,pass,name))"
+        },
+        {
+          "name": "games",
+          "type": "table",
+          "sql": "CREATE TABLE games (appid INTEGER PRIMARY KEY, label TEXT, total_reviews INTEGER, review_score INTEGER, details TEXT NOT NULL)"
+        },
+        {
+          "name": "history_review",
+          "type": "index",
+          "sql": "CREATE INDEX history_review ON review_history(review_id,version)"
+        },
+        {
+          "name": "input_policies",
+          "type": "table",
+          "sql": "CREATE TABLE input_policies (id INTEGER PRIMARY KEY, sha TEXT UNIQUE NOT NULL, config TEXT NOT NULL)"
+        },
+        {
+          "name": "meta",
+          "type": "table",
+          "sql": "CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
+        },
+        {
+          "name": "packed_games",
+          "type": "table",
+          "sql": "CREATE TABLE packed_games (appid INTEGER PRIMARY KEY REFERENCES games(appid), snippets INTEGER, pages INTEGER)"
+        },
+        {
+          "name": "pages",
+          "type": "table",
+          "sql": "CREATE TABLE pages (id TEXT PRIMARY KEY, appid INTEGER NOT NULL REFERENCES games(appid), number INTEGER, body TEXT NOT NULL,\n tokens INTEGER NOT NULL, input_tokens INTEGER NOT NULL, oversize INTEGER NOT NULL, members TEXT NOT NULL, document_sha TEXT NOT NULL)"
+        },
+        {
+          "name": "pages_app",
+          "type": "index",
+          "sql": "CREATE INDEX pages_app ON pages(appid,number)"
+        },
+        {
+          "name": "pages_doc",
+          "type": "index",
+          "sql": "CREATE INDEX pages_doc ON pages(document_sha)"
+        },
+        {
+          "name": "primary_reviews",
+          "type": "view",
+          "sql": "CREATE VIEW primary_reviews AS SELECT r.* FROM reviews r\n WHERE NOT EXISTS(SELECT 1 FROM review_quarantine q WHERE q.review_id=r.id AND q.text_sha256=r.sha)"
+        },
+        {
+          "name": "primary_segments",
+          "type": "view",
+          "sql": "CREATE VIEW primary_segments AS SELECT s.* FROM segments s JOIN primary_reviews r ON r.id=s.review_id"
+        },
+        {
+          "name": "profile_inputs",
+          "type": "table",
+          "sql": "CREATE TABLE profile_inputs (\n appid INTEGER PRIMARY KEY REFERENCES profiles(appid) ON DELETE CASCADE,\n signature TEXT NOT NULL, embedded_pages INTEGER NOT NULL, total_pages INTEGER NOT NULL, source_tokens INTEGER NOT NULL)"
+        },
+        {
+          "name": "profiles",
+          "type": "table",
+          "sql": "CREATE TABLE profiles (appid INTEGER PRIMARY KEY REFERENCES games(appid), dimension INTEGER NOT NULL, vector BLOB NOT NULL, sha TEXT NOT NULL)"
+        },
+        {
+          "name": "quarantine_batches",
+          "type": "table",
+          "sql": "CREATE TABLE quarantine_batches (id TEXT PRIMARY KEY, created REAL NOT NULL, manifest TEXT NOT NULL)"
+        },
+        {
+          "name": "resolved",
+          "type": "table",
+          "sql": "CREATE TABLE resolved (review_id TEXT PRIMARY KEY REFERENCES reviews(id))"
+        },
+        {
+          "name": "review_compression_checks",
+          "type": "table",
+          "sql": "CREATE TABLE review_compression_checks (\n review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,\n source_sha TEXT NOT NULL, policy_sha TEXT NOT NULL) WITHOUT ROWID"
+        },
+        {
+          "name": "review_history",
+          "type": "table",
+          "sql": "CREATE TABLE review_history (version INTEGER PRIMARY KEY, import_id INTEGER NOT NULL, review_id TEXT NOT NULL, old_sha TEXT NOT NULL, data TEXT NOT NULL)"
+        },
+        {
+          "name": "review_input_allow",
+          "type": "table",
+          "sql": "CREATE TABLE review_input_allow (review_id TEXT NOT NULL, source_sha TEXT NOT NULL, policy_sha TEXT NOT NULL, reason TEXT NOT NULL, PRIMARY KEY(review_id,source_sha,policy_sha)) WITHOUT ROWID"
+        },
+        {
+          "name": "review_input_checks",
+          "type": "table",
+          "sql": "CREATE TABLE review_input_checks (review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,\n source_sha TEXT NOT NULL, policy_id INTEGER NOT NULL REFERENCES input_policies(id)) WITHOUT ROWID"
+        },
+        {
+          "name": "review_input_transforms",
+          "type": "table",
+          "sql": "CREATE TABLE review_input_transforms (review_id TEXT NOT NULL, source_sha TEXT NOT NULL,\n policy_sha TEXT NOT NULL, text TEXT NOT NULL, sha TEXT NOT NULL, data TEXT NOT NULL,\n PRIMARY KEY(review_id,source_sha,policy_sha)) WITHOUT ROWID"
+        },
+        {
+          "name": "review_quarantine",
+          "type": "table",
+          "sql": "CREATE TABLE review_quarantine (review_id TEXT NOT NULL, text_sha256 TEXT NOT NULL, reason TEXT NOT NULL, batch TEXT NOT NULL REFERENCES quarantine_batches(id), PRIMARY KEY(review_id,text_sha256))"
+        },
+        {
+          "name": "review_token_density_checks",
+          "type": "table",
+          "sql": "CREATE TABLE review_token_density_checks (\n review_id TEXT PRIMARY KEY REFERENCES reviews(id) ON DELETE CASCADE,\n source_sha TEXT NOT NULL, input_sha TEXT NOT NULL, policy_sha TEXT NOT NULL,\n utf8_bytes INTEGER NOT NULL, content_tokens INTEGER) WITHOUT ROWID"
+        },
+        {
+          "name": "reviews",
+          "type": "table",
+          "sql": "CREATE TABLE reviews (id TEXT PRIMARY KEY, appid INTEGER NOT NULL REFERENCES games(appid), recommendationid INTEGER, text TEXT NOT NULL, sha TEXT NOT NULL, source_import INTEGER)"
+        },
+        {
+          "name": "reviews_app",
+          "type": "index",
+          "sql": "CREATE INDEX reviews_app ON reviews(appid, recommendationid)"
+        },
+        {
+          "name": "reviews_source_versions",
+          "type": "index",
+          "sql": "CREATE INDEX reviews_source_versions ON reviews(id,sha)"
+        },
+        {
+          "name": "segment_outcome",
+          "type": "index",
+          "sql": "CREATE INDEX segment_outcome ON segments(outcome)"
+        },
+        {
+          "name": "segments",
+          "type": "table",
+          "sql": "CREATE TABLE segments (review_id TEXT PRIMARY KEY REFERENCES reviews(id), offsets TEXT NOT NULL, outcome TEXT NOT NULL, selected TEXT, data TEXT NOT NULL)"
+        },
+        {
+          "name": "source_imports",
+          "type": "table",
+          "sql": "CREATE TABLE source_imports (id INTEGER PRIMARY KEY, source_path TEXT NOT NULL, started REAL NOT NULL, status TEXT NOT NULL, summary TEXT NOT NULL)"
+        },
+        {
+          "name": "vectors",
+          "type": "table",
+          "sql": "CREATE TABLE vectors (document_sha TEXT PRIMARY KEY, dimension INTEGER NOT NULL, vector BLOB NOT NULL, sha TEXT NOT NULL)"
+        }
+      ],
+      "rows": {
+        "attempts": 8729964,
+        "games": 287881,
+        "input_policies": 3,
+        "meta": 61,
+        "packed_games": 150842,
+        "pages": 1791951,
+        "profile_inputs": 148266,
+        "profiles": 148266,
+        "quarantine_batches": 1096,
+        "resolved": 143822,
+        "review_compression_checks": 873146,
+        "review_history": 18967,
+        "review_input_allow": 0,
+        "review_input_checks": 7721809,
+        "review_input_transforms": 321,
+        "review_quarantine": 31633,
+        "review_token_density_checks": 868430,
+        "reviews": 7721896,
+        "segments": 7721350,
+        "source_imports": 4,
+        "vectors": 1570142
+      },
+      "metadata": {
+        "assets": {
+          "config/27b-checkpoint.json": "1afa6649830b94cd9e36322a0dab6dd9db28c8d1967ae3d139d35f6a8256ba05",
+          "config/README.md": "2c4d85b893e9f1b95a47c956ae054f24fbbf47e811588b9499800b03dd3bd0fd",
+          "config/calibration.json": "fd77088379e513c0f9ec68a2667c05eae0d3eb41e4492736fa871680bf26435c",
+          "config/embedding-tokenizer/tokenizer.json": "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d",
+          "config/embedding-tokenizer/tokenizer_config.json": "2f58f4bbd7bbce15d683f525954ef3a92cd82f5e06415a9c513859bf8ab72436",
+          "config/embedding.json": "098eb69df84c7dffabb37ea5293a53c49f43b3ec8bfca98613373950390aa1d0",
+          "config/examples.json": "1bcd862b6734d2fa9f99c65875710174bd9bfb6fc486be1b979f5633d6850bd5",
+          "config/moe-checkpoint.json": "de1295a0dab6df63d665058d7ebc1764b6dd5c1ee1a6f17985db77f480e04f46",
+          "config/templates/llm-section-copy.txt": "41f438fc208069e262c2e6cf2b74b5a7ed2ee46ddc0a911c4811083aae940976",
+          "config/templates/llm-section-ids.txt": "56a0cdc6ece0a42263c33606f485c6baae4c2e9d8dcb42a1808c70d8a7f505fb",
+          "config/templates/llm-section-system.txt": "bc3848f747ec97c8adb5fa38c90070fb95a9560c2755ee0eac8aed7ffe712765",
+          "vendor/llm_constraints.py": "d97af51aae221e134669ccf45759b46bcea3e2e118ace1a8e669ad38226f9962",
+          "vendor/llm_demonstrations.py": "6996a9a45575c92376f4bef792f8d9089b4782eb35d0db4cb5ad1dd66f06f8a1",
+          "vendor/llm_segment_reviews.py": "0c095f7bb28c8741a8a9bbdecfd2cc47a6a7e4483d21362979ce8ebb6be6c7ff",
+          "vendor/moe_target_math.py": "f098301ad2bfc7d6e5f2a1655aba4e4a1691443275f514749fb4cba3b979fbfb",
+          "vendor/moe_temperature_math.py": "602e6d01a344b0388aad95237ef783533714ee2f09351d0997ce29ef6ddd5010",
+          "vendor/paging_math.py": "ae7440fca10903703cecdc0ea0d8302ea2e5779577d7e547189e089d506d5f3a",
+          "vendor/qwen3_model.py": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0"
+        },
+        "original_snapshot": {
+          "blank_reviews": 5829,
+          "games": 287880,
+          "omitted_by_explicit_limit": 0,
+          "review_content_sha256": "a041a00d29c454aa22e50c618b99e8433d539306d1bef819b4be63e2a5ce1fa2",
+          "reviews": 5731983,
+          "reviews_per_game": 0,
+          "scope": "Incremental working copy of nonblank stored reviews. IDs absent from incoming source are retained; explicit blank edits deactivate a review.",
+          "selected_appids": null,
+          "source_import": 1,
+          "source_path": "/Users/danielperry/Developer/repos/steam-natural-search/datasets/2026-mid-refresh/source.db"
+        },
+        "segmentation_error": "RuntimeError: [METAL] Command buffer execution failed: Discarded (victim of GPU error/recovery) (00000005:kIOGPUCommandBufferCallbackErrorInnocentVictim).",
+        "resolve_error": "KeyboardInterrupt: ",
+        "vector_dimension": 2560,
+        "embedding_last_seconds": 28241.174231167,
+        "segmentation_execution_history": [
+          {
+            "execution": {
+              "implementation_sha256": "135a17515a8f9533f3466ccb659bb97cf20c3ca1aca74d3e05f03dc6cf9f55e8",
+              "mode": "prefix-retry",
+              "prefill_step": 256,
+              "review_prompt_cache_entries": 1,
+              "shared_prefix_tokens": 512
+            },
+            "started_unix": 1793454250.647085
+          },
+          {
+            "execution": {
+              "async_forward": true,
+              "batch_implementation_sha256": "c3cef9eabc680a31df682ce05fd132105fe64ef69135e4a2f16f7f961aaf5005",
+              "batch_size": 4,
+              "implementation_sha256": "b52cc06d18d319e07d4f2f7564a0b66489125f0337f86341e530531ca903349e",
+              "mode": "shared-weight-batch",
+              "ordering": "Exact marked-prompt length within 128 pending sources",
+              "prefill_step": 1024,
+              "prefix_implementation_sha256": "135a17515a8f9533f3466ccb659bb97cf20c3ca1aca74d3e05f03dc6cf9f55e8",
+              "retry_schedule": "Same-worker, source-batch inline retries; per-job seeds",
+              "snapshot_eval": "group",
+              "workers": 5
+            },
+            "started_unix": 1793480461.2516658
+          },
+          {
+            "execution": {
+              "async_forward": true,
+              "batch_implementation_sha256": "c3cef9eabc680a31df682ce05fd132105fe64ef69135e4a2f16f7f961aaf5005",
+              "batch_size": 4,
+              "implementation_sha256": "84ee0046e70ab750cfa4dee9e38f2eb0325ec2670c7a7fc8766f3266f726fe86",
+              "mode": "shared-weight-batch",
+              "ordering": "Exact marked-prompt length within 128 pending sources",
+              "prefill_step": 1024,
+              "prefix_implementation_sha256": "135a17515a8f9533f3466ccb659bb97cf20c3ca1aca74d3e05f03dc6cf9f55e8",
+              "retry_schedule": "Same-worker, source-batch inline retries; per-job seeds",
+              "snapshot_eval": "group",
+              "workers": 5
+            },
+            "started_unix": 1793655778.254865
+          },
+          {
+            "execution": {
+              "async_forward": true,
+              "batch_implementation_sha256": "c3cef9eabc680a31df682ce05fd132105fe64ef69135e4a2f16f7f961aaf5005",
+              "batch_size": 4,
+              "implementation_sha256": "d16d864146e46fd852336bd10ef089621f8fc0cf75028fb371beca78c76667ff",
+              "mode": "shared-weight-batch",
+              "ordering": "Exact marked-prompt length within 128 pending sources",
+              "prefill_step": 1024,
+              "prefix_implementation_sha256": "135a17515a8f9533f3466ccb659bb97cf20c3ca1aca74d3e05f03dc6cf9f55e8",
+              "retry_schedule": "Same-worker, source-batch inline retries; per-job seeds",
+              "snapshot_eval": "group",
+              "workers": 5
+            },
+            "started_unix": 1794236575.533399
+          }
+        ],
+        "preflight_counts": {
+          "maximum_whole_input_tokens": 18647,
+          "model_weights_loaded": false,
+          "over_context_with_no_candidates": 6,
+          "reviews": 7618086,
+          "scope": "primary reviews",
+          "whole_inputs_over_context": 17,
+          "zero_content_token_reviews": 0
+        },
+        "preflight_input": {
+          "quarantine_revision": 1,
+          "scope": "primary reviews",
+          "source_revision": 2
+        },
+        "preflight_last_seconds": 1268.7970990000001,
+        "resolve_config": {
+          "absolute_tolerance": 2.0,
+          "candidate_policy": "punctuation-lines",
+          "max_context": 131072,
+          "max_id_tokens": 16384,
+          "memory_gib": 72,
+          "model": {
+            "files": {
+              "chat_template.jinja": {
+                "bytes": 8952,
+                "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041",
+                "upstream_lfs_verified": false
+              },
+              "config.json": {
+                "bytes": 4932,
+                "sha256": "14b65a0ee06517060a6bbd979bb1a8ff54e7b304b1a1f01d54344b88b8285e85",
+                "upstream_lfs_verified": false
+              },
+              "generation_config.json": {
+                "bytes": 202,
+                "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+                "upstream_lfs_verified": false
+              },
+              "model-00001-of-00003.safetensors": {
+                "bytes": 5343268662,
+                "sha256": "6cc1508e96fb5d0865dfd5753a79f4ec60651bf3e2a82844a7e8ae9c60528c0d",
+                "upstream_lfs_verified": true
+              },
+              "model-00002-of-00003.safetensors": {
+                "bytes": 5354185130,
+                "sha256": "83f2a20ca8058f486a3634a27faf99587f4cd3c156a83dee34fb99e6ac178670",
+                "upstream_lfs_verified": true
+              },
+              "model-00003-of-00003.safetensors": {
+                "bytes": 5357087557,
+                "sha256": "31b8c91ef899f79efaaa69e3d2c096f6e2ebeb2ff20e29222abbd9ebc79e560a",
+                "upstream_lfs_verified": true
+              },
+              "model.safetensors.index.json": {
+                "bytes": 218281,
+                "sha256": "13b840162b4cb35c66fef7df072f7dbb4717908204364f5e5d9f9655a2758fa8",
+                "upstream_lfs_verified": false
+              },
+              "preprocessor_config.json": {
+                "bytes": 390,
+                "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+                "upstream_lfs_verified": false
+              },
+              "processor_config.json": {
+                "bytes": 991,
+                "sha256": "222e060084f093738ca7af4c89ef09d844e415876021325fdf7d5c6821b119d4",
+                "upstream_lfs_verified": false
+              },
+              "tokenizer.json": {
+                "bytes": 19989325,
+                "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523",
+                "upstream_lfs_verified": true
+              },
+              "tokenizer_config.json": {
+                "bytes": 1165,
+                "sha256": "792fa3f0cb88b111e54ef3134c873531008c4df471d108da17903426e308aa7b",
+                "upstream_lfs_verified": false
+              },
+              "video_preprocessor_config.json": {
+                "bytes": 385,
+                "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+                "upstream_lfs_verified": false
+              },
+              "vocab.json": {
+                "bytes": 6722759,
+                "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+                "upstream_lfs_verified": false
+              }
+            },
+            "published_weight_bytes": 16054541349,
+            "repository": "mlx-community/Qwen3.8-27B-4bit",
+            "revision": "10c35caafbb80f7dc6a7a432cdd11af10a6d4818"
+          },
+          "relative_tolerance": 0.75,
+          "require_within_band": true,
+          "retry_budget": 0,
+          "retry_seeds": [],
+          "retry_temperature": null,
+          "sampler_sha256": "3467ee3f8c120a00c801a1f4cadd8a5b5bb296321f1f07c010e88ad9a772b125",
+          "selection": "Prior plus greedy 27B, gated closest-target selection",
+          "software": {
+            "mlx": "0.32.4",
+            "mlx-lm": "0.32.2",
+            "tokenizers": "0.23.3",
+            "transformers": "5.21.0"
+          },
+          "target_mode": "global",
+          "thinking": false,
+          "traces": false,
+          "version": 1
+        },
+        "resolve_execution_history": [
+          {
+            "execution": {
+              "implementation_sha256": "3467ee3f8c120a00c801a1f4cadd8a5b5bb296321f1f07c010e88ad9a772b125",
+              "mode": "baseline"
+            },
+            "started_unix": 1793749489.40099
+          },
+          {
+            "execution": {
+              "implementation_sha256": "135a17515a8f9533f3466ccb659bb97cf20c3ca1aca74d3e05f03dc6cf9f55e8",
+              "mode": "prefix-retry",
+              "prefill_step": 256,
+              "review_prompt_cache_entries": 1,
+              "shared_prefix_tokens": 512
+            },
+            "started_unix": 1793749585.561045
+          },
+          {
+            "execution": {
+              "implementation_sha256": "3467ee3f8c120a00c801a1f4cadd8a5b5bb296321f1f07c010e88ad9a772b125",
+              "mode": "baseline"
+            },
+            "started_unix": 1794333676.034179
+          }
+        ],
+        "resolve_last_seconds": 35942.02268966695,
+        "packing_error": "ValueError: App 65530, page 5: 9599 tokens exceeds context 8192; no truncation. Revise its segmentation and rerun packing.",
+        "input_policy": {
+          "config": {
+            "application": "Sanitize before paging; weight by derived content tokens; omit empty derived inputs",
+            "detector": {
+              "action": "report only; no automatic exclusion",
+              "drawing_dominated_review": {
+                "min_drawing_characters": 100,
+                "min_drawing_fraction": 0.75,
+                "min_nonempty_lines": 4
+              },
+              "drawing_ranges": [
+                "U+2500–U+259F (box drawing and blocks)",
+                "U+2800–U+28FF (Braille patterns)"
+              ],
+              "implementation_sha256": "cf2483a8a87a3515da55020efa37d49726f1940227adaeebb2eb767ed06f2982",
+              "nonword_dominated_review": {
+                "min_nonspace_graphemes": 40,
+                "nonword_fraction_greater_than": 0.75
+              },
+              "normalization": "NFC for measurements only; raw source text and hashes retained",
+              "normalization_unicode_version": "13.0.0",
+              "regex_version": "2026.1.15",
+              "stacked_combining_marks": {
+                "min_mark_fraction": 0.5,
+                "min_mark_run": 8,
+                "min_marks": 100
+              },
+              "version": 2,
+              "word_definition": "Non-whitespace grapheme containing Unicode letters/numbers, excluding pictographic/flag/keycap emoji"
+            },
+            "quarantine_reasons": [
+              "drawing_dominated_review",
+              "nonword_dominated_review"
+            ],
+            "restore": "Explicit restores override automatic quarantine for the exact source hash and policy; new versions are rechecked",
+            "sanitizer": {
+              "followup_overlay_signature": "U+0334–U+0338; remove only eligible marks in the same consecutive run",
+              "implementation_sha256": "19cbe21f65d5acea6310294cf90ef39f0dca7b80da822a765fe50efe62402ee4",
+              "minimum_mark_run": 8,
+              "normalization": "none; retain every original codepoint outside removed spans",
+              "regex_version": "2026.1.15",
+              "removable_ranges": [
+                "U+0300–U+036F",
+                "U+1AB0–U+1AFF",
+                "U+1DC0–U+1DFF",
+                "U+FE20–U+FE2F"
+              ],
+              "rule": "Require a removable raw mark run of at least eight, then clean that run and shorter runs carrying the same overlay-stroke signature",
+              "unicode_version": "13.0.0",
+              "version": 2
+            },
+            "version": 1
+          },
+          "id": 1,
+          "sha": "d3fb615fd995898403d20a49af8fe15acb924b639329a32e281bda63f6bbc7a0"
+        },
+        "compression_policy": {
+          "config": {
+            "action": "quarantine whole exact raw review version; no upper-ratio exclusion",
+            "compressed_ratio_strictly_below": 0.1,
+            "compressor": "zlib",
+            "encoding": "UTF-8",
+            "implementation_sha256": "283897e9f7589060640979920d8c02b594a7b31396b3e28c201d903145f2b852",
+            "level": 1,
+            "minimum_utf8_bytes": 1024,
+            "normalization": "none",
+            "version": 1,
+            "wrapper_included": true,
+            "zlib_runtime": "1.2.12"
+          },
+          "id": 2,
+          "sha": "e972d7c1283d2ff0ff69dedeff3cc3fe2b31c65020cee59eace6de884da0595d"
+        },
+        "schema_version": 7,
+        "token_density_policy": {
+          "config": {
+            "action": "quarantine whole exact raw review version; retain raw text and evidence",
+            "counting": "content only; no special tokens, heading, padding or truncation",
+            "implementation_sha256": "6e262203cd100e14689062f1c1174e52d1d8011a4db0c4ee4ada5ce56fdfabf4",
+            "input": "whole effective review after approved sanitization",
+            "minimum_utf8_bytes": 1024,
+            "sanitizer_policy_sha256": "d3fb615fd995898403d20a49af8fe15acb924b639329a32e281bda63f6bbc7a0",
+            "tokenizer": {
+              "model_name": "Qwen/Qwen3-Embedding-4B",
+              "resolved_revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+              "tokenizer_sha256": "e9c36caf4d67ba308a49cae93f34e2373172acab82cc217b96d2c116982c715d"
+            },
+            "tokens_per_utf8_byte_strictly_above": 0.5,
+            "version": 1
+          },
+          "id": 3,
+          "sha": "b6e67f97a1dc9b944428b0fcf9867e3b489fe7408e95bc827d04bec42c9034d2"
+        },
+        "embedding_execution_history": [
+          {
+            "execution": {
+              "batch_size": 2,
+              "dtype": "float32",
+              "durability": "One transaction per completed, fully validated batch",
+              "implementation_sha256": "8de5cf1ac5c29625210ec696e19867d5a7ea5ac30a81fae545dd621f6a6f72ca",
+              "lookahead": 128,
+              "max_batch_tokens": 4096,
+              "mode": "length-grouped-page-batches",
+              "padding_multiple": 128,
+              "runner_sha256": "8ac33f504998e1275ff7817c39d529ef27995315966508954e59b76051541115",
+              "tokenization": "One tokenizer call per batch; verify exact packed token counts"
+            },
+            "started_unix": 1793847211.198624
+          },
+          {
+            "execution": {
+              "batch_size": 2,
+              "dtype": "float32",
+              "durability": "One transaction per completed, fully validated batch",
+              "implementation_sha256": "8de5cf1ac5c29625210ec696e19867d5a7ea5ac30a81fae545dd621f6a6f72ca",
+              "inference_process": "isolated",
+              "lookahead": 128,
+              "max_batch_tokens": 4096,
+              "mode": "length-grouped-page-batches",
+              "padding_multiple": 128,
+              "runner_sha256": "5344a9c7ba6312d579980c0115c030edc57c71fc4d083e8d12d00089eefccb37",
+              "tokenization": "One tokenizer call per batch; verify exact packed token counts",
+              "worker_implementation_sha256": "ca522690cb413387daef406c8547269adf1736380b48954fa40484e29af2bdc6",
+              "worker_max_batches": 2000,
+              "worker_recycle_gib": 24.0,
+              "worker_timeout_seconds": 600
+            },
+            "started_unix": 1793856453.226384
+          },
+          {
+            "execution": {
+              "batch_size": 2,
+              "dtype": "float32",
+              "durability": "One transaction per completed, fully validated batch",
+              "implementation_sha256": "8de5cf1ac5c29625210ec696e19867d5a7ea5ac30a81fae545dd621f6a6f72ca",
+              "inference_process": "isolated",
+              "lookahead": 128,
+              "max_batch_tokens": 4096,
+              "mode": "length-grouped-page-batches",
+              "padding_multiple": 128,
+              "runner_sha256": "f4c6d0a240e8ea6a46a7aa0ab443869e821bb6a604417e5fef28876b68535317",
+              "tokenization": "One tokenizer call per batch; verify exact packed token counts",
+              "worker_implementation_sha256": "ca522690cb413387daef406c8547269adf1736380b48954fa40484e29af2bdc6",
+              "worker_max_batches": 2000,
+              "worker_recycle_gib": 24.0,
+              "worker_timeout_seconds": 600
+            },
+            "started_unix": 1794178924.075552
+          },
+          {
+            "execution": {
+              "batch_size": 2,
+              "dtype": "float32",
+              "durability": "One transaction per completed, fully validated batch",
+              "implementation_sha256": "8de5cf1ac5c29625210ec696e19867d5a7ea5ac30a81fae545dd621f6a6f72ca",
+              "inference_process": "isolated",
+              "input_policy_sha256": "d3fb615fd995898403d20a49af8fe15acb924b639329a32e281bda63f6bbc7a0",
+              "lookahead": 128,
+              "max_batch_tokens": 4096,
+              "mode": "length-grouped-page-batches",
+              "padding_multiple": 128,
+              "runner_sha256": "4f580147ad3be21e670240fce1596bd9683cd82f67ea38c6cac71e90236b3cbd",
+              "tokenization": "One tokenizer call per batch; verify exact packed token counts",
+              "worker_implementation_sha256": "ca522690cb413387daef406c8547269adf1736380b48954fa40484e29af2bdc6",
+              "worker_max_batches": 2000,
+              "worker_recycle_gib": 24.0,
+              "worker_timeout_seconds": 600
+            },
+            "started_unix": 1794429170.231595
+          },
+          {
+            "execution": {
+              "batch_size": 2,
+              "compression_policy_sha256": "e972d7c1283d2ff0ff69dedeff3cc3fe2b31c65020cee59eace6de884da0595d",
+              "dtype": "float32",
+              "durability": "One transaction per completed, fully validated batch",
+              "implementation_sha256": "8de5cf1ac5c29625210ec696e19867d5a7ea5ac30a81fae545dd621f6a6f72ca",
+              "inference_process": "isolated",
+              "input_policy_sha256": "d3fb615fd995898403d20a49af8fe15acb924b639329a32e281bda63f6bbc7a0",
+              "lookahead": 128,
+              "max_batch_tokens": 4096,
+              "mode": "length-grouped-page-batches",
+              "padding_multiple": 128,
+              "runner_sha256": "66abaac20ae9cc21b145715da68b5c3dfc218794437a2caf2b94f9d95e4ad297",
+              "tokenization": "One tokenizer call per batch; verify exact packed token counts",
+              "worker_implementation_sha256": "ca522690cb413387daef406c8547269adf1736380b48954fa40484e29af2bdc6",
+              "worker_max_batches": 2000,
+              "worker_recycle_gib": 24.0,
+              "worker_timeout_seconds": 600
+            },
+            "started_unix": 1794507225.961788
+          },
+          {
+            "execution": {
+              "batch_size": 2,
+              "compression_policy_sha256": "e972d7c1283d2ff0ff69dedeff3cc3fe2b31c65020cee59eace6de884da0595d",
+              "dtype": "float32",
+              "durability": "One transaction per completed, fully validated batch",
+              "implementation_sha256": "8de5cf1ac5c29625210ec696e19867d5a7ea5ac30a81fae545dd621f6a6f72ca",
+              "inference_process": "isolated",
+              "input_policy_sha256": "d3fb615fd995898403d20a49af8fe15acb924b639329a32e281bda63f6bbc7a0",
+              "lookahead": 128,
+              "max_batch_tokens": 4096,
+              "mode": "length-grouped-page-batches",
+              "padding_multiple": 128,
+              "runner_sha256": "7f88fe21a3142f8b60d6e2e66ab29bdae618adc53468f39c2d3f036fefb0437c",
+              "tokenization": "One tokenizer call per batch; verify exact packed token counts",
+              "worker_implementation_sha256": "ca522690cb413387daef406c8547269adf1736380b48954fa40484e29af2bdc6",
+              "worker_max_batches": 2000,
+              "worker_recycle_gib": 24.0,
+              "worker_timeout_seconds": 600
+            },
+            "started_unix": 1794508072.09736
+          }
+        ],
+        "latest_source_path": "/Users/danielperry/Developer/repos/steam-natural-search/datasets/__source/source.db",
+        "source_scope": {
+          "appids": null,
+          "reviews_per_game": 0
+        },
+        "snapshot": {
+          "blank_reviews": 9842,
+          "games": 287881,
+          "omitted_by_explicit_limit": 0,
+          "review_content_sha256": "59c8937dd1964195004422820565369bff04c51be86227155d51ae5646e4afd4",
+          "reviews": 7721896,
+          "reviews_per_game": 0,
+          "scope": "Incremental working copy of nonblank stored reviews. IDs absent from incoming source are retained; explicit blank edits deactivate a review.",
+          "selected_appids": null,
+          "source_import": 4,
+          "source_path": "/Users/danielperry/Developer/repos/steam-natural-search/datasets/__source/source.db"
+        },
+        "snapshot_status": "complete",
+        "source_sync_status": "complete",
+        "source_revision": 4,
+        "source_sync_summary": {
+          "added_games": 1,
+          "added_reviews": 103801,
+          "blank_input_reviews": 9842,
+          "blanked_reviews": 46,
+          "edited_reviews": 18921,
+          "invalidated_games": 24285,
+          "metadata_changed_games": 9142,
+          "omitted_by_explicit_limit": 0,
+          "unchanged_reviews": 7597305
+        },
+        "compression_inputs_counts": {
+          "checked_reviews": 19991,
+          "invalidated_games": 19,
+          "quarantined_reviews": 19,
+          "stale_reviews": 0
+        },
+        "compression_inputs_status": "complete",
+        "compression_inputs_last_seconds": 23.951022417,
+        "inputs_counts": {
+          "checked_reviews": 122703,
+          "empty_sanitized_reviews": 0,
+          "invalidated_games": 391,
+          "quarantined_reviews": 454,
+          "sanitized_reviews": 7,
+          "stale_reviews": 0
+        },
+        "inputs_status": "complete",
+        "inputs_last_seconds": 32.02217654099999,
+        "quarantine_revision": 1096,
+        "quarantine_last_batch": "b84ba2c6eed5362320862b7d301cd21a8088209bad469a5a37adc8c405b0a9c5",
+        "resolve_status": "pending",
+        "preflight_status": "pending",
+        "token_density_inputs_counts": {
+          "checked_reviews": 19702,
+          "invalidated_games": 17,
+          "model_weights_loaded": false,
+          "quarantined_reviews": 19,
+          "stale_reviews": 0
+        },
+        "token_density_inputs_status": "complete",
+        "token_density_inputs_last_seconds": 30.024808709,
+        "segmentation_config": {
+          "absolute_tolerance": 2.0,
+          "candidate_policy": "punctuation-lines",
+          "max_context": 131072,
+          "max_id_tokens": 16384,
+          "memory_gib": 72,
+          "model": {
+            "files": {
+              "chat_template.jinja": {
+                "bytes": 7764,
+                "sha256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259",
+                "upstream_lfs_verified": false
+              },
+              "config.json": {
+                "bytes": 23591,
+                "sha256": "a822a9e48b0aafbe3144ec37d4fb067e178ed96615ce6e4420b3149893cc5767",
+                "upstream_lfs_verified": false
+              },
+              "configuration.json": {
+                "bytes": 58,
+                "sha256": "c1b09db419119513247e9b8b912c4b9897106c9b20c6cada7e107d993c5435eb",
+                "upstream_lfs_verified": false
+              },
+              "generation_config.json": {
+                "bytes": 202,
+                "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e",
+                "upstream_lfs_verified": false
+              },
+              "model-00001-of-00004.safetensors": {
+                "bytes": 5288196018,
+                "sha256": "09f3e6ecb0b7af6e6a38bc8169a134c821b0924c2679b2bb8f4426ad38d032b8",
+                "upstream_lfs_verified": true
+              },
+              "model-00002-of-00004.safetensors": {
+                "bytes": 5368472749,
+                "sha256": "31dcdb1c49eebdb1505bd14e3cb33f9cf900bd2546b638f2464694ae763a033f",
+                "upstream_lfs_verified": true
+              },
+              "model-00003-of-00004.safetensors": {
+                "bytes": 5368324139,
+                "sha256": "3e66de06a1f03dade16a612a368cfce4a4c9caa4efd7d28185454384082cec03",
+                "upstream_lfs_verified": true
+              },
+              "model-00004-of-00004.safetensors": {
+                "bytes": 4377211365,
+                "sha256": "a5d0cf03519c26f8b506df6b0ba60526e5c08c8cea22d0c21ce92950e58a5422",
+                "upstream_lfs_verified": true
+              },
+              "model.safetensors.index.json": {
+                "bytes": 215755,
+                "sha256": "0b28df60e33753a14e816d3b31577ae2c93884c58430a4a6de6ae9ea483842ea",
+                "upstream_lfs_verified": false
+              },
+              "preprocessor_config.json": {
+                "bytes": 390,
+                "sha256": "27225450ac9c6529872ee1924fcb0962ff5634834f817040f444118116f4e516",
+                "upstream_lfs_verified": false
+              },
+              "processor_config.json": {
+                "bytes": 1312,
+                "sha256": "51c5f33646392e0bf1ed3e96be02504da47406c21c6cb86925d8908d1a6c4da7",
+                "upstream_lfs_verified": false
+              },
+              "tokenizer.json": {
+                "bytes": 19989343,
+                "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+                "upstream_lfs_verified": true
+              },
+              "tokenizer_config.json": {
+                "bytes": 1139,
+                "sha256": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182",
+                "upstream_lfs_verified": false
+              },
+              "video_preprocessor_config.json": {
+                "bytes": 385,
+                "sha256": "7768af27c1fafa9cc9011c1dc20067e03f8915e03b63504550e11d5066986d13",
+                "upstream_lfs_verified": false
+              },
+              "vocab.json": {
+                "bytes": 6722759,
+                "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003",
+                "upstream_lfs_verified": false
+              }
+            },
+            "published_weight_bytes": 20402204271,
+            "repository": "mlx-community/Qwen3.6-35B-A3B-4bit",
+            "revision": "38740b847e4cb78f352aba30aa41c76e08e6eb46"
+          },
+          "relative_tolerance": 0.75,
+          "require_within_band": true,
+          "retry_budget": 2,
+          "retry_seeds": [
+            0,
+            1
+          ],
+          "retry_temperature": 0.7,
+          "sampler_sha256": "3467ee3f8c120a00c801a1f4cadd8a5b5bb296321f1f07c010e88ad9a772b125",
+          "software": {
+            "mlx": "0.32.4",
+            "mlx-lm": "0.32.2",
+            "tokenizers": "0.23.3",
+            "transformers": "5.21.0"
+          },
+          "target_mode": "global",
+          "thinking": false,
+          "traces": false,
+          "version": 1
+        },
+        "segmentation_counts": {
+          "accepted": 7614112,
+          "unresolved": 76227
+        },
+        "segmentation_status": "complete",
+        "segmentation_last_seconds": 6996.822892333148,
+        "packing_config": {
+          "ordering": "shuffle",
+          "seed": 0,
+          "target_tokens": 512,
+          "version": 1
+        },
+        "packing_input": {
+          "compression_policy_sha256": "e972d7c1283d2ff0ff69dedeff3cc3fe2b31c65020cee59eace6de884da0595d",
+          "input_policy_sha256": "d3fb615fd995898403d20a49af8fe15acb924b639329a32e281bda63f6bbc7a0",
+          "quarantine_revision": 1096,
+          "selection_sha256": "3029fd1b695ab1af4dc3f0172cb709607ca66e34d5aba87a4af04febfa99bf03",
+          "source_revision": 4,
+          "token_density_policy_sha256": "b6e67f97a1dc9b944428b0fcf9867e3b489fe7408e95bc827d04bec42c9034d2",
+          "unresolved_reviews": 76227
+        },
+        "embedding_tokenizer": {
+          "document_instruction": null,
+          "document_special_tokens": true,
+          "family": "qwen3",
+          "implementation_sha256": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0",
+          "inference_policy": {
+            "mps_allocator_cleanup": "Synchronize and release after every forward",
+            "mps_padding": "Masked right padding; last real token pooled; capped at configured context",
+            "mps_padding_multiple": 128,
+            "use_cache": false
+          },
+          "max_length": 8192,
+          "model_config_sha256": "9cec3a8a3035dadee93a9de35af738c687fea137ff7ed853c58f247db3dd9b92",
+          "model_name": "Qwen/Qwen3-Embedding-4B",
+          "pooling": "last non-padding token; L2 normalized",
+          "resolved_revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+          "tokenizer_name": "Qwen/Qwen3-Embedding-4B",
+          "tokenizer_sha256": "e9c36caf4d67ba308a49cae93f34e2373172acab82cc217b96d2c116982c715d",
+          "torch_version": "2.8.0",
+          "transformers_version": "4.57.6"
+        },
+        "packing_execution_history": [
+          {
+            "runner_sha256": "e9aacd656013c8679313e2ee44b5d8db822ae607dabc5e96a871e4faaafb0d45",
+            "started_unix": 1793846829.5923781,
+            "token_batch_size": 128,
+            "worker_sha256": "3a828b510d1f2b95cd16b888ebf75b0dcdce7b165ddf9dd73e71face65846505",
+            "workers": 8
+          },
+          {
+            "runner_sha256": "18e1c4409e899bff3a305efefb899363de7468133c4765f56d39414e8075b93d",
+            "started_unix": 1794370170.307893,
+            "token_batch_size": 128,
+            "worker_sha256": "7195d74800d92122379cd5eccef6e4f51651d6494ccd4b678a3f3bac50aa47ce",
+            "workers": 8
+          },
+          {
+            "runner_sha256": "1f8c8e098710074fc42060eb33bcfb35ec6e198aef36ba8f90a78f93fdb4b366",
+            "started_unix": 1794429032.617567,
+            "token_batch_size": 128,
+            "worker_sha256": "2976765814f8ecda0e086ea1708129a1c7b85f772c02df4714b0177f2917fb15",
+            "workers": 8
+          },
+          {
+            "runner_sha256": "81970b7abdf1a21bbf22fc4e98be439dbdb98bb2899da57cd627c6e5a77bc772",
+            "started_unix": 1794507118.650044,
+            "token_batch_size": 128,
+            "worker_sha256": "071ac09c5c76313e3020b21a014278d51c3ee1f23a5521954fc9250ae0b9c85f",
+            "workers": 8
+          },
+          {
+            "runner_sha256": "c0cf70043f332cb83f4b7341da00a41b300d84d674df8d867d84e41cfb429e3f",
+            "started_unix": 1794633283.521607,
+            "token_batch_size": 128,
+            "worker_sha256": "380733093995c7142367e78ab8aec61a042b3eb904e81b0445dc746ea14c4a68",
+            "workers": 8
+          }
+        ],
+        "packing_execution_totals": {
+          "empty_sanitized_reviews": 1,
+          "games": 24284,
+          "pages": 502530,
+          "prepare_seconds": 515.0415301849998,
+          "read_seconds": 119.18687861000231,
+          "reviews": 2420552,
+          "sanitized_reviews": 108,
+          "snippets": 5772007,
+          "tokenize_seconds": 488.7420454210004,
+          "write_seconds": 120.28131584299996
+        },
+        "vector_cleanup_counts": {
+          "batches": 734,
+          "deleted_payload_bytes": 3755878400,
+          "deleted_vectors": 366785
+        },
+        "vector_cleanup_status": "complete",
+        "vector_cleanup_last_seconds": 57.39791591699998,
+        "packing_status": "complete",
+        "packing_last_seconds": 201.349527375,
+        "embedding_config": {
+          "device": "mps",
+          "packing": {
+            "ordering": "shuffle",
+            "seed": 0,
+            "target_tokens": 512,
+            "version": 1
+          },
+          "recipe": {
+            "model": {
+              "document_instruction": null,
+              "document_special_tokens": true,
+              "family": "qwen3",
+              "implementation_sha256": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0",
+              "inference_policy": {
+                "mps_allocator_cleanup": "Synchronize and release after every forward",
+                "mps_padding": "Masked right padding; last real token pooled; capped at configured context",
+                "mps_padding_multiple": 128,
+                "use_cache": false
+              },
+              "max_length": 8192,
+              "model_config_sha256": "9cec3a8a3035dadee93a9de35af738c687fea137ff7ed853c58f247db3dd9b92",
+              "model_name": "Qwen/Qwen3-Embedding-4B",
+              "pooling": "last non-padding token; L2 normalized",
+              "resolved_revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+              "tokenizer_name": "Qwen/Qwen3-Embedding-4B",
+              "tokenizer_sha256": "e9c36caf4d67ba308a49cae93f34e2373172acab82cc217b96d2c116982c715d",
+              "torch_version": "2.8.0",
+              "transformers_version": "4.57.6"
+            },
+            "template_text": "\nGame Review:\n\n{content}"
+          },
+          "version": 1
+        },
+        "embedding_runtime": {
+          "document_instruction": null,
+          "document_special_tokens": true,
+          "family": "qwen3",
+          "implementation_sha256": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0",
+          "inference_policy": {
+            "mps_allocator_cleanup": "Synchronize and release after every forward",
+            "mps_padding": "Masked right padding; last real token pooled; capped at configured context",
+            "mps_padding_multiple": 128,
+            "use_cache": false
+          },
+          "max_length": 8192,
+          "model_config_sha256": "9cec3a8a3035dadee93a9de35af738c687fea137ff7ed853c58f247db3dd9b92",
+          "model_name": "Qwen/Qwen3-Embedding-4B",
+          "pooling": "last non-padding token; L2 normalized",
+          "resolved_revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+          "tokenizer_name": "Qwen/Qwen3-Embedding-4B",
+          "tokenizer_sha256": "e9c36caf4d67ba308a49cae93f34e2373172acab82cc217b96d2c116982c715d",
+          "torch_version": "2.8.0",
+          "transformers_version": "4.57.6"
+        },
+        "pooling_error": "KeyboardInterrupt: ",
+        "pooling_config": {
+          "embedding": {
+            "device": "mps",
+            "packing": {
+              "ordering": "shuffle",
+              "seed": 0,
+              "target_tokens": 512,
+              "version": 1
+            },
+            "recipe": {
+              "model": {
+                "document_instruction": null,
+                "document_special_tokens": true,
+                "family": "qwen3",
+                "implementation_sha256": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0",
+                "inference_policy": {
+                  "mps_allocator_cleanup": "Synchronize and release after every forward",
+                  "mps_padding": "Masked right padding; last real token pooled; capped at configured context",
+                  "mps_padding_multiple": 128,
+                  "use_cache": false
+                },
+                "max_length": 8192,
+                "model_config_sha256": "9cec3a8a3035dadee93a9de35af738c687fea137ff7ed853c58f247db3dd9b92",
+                "model_name": "Qwen/Qwen3-Embedding-4B",
+                "pooling": "last non-padding token; L2 normalized",
+                "resolved_revision": "5cf2132abc99cad020ac570b19d031efec650f2b",
+                "tokenizer_name": "Qwen/Qwen3-Embedding-4B",
+                "tokenizer_sha256": "e9c36caf4d67ba308a49cae93f34e2373172acab82cc217b96d2c116982c715d",
+                "torch_version": "2.8.0",
+                "transformers_version": "4.57.6"
+              },
+              "template_text": "\nGame Review:\n\n{content}"
+            },
+            "version": 1
+          },
+          "normalization": "unit pages, weighted sum, unit game",
+          "version": 1,
+          "weight": "source tokens per page"
+        },
+        "pooling_status": "complete",
+        "pooling_last_seconds": 170.1151917919051,
+        "embedding_status": "interrupted",
+        "embedding_error": "KeyboardInterrupt: "
+      },
+      "assets": {
+        "config/27b-checkpoint.json": {
+          "expected": "1afa6649830b94cd9e36322a0dab6dd9db28c8d1967ae3d139d35f6a8256ba05",
+          "actual": "1afa6649830b94cd9e36322a0dab6dd9db28c8d1967ae3d139d35f6a8256ba05",
+          "bytes": 2681
+        },
+        "config/README.md": {
+          "expected": "2c4d85b893e9f1b95a47c956ae054f24fbbf47e811588b9499800b03dd3bd0fd",
+          "actual": "2c4d85b893e9f1b95a47c956ae054f24fbbf47e811588b9499800b03dd3bd0fd",
+          "bytes": 1917
+        },
+        "config/calibration.json": {
+          "expected": "fd77088379e513c0f9ec68a2667c05eae0d3eb41e4492736fa871680bf26435c",
+          "actual": "fd77088379e513c0f9ec68a2667c05eae0d3eb41e4492736fa871680bf26435c",
+          "bytes": 55206
+        },
+        "config/embedding-tokenizer/tokenizer.json": {
+          "expected": "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d",
+          "actual": "83cdf8c3a34f68862319cb1810ee7b1e2c0a44e0864ae930194ddb76bb7feb8d",
+          "bytes": 11422947
+        },
+        "config/embedding-tokenizer/tokenizer_config.json": {
+          "expected": "2f58f4bbd7bbce15d683f525954ef3a92cd82f5e06415a9c513859bf8ab72436",
+          "actual": "2f58f4bbd7bbce15d683f525954ef3a92cd82f5e06415a9c513859bf8ab72436",
+          "bytes": 7256
+        },
+        "config/embedding.json": {
+          "expected": "098eb69df84c7dffabb37ea5293a53c49f43b3ec8bfca98613373950390aa1d0",
+          "actual": "098eb69df84c7dffabb37ea5293a53c49f43b3ec8bfca98613373950390aa1d0",
+          "bytes": 1029
+        },
+        "config/examples.json": {
+          "expected": "1bcd862b6734d2fa9f99c65875710174bd9bfb6fc486be1b979f5633d6850bd5",
+          "actual": "1bcd862b6734d2fa9f99c65875710174bd9bfb6fc486be1b979f5633d6850bd5",
+          "bytes": 1799
+        },
+        "config/moe-checkpoint.json": {
+          "expected": "de1295a0dab6df63d665058d7ebc1764b6dd5c1ee1a6f17985db77f480e04f46",
+          "actual": "de1295a0dab6df63d665058d7ebc1764b6dd5c1ee1a6f17985db77f480e04f46",
+          "bytes": 3062
+        },
+        "config/templates/llm-section-copy.txt": {
+          "expected": "41f438fc208069e262c2e6cf2b74b5a7ed2ee46ddc0a911c4811083aae940976",
+          "actual": "41f438fc208069e262c2e6cf2b74b5a7ed2ee46ddc0a911c4811083aae940976",
+          "bytes": 706
+        },
+        "config/templates/llm-section-ids.txt": {
+          "expected": "56a0cdc6ece0a42263c33606f485c6baae4c2e9d8dcb42a1808c70d8a7f505fb",
+          "actual": "56a0cdc6ece0a42263c33606f485c6baae4c2e9d8dcb42a1808c70d8a7f505fb",
+          "bytes": 579
+        },
+        "config/templates/llm-section-system.txt": {
+          "expected": "bc3848f747ec97c8adb5fa38c90070fb95a9560c2755ee0eac8aed7ffe712765",
+          "actual": "bc3848f747ec97c8adb5fa38c90070fb95a9560c2755ee0eac8aed7ffe712765",
+          "bytes": 998
+        },
+        "vendor/llm_constraints.py": {
+          "expected": "d97af51aae221e134669ccf45759b46bcea3e2e118ace1a8e669ad38226f9962",
+          "actual": "d97af51aae221e134669ccf45759b46bcea3e2e118ace1a8e669ad38226f9962",
+          "bytes": 7210
+        },
+        "vendor/llm_demonstrations.py": {
+          "expected": "6996a9a45575c92376f4bef792f8d9089b4782eb35d0db4cb5ad1dd66f06f8a1",
+          "actual": "6996a9a45575c92376f4bef792f8d9089b4782eb35d0db4cb5ad1dd66f06f8a1",
+          "bytes": 4266
+        },
+        "vendor/llm_segment_reviews.py": {
+          "expected": "0c095f7bb28c8741a8a9bbdecfd2cc47a6a7e4483d21362979ce8ebb6be6c7ff",
+          "actual": "0c095f7bb28c8741a8a9bbdecfd2cc47a6a7e4483d21362979ce8ebb6be6c7ff",
+          "bytes": 12770
+        },
+        "vendor/moe_target_math.py": {
+          "expected": "f098301ad2bfc7d6e5f2a1655aba4e4a1691443275f514749fb4cba3b979fbfb",
+          "actual": "f098301ad2bfc7d6e5f2a1655aba4e4a1691443275f514749fb4cba3b979fbfb",
+          "bytes": 3884
+        },
+        "vendor/moe_temperature_math.py": {
+          "expected": "602e6d01a344b0388aad95237ef783533714ee2f09351d0997ce29ef6ddd5010",
+          "actual": "602e6d01a344b0388aad95237ef783533714ee2f09351d0997ce29ef6ddd5010",
+          "bytes": 1942
+        },
+        "vendor/paging_math.py": {
+          "expected": "ae7440fca10903703cecdc0ea0d8302ea2e5779577d7e547189e089d506d5f3a",
+          "actual": "ae7440fca10903703cecdc0ea0d8302ea2e5779577d7e547189e089d506d5f3a",
+          "bytes": 5548
+        },
+        "vendor/qwen3_model.py": {
+          "expected": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0",
+          "actual": "dad9a3e0d539bfcde73567f88ef16b8375fb88b79474256fac57531a3ddbb7c0",
+          "bytes": 11676
+        }
+      }
+    },
+    {
+      "path": "/Users/danielperry/Developer/repos/steam-natural-search/datasets/qwen3-4b/embedded.db",
+      "bytes": 143156580352,
+      "schema": [
+        {
+          "name": "app_tags",
+          "type": "table",
+          "sql": "CREATE TABLE app_tags (\n            appid INTEGER,\n            tagid INTEGER,\n            PRIMARY KEY (appid, tagid),\n            FOREIGN KEY(appid) REFERENCES gamelist(appid),\n            FOREIGN KEY(tagid) REFERENCES tags(tagid)\n        )"
+        },
+        {
+          "name": "app_tags_appid_index",
+          "type": "index",
+          "sql": "CREATE INDEX app_tags_appid_index ON app_tags(appid)\n        "
+        },
+        {
+          "name": "app_tags_tagid_index",
+          "type": "index",
+          "sql": "CREATE INDEX app_tags_tagid_index ON app_tags(tagid)\n        "
+        },
+        {
+          "name": "appdetails",
+          "type": "table",
+          "sql": "CREATE TABLE appdetails (\n            datajson TEXT,\n            appid INTEGER PRIMARY KEY,\n            storedescription TEXT\n        , type TEXT, content_descriptors TEXT)"
+        },
+        {
+          "name": "appdetails_reviewsummary",
+          "type": "table",
+          "sql": "CREATE TABLE appdetails_reviewsummary (\n            appid INTEGER PRIMARY KEY,\n            review_score INTEGER,\n            review_score_desc TEXT,\n            total_positive INTEGER,\n            total_negative INTEGER,\n            total_reviews INTEGER\n        )"
+        },
+        {
+          "name": "appdetails_type_index",
+          "type": "index",
+          "sql": "CREATE INDEX appdetails_type_index ON appdetails(type)\n    "
+        },
+        {
+          "name": "appreviews",
+          "type": "table",
+          "sql": "CREATE TABLE appreviews (\n            datajson TEXT,\n            recommendationid INTEGER PRIMARY KEY,\n            appid INTEGER,\n            review TEXT,\n            FOREIGN KEY(appid) REFERENCES gamelist(appid)\n        )"
+        },
+        {
+          "name": "appreviews_appid_idx",
+          "type": "index",
+          "sql": "CREATE INDEX appreviews_appid_idx ON appreviews (appid)"
+        },
+        {
+          "name": "appreviews_appid_index",
+          "type": "index",
+          "sql": "CREATE INDEX appreviews_appid_index ON appreviews(appid)\n    "
+        },
+        {
+          "name": "description_embeddings",
+          "type": "table",
+          "sql": "CREATE TABLE description_embeddings (\n            appid INTEGER PRIMARY KEY,\n            embedding BLOB NOT NULL\n        )"
+        },
+        {
+          "name": "description_embeddings_hnsw_index",
+          "type": "table",
+          "sql": "CREATE TABLE description_embeddings_hnsw_index (\n            index_id INTEGER PRIMARY KEY,\n            creation_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n            pickle BLOB NOT NULL\n        )"
+        },
+        {
+          "name": "embedding_batches",
+          "type": "table",
+          "sql": "CREATE TABLE embedding_batches (\n            batch_id TEXT PRIMARY KEY, recipe_id TEXT NOT NULL REFERENCES embedding_recipes(recipe_id),\n            appid INTEGER NOT NULL, source_json TEXT NOT NULL, document_count INTEGER NOT NULL,\n            status TEXT NOT NULL CHECK(status IN ('prepared','complete')), created_at TEXT NOT NULL\n        )"
+        },
+        {
+          "name": "embedding_batches_recipe_app",
+          "type": "index",
+          "sql": "CREATE INDEX embedding_batches_recipe_app ON embedding_batches(recipe_id, appid)"
+        },
+        {
+          "name": "embedding_inputs",
+          "type": "table",
+          "sql": "CREATE TABLE embedding_inputs (\n            input_id TEXT PRIMARY KEY, recipe_id TEXT NOT NULL REFERENCES embedding_recipes(recipe_id),\n            batch_id TEXT REFERENCES embedding_batches(batch_id), appid INTEGER NOT NULL,\n            logical_id TEXT NOT NULL, input_json TEXT NOT NULL, embedding BLOB,\n            embedding_sha256 TEXT, dimensions INTEGER, created_at TEXT NOT NULL\n        )"
+        },
+        {
+          "name": "embedding_inputs_batch",
+          "type": "index",
+          "sql": "CREATE INDEX embedding_inputs_batch ON embedding_inputs(batch_id)"
+        },
+        {
+          "name": "embedding_legacy_links",
+          "type": "table",
+          "sql": "CREATE TABLE embedding_legacy_links (\n            table_name TEXT NOT NULL CHECK(table_name IN ('description_embeddings','review_embeddings','review_singledocument_embeddings')),\n            entity_id INTEGER NOT NULL, input_id TEXT NOT NULL REFERENCES embedding_inputs(input_id),\n            PRIMARY KEY(table_name, entity_id)\n        )"
+        },
+        {
+          "name": "embedding_recipes",
+          "type": "table",
+          "sql": "CREATE TABLE embedding_recipes (\n            recipe_id TEXT PRIMARY KEY, template_id TEXT NOT NULL REFERENCES embedding_templates(template_id),\n            model_json TEXT NOT NULL, configuration_json TEXT NOT NULL, created_at TEXT NOT NULL\n        )"
+        },
+        {
+          "name": "embedding_templates",
+          "type": "table",
+          "sql": "CREATE TABLE embedding_templates (\n            template_id TEXT PRIMARY KEY, name TEXT NOT NULL, template_text TEXT NOT NULL,\n            created_at TEXT NOT NULL\n        )"
+        },
+        {
+          "name": "gamelist",
+          "type": "table",
+          "sql": "CREATE TABLE gamelist (\n            datajson TEXT,\n            appid INTEGER PRIMARY KEY,\n            name TEXT\n        )"
+        },
+        {
+          "name": "idx_appdetails_type",
+          "type": "index",
+          "sql": "CREATE INDEX idx_appdetails_type ON appdetails(type)"
+        },
+        {
+          "name": "lastupdate_appdetails",
+          "type": "table",
+          "sql": "CREATE TABLE lastupdate_appdetails (\n    appid INTEGER PRIMARY KEY,\n    lastupdate INTEGER\n)"
+        },
+        {
+          "name": "lastupdate_appreviews",
+          "type": "table",
+          "sql": "CREATE TABLE lastupdate_appreviews (\n    appid INTEGER PRIMARY KEY,\n    lastupdate INTEGER\n    )"
+        },
+        {
+          "name": "lastupdate_apptags",
+          "type": "table",
+          "sql": "CREATE TABLE lastupdate_apptags (\n            appid INTEGER PRIMARY KEY,\n            lastupdate INTEGER\n        )"
+        },
+        {
+          "name": "mixed_embeddings_hnsw_index",
+          "type": "table",
+          "sql": "CREATE TABLE mixed_embeddings_hnsw_index (\n            index_id INTEGER PRIMARY KEY,\n            creation_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n            pickle BLOB NOT NULL\n        )"
+        },
+        {
+          "name": "review_embeddings",
+          "type": "table",
+          "sql": "CREATE TABLE review_embeddings (\n    recommendationid INTEGER NOT NULL,\n    embedding BLOB NOT NULL,\n    appid INTEGER NOT NULL,\n    PRIMARY KEY (recommendationid)\n)"
+        },
+        {
+          "name": "review_embeddings_appid_index",
+          "type": "index",
+          "sql": "CREATE INDEX review_embeddings_appid_index ON review_embeddings (appid)\n"
+        },
+        {
+          "name": "review_embeddings_hnsw_index",
+          "type": "table",
+          "sql": "CREATE TABLE review_embeddings_hnsw_index (\n            index_id INTEGER PRIMARY KEY,\n            creation_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,\n            pickle BLOB NOT NULL\n        )"
+        },
+        {
+          "name": "review_singledocument_embeddings",
+          "type": "table",
+          "sql": "CREATE TABLE review_singledocument_embeddings (\n            appid INTEGER PRIMARY KEY,\n            embedding BLOB NOT NULL,\n            review_count INTEGER NOT NULL\n        )"
+        },
+        {
+          "name": "review_singledocument_embeddings_appid_index",
+          "type": "index",
+          "sql": "CREATE INDEX review_singledocument_embeddings_appid_index ON review_singledocument_embeddings (appid)\n    "
+        },
+        {
+          "name": "tags",
+          "type": "table",
+          "sql": "CREATE TABLE tags (\n            datajson TEXT,\n            tagid INTEGER PRIMARY KEY,\n            name TEXT\n        )"
+        }
+      ],
+      "rows": {
+        "app_tags": 2568744,
+        "appdetails": 231378,
+        "appdetails_reviewsummary": 247578,
+        "appreviews": 5737812,
+        "description_embeddings": 141385,
+        "description_embeddings_hnsw_index": 0,
+        "embedding_batches": 131,
+        "embedding_inputs": 13679,
+        "embedding_legacy_links": 0,
+        "embedding_recipes": 12,
+        "embedding_templates": 3,
+        "gamelist": 247894,
+        "lastupdate_appdetails": 233389,
+        "lastupdate_appreviews": 247846,
+        "lastupdate_apptags": 38585,
+        "mixed_embeddings_hnsw_index": 0,
+        "review_embeddings": 4865017,
+        "review_embeddings_hnsw_index": 0,
+        "review_singledocument_embeddings": 94723,
+        "tags": 450
+      },
+      "metadata": {},
+      "assets": {}
+    }
+  ]
+}

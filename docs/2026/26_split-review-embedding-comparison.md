@@ -2,7 +2,7 @@
 
 Date: 2026-10-29. This follows the [fresh-panel ID segmentation experiment](25_fresh-review-id-validation.md) using its frozen outputs. The work now compares representations and game similarities directly, with thinking as the local segmentation candidate and no-thinking as the cheap comparison. No new segmentation inference was needed.
 
-[Open the interactive embedding comparison](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/index.html). It includes review-to-unsplit and thinking-to-no-thinking cosines, section evidence, nearest other reviews, game neighbors under 16 methods, source weights, removal sensitivity, and matched-section evidence for game pairs. There are no annotation forms.
+[Open the interactive embedding comparison](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/index.html). It includes review-to-unsplit and thinking-to-no-thinking cosines, section evidence, nearest other reviews, game neighbors under 16 methods, source weights, removal sensitivity, and matched-section evidence for game pairs. There are no annotation forms.
 
 The main result is that **splitting and aggregation change the representations much more than the typical thinking/no-thinking difference**. Some cases differ materially, especially the Satisfactory narrative. Pooling also raises similarities broadly, so larger cosines alone are not evidence of better game similarity.
 
@@ -52,7 +52,7 @@ The reconstructed thinking and no-thinking vectors are much closer to **each oth
 | Equal sections | 0.9937 | 0.9871 | 0.7937 |
 | Token-weighted sections | 0.9962 | 0.9890 | 0.8436 |
 
-The ten identical partitions contribute exact-input reuse, so the changed-only comparison matters. Even on those twenty, the median difference is modest relative to split-versus-unsplit reconstruction. The largest thinking/no-thinking disagreement under both policies is [Satisfactory's connected personal narrative](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/index.html#case-526870-151689289), which thinking splits into nine parts and the cheap arm keeps whole.
+The ten identical partitions contribute exact-input reuse, so the changed-only comparison matters. Even on those twenty, the median difference is modest relative to split-versus-unsplit reconstruction. The largest thinking/no-thinking disagreement under both policies is [Satisfactory's connected personal narrative](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/index.html#case-526870-151689289), which thinking splits into nine parts and the cheap arm keeps whole.
 
 Encoding a whole text is not algebraically equivalent to averaging separately encoded sections. This experiment measures that difference while holding model, framing, source text and execution policy fixed. It does not establish that every direction change reflects improved aspect representation.
 
@@ -88,7 +88,7 @@ These changes are larger than the earlier minor neighborhood shuffles, but do no
 
 Between thinking and no-thinking themselves, token-weighted/equal-review game vectors have median cosine **0.9953**; their 66 pair scores have Spearman correlation **0.9127**, and three games change their nearest neighbor. The equivalent balanced-alignment pair scores have correlation **0.9821**, also with three changed nearest neighbors. The typical reasoning premium therefore does not produce a large direction change under these constructions, while individual sources can still matter.
 
-For a concrete example, select [Factorio](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/index.html#game-427520):
+For a concrete example, select [Factorio](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/index.html#game-427520):
 
 - Unsplit/equal-review centroid pooling ranks **Dyson Sphere Program** first (0.753).
 - Token-weighted section reconstruction followed by equal-review pooling ranks **No Place Like Home** first in both split conditions (0.830 thinking; 0.825 no-thinking).
@@ -111,9 +111,9 @@ The experiment is under `06_review-segmentation/outputs/id-validation-v1/embeddi
 - `plan.json`: exact common recipe, template, documents, source mappings and pinned segmentation inputs.
 - `runtime.json`: actual model/device/dtype and cached checkpoint asset hashes.
 - `vectors/` and `embeddings.npz`: finite normalized float32 document vectors with checksums; loading requires no pickle.
-- [Pooled vectors](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/pooled-vectors.npz): five review-vector and ten game-vector constructions. The six mixture methods instead retain similarity matrices and matched-source evidence in the metrics.
-- [Local provenance database](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/embeddings.sqlite): templates, recipes, exact input documents, raw little-endian float32 vectors, source reviews and all 382 source occurrences. Every vector is linked through its recipe to the actual template. This is a separate experimental SQLite file; dataset databases and legacy embeddings are unchanged.
-- [Exportable heatmaps](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/game-cosines.png), numerical evidence, and [verification results](../../06_review-segmentation/outputs/id-validation-v1/embedding-comparison/report/verification.json).
+- [Pooled vectors](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/pooled-vectors.npz): five review-vector and ten game-vector constructions. The six mixture methods instead retain similarity matrices and matched-source evidence in the metrics.
+- [Local provenance database](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/embeddings.sqlite): templates, recipes, exact input documents, raw little-endian float32 vectors, source reviews and all 382 source occurrences. Every vector is linked through its recipe to the actual template. This is a separate experimental SQLite file; dataset databases and legacy embeddings are unchanged.
+- [Exportable heatmaps](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/game-cosines.png), numerical evidence, and [verification results](../../experiments/2026/segmentation-models/outputs/id-validation-v1/embedding-comparison/report/verification.json).
 
 From `06_review-segmentation`, choose a new output directory to reproduce using the same completed segmentation outputs and installed environments:
 

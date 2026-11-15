@@ -19,7 +19,7 @@ Two workers increase measured host activity and reduce gaps in **all-device GPU 
 
 The profiling workload finishes **11.7% sooner / 13.2% more reviews per second** with two workers. Device gap time falls by **37.0%**. This supports the scheduling benefit observed in the [untraced worker benchmark](48_shared-weight-worker-experiment.md), which remains the appropriate source of the earlier **16.2% throughput improvement** estimate. The two experiments use different source populations and tracing itself can perturb execution.
 
-![Matched encoder coverage and CPU activity](../../13_review-pipeline/outputs/throughput-worker-traces-v1/comparison.png)
+![Matched encoder coverage and CPU activity](../../experiments/2026/pipeline-performance/outputs/throughput-worker-traces-v1/comparison.png)
 
 ## Important attribution limitation
 
@@ -69,10 +69,10 @@ Instruments took several minutes to finalize each recording after the target exi
 
 ## Open the results
 
-- [HTML comparison](../../13_review-pipeline/outputs/throughput-worker-traces-v1/index.html).
-- [Single-worker Instruments recording](../../13_review-pipeline/outputs/throughput-worker-traces-v1/single/metal-system.trace).
-- [Two-worker Instruments recording](../../13_review-pipeline/outputs/throughput-worker-traces-v1/dual/metal-system.trace).
-- [Raw comparison JSON](../../13_review-pipeline/outputs/throughput-worker-traces-v1/comparison.json).
-- [Validation and capture provenance](../../13_review-pipeline/outputs/throughput-worker-traces-v1/validation.json).
+- [HTML comparison](../../experiments/2026/pipeline-performance/outputs/throughput-worker-traces-v1/index.html).
+- [Single-worker Instruments recording](../../experiments/2026/pipeline-performance/outputs/throughput-worker-traces-v1/single/metal-system.trace).
+- [Two-worker Instruments recording](../../experiments/2026/pipeline-performance/outputs/throughput-worker-traces-v1/dual/metal-system.trace).
+- [Raw comparison JSON](../../experiments/2026/pipeline-performance/outputs/throughput-worker-traces-v1/comparison.json).
+- [Validation and capture provenance](../../experiments/2026/pipeline-performance/outputs/throughput-worker-traces-v1/validation.json).
 
 Each capture's `workload/workload.json` records exact source membership, worker names/IDs, pass timestamps and implementation hashes. Use those pass timestamps relative to the recording's start when zooming in Instruments; the beginning of a recording includes loading/warmup CPU activity.

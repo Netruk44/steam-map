@@ -1,0 +1,22 @@
+{
+  "status": "complete",
+  "static_origin": "http://127.0.0.1:18743",
+  "population": 2,
+  "viewports": [
+    "1280x720",
+    "390x844"
+  ],
+  "checked": [
+    "real Plotly render",
+    "search and selected app identity",
+    "pin retention after clear/reload",
+    "year filter reduces visible population",
+    "keep filtered pins",
+    "lazy platform/year/tag categories",
+    "filter reset",
+    "narrow layout"
+  ],
+  "known_test_origin_cache": "Port 8765 reused older cached modules; fresh origin loaded current export successfully without code changes",
+  "backend_services_required": false,
+  "deployment_performed": false
+}

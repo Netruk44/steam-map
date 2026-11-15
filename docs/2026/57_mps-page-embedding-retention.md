@@ -25,7 +25,7 @@ The diagnostic stopped at its memory bound after about 20 seconds of inference. 
 
 PyTorch documents that [driver memory includes MPS/MPSGraph framework allocations](https://docs.pytorch.org/docs/2.8/generated/torch.mps.driver_allocated_memory.html), while [empty_cache releases unoccupied allocator-cache memory](https://docs.pytorch.org/docs/2.8/generated/torch.mps.empty_cache.html). Per-forward cleanup therefore need not eliminate all retained backend state. This extends the earlier [MPS memory investigation](12_mps-embedding-memory.md): 128-token bucketing reduces shape diversity but does not guarantee a bounded footprint across the catalogue's full shape range.
 
-Raw reproduction: [shape-memory.jsonl](../../13_review-pipeline/outputs/embedding-memory-v1/shape-memory.jsonl).
+Raw reproduction: [shape-memory.jsonl](../../experiments/2026/pipeline-performance/outputs/embedding-memory-v1/shape-memory.jsonl).
 
 ## Runtime change
 
@@ -58,7 +58,7 @@ Worker initialization and each forward have a configurable 600-second timeout (`
 
 The pipeline suite contains **89 passing tests**, including spawned CPU-only worker tests for count/memory recycling, unchanged IPC vectors, one bounded OOM retry, runtime-change rejection, process death, timeouts, and retention/resume of committed batches after a fatal worker error. Shared progress tests verify fresh terminal JSON on failure/interruption. Python 3.9 compilation checks also passed.
 
-Artifacts: [validation](../../13_review-pipeline/outputs/embedding-memory-v1/recycled/validation.json), [memory samples](../../13_review-pipeline/outputs/embedding-memory-v1/recycled/recycled-memory.jsonl), [worker lifecycle](../../13_review-pipeline/outputs/embedding-memory-v1/recycled/shape-worker-events.jsonl).
+Artifacts: [validation](../../experiments/2026/pipeline-performance/outputs/embedding-memory-v1/recycled/validation.json), [memory samples](../../experiments/2026/pipeline-performance/outputs/embedding-memory-v1/recycled/recycled-memory.jsonl), [worker lifecycle](../../experiments/2026/pipeline-performance/outputs/embedding-memory-v1/recycled/shape-worker-events.jsonl).
 
 This is a bounded correctness/memory-release validation, not a full-catalogue soak or a throughput benchmark. It demonstrates that process recycling releases the measured retained state, including after long inputs; the forthcoming production run will establish long-run behavior and reload overhead.
 

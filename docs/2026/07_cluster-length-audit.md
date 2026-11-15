@@ -4,7 +4,7 @@ Audit date: October 24, 2026. The user observed that short positive and negative
 
 **Finding:** the concern is substantially supported. Across the pilot, clusters strongly separate review lengths, including among recommended reviews alone. More clusters generally strengthen that association. Content and sentiment structure coexist with this length/style structure; the measurements do not establish that length is the sole or causal determinant. GTA V is an unusually favorable example compared with most pilot games.
 
-Open the [length diagnostic report](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/spherical-mixtures/length-audit/index.html). It includes cohort measurements, plots of every review in 14 evidence cases, k=2/k=4 cluster length distributions, and labeled review excerpts. No forms are required. The companion PNGs must stay beside the HTML.
+Open the [length diagnostic report](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/spherical-mixtures/length-audit/index.html). It includes cohort measurements, plots of every review in 14 evidence cases, k=2/k=4 cluster length distributions, and labeled review excerpts. No forms are required. The companion PNGs must stay beside the HTML.
 
 ## Scope and measurements
 

@@ -19,7 +19,7 @@ Coverage does not prove equal embedding quality across languages, but Chinese is
 
 ## Full current-source audit
 
-The [HTML report](../../13_review-pipeline/outputs/token-density-catalogue-v1/index.html) includes source text, bilingual controls, distributions, threshold counts and representative edge cases. It uses the frozen tokenizer without model weights, special tokens, headings, padding or truncation.
+The [HTML report](../../experiments/2026/input-quality/outputs/token-density-catalogue-v1/index.html) includes source text, bilingual controls, distributions, threshold counts and representative edge cases. It uses the frozen tokenizer without model weights, special tokens, headings, padding or truncation.
 
 The scan visited **852,019** current primary raw reviews of at least **1,024 UTF-8 bytes**. It measured the exact effective text after existing approved sanitization: **851,918** remained above the minimum, **101** fell below it, and **50** measured long inputs were sanitized. There were **846,319** unique effective bodies. Existing quarantines were honored. This population includes all app types; it is not restricted to map-eligible games.
 
@@ -77,7 +77,7 @@ High token density does not specifically mean uncommon graphemes. The tokenizer'
 
 ## Reproduction and validation
 
-The independent pilot sampled **10,000** eligible review occurrences uniformly with seed 42, with separate enriched multilingual/known-source diagnostics. The full scan was then run across the complete current long-input population. Exact token counts agreed for all **9,998** pilot sources still above the effective minimum; two sanitized below it. All **1,018** candidate input hashes, lengths and threshold measurements were verified. Three target inclusions and five bilingual exclusions were asserted. See [validation](../../13_review-pipeline/outputs/token-density-catalogue-v1/validation.json), [scan summary](../../13_review-pipeline/outputs/token-density-catalogue-v1/summary.json), and [Chinese token spans](../../13_review-pipeline/outputs/token-density-v1/tokenizer-probe.json).
+The independent pilot sampled **10,000** eligible review occurrences uniformly with seed 42, with separate enriched multilingual/known-source diagnostics. The full scan was then run across the complete current long-input population. Exact token counts agreed for all **9,998** pilot sources still above the effective minimum; two sanitized below it. All **1,018** candidate input hashes, lengths and threshold measurements were verified. Three target inclusions and five bilingual exclusions were asserted. See [validation](../../experiments/2026/input-quality/outputs/token-density-catalogue-v1/validation.json), [scan summary](../../experiments/2026/input-quality/outputs/token-density-catalogue-v1/summary.json), and [Chinese token spans](../../experiments/2026/input-quality/outputs/token-density-v1/tokenizer-probe.json).
 
 Research scripts and raw evidence are under `13_review-pipeline/outputs/token-density-v1/` and `13_review-pipeline/outputs/token-density-catalogue-v1/` (ignored experiment outputs). From the repository root:
 

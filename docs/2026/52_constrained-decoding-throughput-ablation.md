@@ -62,9 +62,9 @@ The practical result is to retain constrained decoding for now. On the tested fi
 
 ## Artifacts and reproduction
 
-- [Five-worker report](../../13_review-pipeline/outputs/throughput-decode-ablation-v1/index.html), [summary](../../13_review-pipeline/outputs/throughput-decode-ablation-v1/summary.json), [manifest](../../13_review-pipeline/outputs/throughput-decode-ablation-v1/manifest.json), and [exact source panel](../../13_review-pipeline/outputs/throughput-decode-ablation-v1/panel.json).
-- [Single-worker fixed-work control](../../13_review-pipeline/outputs/throughput-decode-ablation-single-v1/index.html).
-- [20-review smoke experiment](../../13_review-pipeline/outputs/throughput-decode-ablation-smoke-v1/index.html), which checked mode execution and exact fixed-token output before the larger run.
+- [Five-worker report](../../experiments/2026/pipeline-performance/outputs/throughput-decode-ablation-v1/index.html), [summary](../../experiments/2026/pipeline-performance/outputs/throughput-decode-ablation-v1/summary.json), [manifest](../../experiments/2026/pipeline-performance/outputs/throughput-decode-ablation-v1/manifest.json), and [exact source panel](../../experiments/2026/pipeline-performance/outputs/throughput-decode-ablation-v1/panel.json).
+- [Single-worker fixed-work control](../../experiments/2026/pipeline-performance/outputs/throughput-decode-ablation-single-v1/index.html).
+- [20-review smoke experiment](../../experiments/2026/pipeline-performance/outputs/throughput-decode-ablation-smoke-v1/index.html), which checked mode execution and exact fixed-token output before the larger run.
 
 ```sh
 DATASET_DIR=datasets/2026-mid-refresh/outputs/catalogue-v1

@@ -1,6 +1,6 @@
 # Portable segmentation and page-embedding throughput package
 
-Prepared October 30, 2026. [Instructions](../../09_throughput-benchmark/README.md) · [Transferable archive](../../09_throughput-benchmark/dist/review-throughput-v1.tar.gz).
+Prepared October 30, 2026. [Instructions](../../experiments/2026/throughput-benchmark/README.md) · [Transferable archive](../../experiments/2026/throughput-benchmark/dist/review-throughput-v1.tar.gz).
 
 The package is self-contained apart from environment/model downloads: no database, repository checkout or Mac-specific absolute paths are needed after extraction. Use the same archive on both hosts. Setup uses uv with separate segmentation and embedding environments; stages run in separate processes. The scripts do not provision or rent cloud machines.
 

@@ -79,7 +79,7 @@ This supports using compression as a flag to identify sources requiring inspecti
 The command is repeatable and cached by exact text hash plus compressor/runtime identity. It rescans available current sources on each invocation and reuses unchanged measurements. It has no upstream completion gate, loads no model weights, uses `tqdm(smoothing=0)`, and throttles JSON progress to the shared interval while writing final status on completion, error or interruption. Its separate report/cache directory is not part of the active production input policy. Options include `--minimum-bytes`, `--low`, `--high`, `--output` and `--batch-size`.
 
 - [Full audit overview](../../datasets/2026-mid-refresh/outputs/catalogue-v1/compression-audit-v1/index.html): distributions, thresholds and all 4,706 candidates in static pages/JSONL.
-- [Representative inspected cases](../../13_review-pipeline/outputs/compression-catalogue-v1/evidence.html): useful upper-tail reviews, binary-looking sources and lower-tail mixed-content examples.
+- [Representative inspected cases](../../experiments/2026/input-quality/outputs/compression-catalogue-v1/evidence.html): useful upper-tail reviews, binary-looking sources and lower-tail mixed-content examples.
 - [Upper threshold-adjacent samples](../../datasets/2026-mid-refresh/outputs/catalogue-v1/compression-audit-v1/upper-examples.html): deterministic text-hash examples and band edges from 60% upward, including unflagged comparison text.
 - `13_review-pipeline/outputs/compression-catalogue-v1/analysis.json` and `validation.json`: independent SQL counts, exact-hash/recompression checks and the length controls.
 

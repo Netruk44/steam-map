@@ -4,7 +4,7 @@ Date: 2026-10-28. This completes the matched control proposed in [the thinking c
 
 Both methods completed all 30 reviews. All **60 new outputs** preserve the original source exactly. The current `llm-section-system.txt`, `llm-section-copy.txt` and unchanged ID template match the saved revision 2 thinking templates byte for byte. Generation used the unchanged historical no-thinking runner, which explicitly supplies `enable_thinking=False` to the native chat template. It does not generate a reasoning phase.
 
-[Open the matched comparison](../../06_review-segmentation/outputs/llm-thinking-v1/no-thinking-control/index.html). The four default columns show copy without/with thinking, followed by IDs without/with thinking. All 28 comparable conditions remain selectable, including the earlier local/cloud and BERT/BART outputs. The earlier 26-condition report is retained unchanged.
+[Open the matched comparison](../../experiments/2026/segmentation-models/outputs/llm-thinking-v1/no-thinking-control/index.html). The four default columns show copy without/with thinking, followed by IDs without/with thinking. All 28 comparable conditions remain selectable, including the earlier local/cloud and BERT/BART outputs. The earlier 26-condition report is retained unchanged.
 
 ## Results
 
@@ -30,13 +30,13 @@ The ID total of 275 is dominated by one failure: the long Loddlenaut review goes
 | No Place Like Home, long review | 16 → 14 | 17 → 21 |
 | Factorio, checklist | 13 → 1 | 14 → 13 |
 
-**[Long Loddlenaut](../../06_review-segmentation/outputs/llm-thinking-v1/no-thinking-control/index.html#case-1644940-150560089)** is the clearest reason to retain thinking as a candidate. The no-thinking ID arm nearly selects every available boundary, while copying groups the review into only three broad sections. This repeats the earlier sensitivity of the two output protocols to opposite extremes. Revision 2's clearer instructions alone do not resolve it.
+**[Long Loddlenaut](../../experiments/2026/segmentation-models/outputs/llm-thinking-v1/no-thinking-control/index.html#case-1644940-150560089)** is the clearest reason to retain thinking as a candidate. The no-thinking ID arm nearly selects every available boundary, while copying groups the review into only three broad sections. This repeats the earlier sensitivity of the two output protocols to opposite extremes. Revision 2's clearer instructions alone do not resolve it.
 
-**[Dyson Sphere Program](../../06_review-segmentation/outputs/llm-thinking-v1/no-thinking-control/index.html#case-1366540-172016042)** keeps the useful nine-part ID output without thinking, but copying reverts to four broad groups: introduction, pros, cons and overall. The thinking copy improvement on this case survives the matched-prompt comparison.
+**[Dyson Sphere Program](../../experiments/2026/segmentation-models/outputs/llm-thinking-v1/no-thinking-control/index.html#case-1366540-172016042)** keeps the useful nine-part ID output without thinking, but copying reverts to four broad groups: introduction, pros, cons and overall. The thinking copy improvement on this case survives the matched-prompt comparison.
 
-**[GlitchSPANKR](../../06_review-segmentation/outputs/llm-thinking-v1/no-thinking-control/index.html#case-2727660-209178336)** remains inconsistent. Without thinking, copying bundles pros and cons; IDs make 13 sections, including standalone headings. Thinking improves copying to nine aspect sections, but its five-section ID result remains too coarse for individual aspects. Neither reasoning mode reliably fixes list handling across both protocols.
+**[GlitchSPANKR](../../experiments/2026/segmentation-models/outputs/llm-thinking-v1/no-thinking-control/index.html#case-2727660-209178336)** remains inconsistent. Without thinking, copying bundles pros and cons; IDs make 13 sections, including standalone headings. Thinking improves copying to nine aspect sections, but its five-section ID result remains too coarse for individual aspects. Neither reasoning mode reliably fixes list handling across both protocols.
 
-**[Stardew art](../../06_review-segmentation/outputs/llm-thinking-v1/no-thinking-control/index.html#case-413150-151079559)** remains whole in both methods. No-thinking baselines already handled it, so this case establishes that revision 2 avoids the thinking failure, not that reasoning improves the partition.
+**[Stardew art](../../experiments/2026/segmentation-models/outputs/llm-thinking-v1/no-thinking-control/index.html#case-413150-151079559)** remains whole in both methods. No-thinking baselines already handled it, so this case establishes that revision 2 avoids the thinking failure, not that reasoning improves the partition.
 
 ## Interpretation
 

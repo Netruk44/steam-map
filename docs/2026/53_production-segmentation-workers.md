@@ -41,8 +41,8 @@ The real-model CLI check used an isolated sidecar with **146 primary reviews plu
 - A completed rerun with different counts (3×2) exited without loading weights or generating more results.
 - The production sidecar stayed interrupted at **149,462 attempts and 133,514 selections**.
 
-See [real CLI validation](../../13_review-pipeline/outputs/production-workers-smoke-v1/validation.json), [interruption log](../../13_review-pipeline/outputs/production-workers-smoke-v1/interrupted.log), and [resume log](../../13_review-pipeline/outputs/production-workers-smoke-v1/resumed.log). The deliberately raised `KeyboardInterrupt` traceback in the interruption log is expected.
+See [real CLI validation](../../experiments/2026/pipeline-performance/outputs/production-workers-smoke-v1/validation.json), [interruption log](../../experiments/2026/pipeline-performance/outputs/production-workers-smoke-v1/interrupted.log), and [resume log](../../experiments/2026/pipeline-performance/outputs/production-workers-smoke-v1/resumed.log). The deliberately raised `KeyboardInterrupt` traceback in the interruption log is expected.
 
-An additional four-review real-model check with full tracing enabled validated eight attempts, including native prompt hashes, prompt-token hashes, generated-step counts and source offsets; see [trace validation](../../13_review-pipeline/outputs/production-workers-smoke-v1/trace-validation.json).
+An additional four-review real-model check with full tracing enabled validated eight attempts, including native prompt hashes, prompt-token hashes, generated-step counts and source offsets; see [trace validation](../../experiments/2026/pipeline-performance/outputs/production-workers-smoke-v1/trace-validation.json).
 
 `verify_worker_runner.py` reproduces the main bounded integration check using retained experiment panels and a fresh output directory. It never runs the production source directory through segmentation. The test is a functional interruption/resume check, not a new catalogue throughput estimate; initialization and short-run tails affect its timings. No environments, dependencies or model downloads were added.

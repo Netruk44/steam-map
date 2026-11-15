@@ -2,9 +2,9 @@
 
 The next experiment revisits paging by changing which review snippets are encoded together. Instead of randomly mixing unrelated snippets into roughly equal-sized pages, it projects each game's existing unit snippet embeddings onto one PCA axis and sorts along that axis before packing. The approved first source bank is the matched **50-review-per-game pilot across all 63 games**: 3,137 reviews and 8,880 non-thinking snippets, rather than the full stored population.
 
-Implementation: [07_review-paging](../../07_review-paging/README.md). First output: `07_review-paging/outputs/ordered-pages-v1`. The embedding stage was launched October 30, 2026; the controller queues original-space analysis, an offline report and verification after it completes. Preparation findings below are not fresh-vector results.
+Implementation: [07_review-paging](../../experiments/2026/ordered-review-paging/README.md). First output: `07_review-paging/outputs/ordered-pages-v1`. The embedding stage was launched October 30, 2026; the controller queues original-space analysis, an offline report and verification after it completes. Preparation findings below are not fresh-vector results.
 
-**Completed follow-up:** embedding, analysis and verification finished successfully. See [the ordered-paging findings](33_ordered-paging-findings.md) and [the packing comparison](../../07_review-paging/outputs/ordered-pages-v1/report/packing-comparison.html). The preparation numbers below remain the original pre-inference diagnostics.
+**Completed follow-up:** embedding, analysis and verification finished successfully. See [the ordered-paging findings](33_ordered-paging-findings.md) and [the packing comparison](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/packing-comparison.html). The preparation numbers below remain the original pre-inference diagnostics.
 
 ## Frozen comparison
 
@@ -40,6 +40,6 @@ The median absolute correlation between PCA coordinate and snippet token length 
 
 There are **2,713 distinct page inputs**, including **48 exact compatible cached inputs**; 2,665 need fresh embeddings. The maximum rendered input is **1,840 tokens**. Source text mass totals 316,450 snippet tokens per arm, excluding framing. Pages and orderings are frozen before inference. The cached model runs on MPS in the existing embedding environment; CPU PCA/analysis uses the existing map environment. No packages or venvs were created.
 
-The model's existing checkpoint/cache implementation is reused: individual vector writes, small progress records and resumable compatible inputs, rather than serializing the complete growing result after every document. A detached controller adopts the initial running embedding stage, then performs analysis/reporting/verification automatically. Status and logs are in the run directory; the [README](../../07_review-paging/README.md) gives monitoring and resume commands. Future runs can use the same pipeline directly.
+The model's existing checkpoint/cache implementation is reused: individual vector writes, small progress records and resumable compatible inputs, rather than serializing the complete growing result after every document. A detached controller adopts the initial running embedding stage, then performs analysis/reporting/verification automatically. Status and logs are in the run directory; the [README](../../experiments/2026/ordered-review-paging/README.md) gives monitoring and resume commands. Future runs can use the same pipeline directly.
 
 All six tests pass, including a temporary synthetic end-to-end preparation/report fixture. The real-data audit after generation checks all 252 game/order combinations for exact source coverage and deterministic replay, vector identities, actual input token counts, matched pooling, saved rankings and report hashes. The outcome about whether ordered pages are useful remains pending the fresh-vector comparison.

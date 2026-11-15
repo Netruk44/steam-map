@@ -4,7 +4,7 @@ The RTX 5090 improves this **serial** workload, but segmentation remains slow en
 
 Analysis date: October 30, 2026. No model inference, database writes, package installation or cloud jobs were started by this analysis.
 
-[Audited metrics](../../09_throughput-benchmark/outputs/cross-host-analysis-v1/metrics.json) · [15 kernel-related boundary changes, with source text](../../09_throughput-benchmark/outputs/cross-host-analysis-v1/kernel-boundary-changes.jsonl) · [Reproducible analysis script](../../09_throughput-benchmark/analyze_results.py).
+[Audited metrics](../../experiments/2026/throughput-benchmark/outputs/cross-host-analysis-v1/metrics.json) · [15 kernel-related boundary changes, with source text](../../experiments/2026/throughput-benchmark/outputs/cross-host-analysis-v1/kernel-boundary-changes.jsonl) · [Reproducible analysis script](../../experiments/2026/throughput-benchmark/analyze_results.py).
 
 ## Matched workload and actual artifacts
 

@@ -1,10 +1,10 @@
 # Pipeline cleanup and single-database migration plan
 
-Planning date: **2026-11-09**. Current-state review: **2026-11-14**, against repository commit `4eeb7c4` and the user's operational update. Status: **revised proposal; no implementation performed**.
+Planning date: **2026-11-09**. Current-state review: **2026-11-14**, against repository commit `4eeb7c4` and the user's operational update. Status: **implementation authorized and executed; see [results](cleanup/implementation-status.md)**.
 
 Refresh-contract follow-up: inspected catalogue metadata read-only after the user clarified that `__source` is the raw Steam archive. The live source DB was not opened. The catalogue's completed import **4** and `latest_source_path` both identify `datasets/__source/source.db`; its original import used the mid-refresh source. The user subsequently confirmed that the old mid-refresh `source.db` contents, including embeddings, need not be preserved: **the current catalogue is the migration authority**.
 
-This document is the only deliverable for this review. Do not move files, edit runtime code or frozen assets, modify databases, rebuild environments, or launch processing as part of preparing it. The working tree was clean at the start of this review. Historical reports describe jobs that were running when written; those are not current process-status evidence.
+This document was initially a review-only proposal. The user subsequently authorized implementation. The migration, cutover, directory moves and local acceptance checks are recorded in [implementation results](cleanup/implementation-status.md). The original working tree was clean. Historical reports describe jobs that were running when written; they are not current process-status evidence.
 
 ### Operational boundary for this cleanup
 
@@ -52,7 +52,7 @@ The original fetched copy lives in `datasets/2026-mid-refresh/source.db`. Curren
 
 Read-only catalogue inspection confirmed `latest_source_path` and `snapshot.source_path` point directly to `datasets/__source/source.db`; completed source import **4** used it. Imports 1–3 used the mid-refresh raw copy, and `original_snapshot.source_path` still records that origin. Therefore current `sync.py --run CATALOGUE` without `--db` reads `__source`, not the older raw copy. It opens that source with SQLite `mode=ro` and `query_only=ON`, and writes imported state to the catalogue. `segment.py --run` alone does not import; its explicit legacy `--db ... --run ...` combination does.
 
-[`source_sync.py`](../../13_review-pipeline/source_sync.py) copies source rows into separate `games` and `reviews` tables. It detects new/edited text, archives prior selections, and invalidates affected pages/profiles. [`common.connect()`](../../13_review-pipeline/common.py) takes a catalogue directory and appends `pipeline.sqlite3`; it does not accept the original fetched DB as the processing database. This is why a source merge was invisible to `segment.py --run ...` until a separate refresh occurred.
+[`source_sync.py`](../../tools/legacy_catalogue/source_sync.py) copies source rows into separate `games` and `reviews` tables. It detects new/edited text, archives prior selections, and invalidates affected pages/profiles. [`common.connect()`](../../shared/pipeline/common.py) takes a catalogue directory and appends `pipeline.sqlite3`; it does not accept the original fetched DB as the processing database. This is why a source merge was invisible to `segment.py --run ...` until a separate refresh occurred.
 
 Useful properties of this arrangement are source isolation, resumability, historical evidence, and frozen recipe assets. Those properties do not require a permanently separate database. Namespaced tables, versioned inputs, short transactions and configuration/asset identity records can provide them inside the dataset DB. Normal WAL read/write overlap supports this design; serialized writes are an operational consideration, not a reason to retain the extra catalogue by default.
 
@@ -94,7 +94,7 @@ Legacy search should have a relocation index and a clear README stating its hist
 ### Dependencies that make blind moves unsafe
 
 - Production loads seven frozen modules originating in experiments: `llm_constraints.py`, `llm_demonstrations.py`, `llm_segment_reviews.py`, `moe_target_math.py`, `moe_temperature_math.py`, `paging_math.py`, and `qwen3_model.py`. They are already copied into `13_review-pipeline/vendor/` and catalogue assets. Promote the actual production versions; do not substitute newer similarly named experiment files.
-- [`export_map.py`](../../13_review-pipeline/export_map.py) copies `index.html`, `index.js`, `index.css`, `modules/` and `icons/` from `12_plotly-map`. That dependency must move with the production viewer.
+- [`export_map.py`](../../08_map-export/lib/export_map.py) copies `index.html`, `index.js`, `index.css`, `modules/` and `icons/` from `12_plotly-map`. That dependency must move with the production viewer.
 - Active Python environments are inside `06_review-segmentation`, `02_embeddingdataset` and `12_plotly-map`. Checkpoint records also contain machine-specific paths. Environment relocation cannot be treated as an ordinary file move.
 - Input policies also fingerprint `input_quality.py`, `text_sanitization.py`, `compression_rule.py` and `token_density_rule.py`, plus regex/Unicode/zlib and tokenizer identities. These are production dependencies even though the original seven-module vendor list omits them. `preflight.py` and token-density preparation currently borrow tokenizer/counting helpers from packing; extract the shared contract before splitting stages.
 - Frozen manifests, implementation hashes, test fixtures, historical report links, generated viewers and copied benchmark packages contain paths. Some hashes participate in recipe compatibility checks. A path-only cleanup must not accidentally invalidate millions of completed results.
@@ -102,7 +102,7 @@ Legacy search should have a relocation index and a clear README stating its hist
 
 ### Confirmed integration gaps to close
 
-[`export_map.app_detail()`](../../13_review-pipeline/export_map.py) does not currently export `coming_soon`, and `export_map.py` does not invoke [`make_filter_indexes.py`](../../12_plotly-map/make_filter_indexes.py). The latter is called separately for the main viewer data. Merely copying the current viewer into a pipeline export leaves its lazy filter requests without generated indexes. Add this bounded integration to the map-export work package: derive indexes from the same eligible exported metadata snapshot, preserve explicit upcoming/unknown status, publish hashed category files before the manifest, and cover cold/missing/retry paths. Metadata-only changes refresh shards/indexes without fitting new coordinates.
+[`export_map.app_detail()`](../../08_map-export/lib/export_map.py) does not currently export `coming_soon`, and `export_map.py` does not invoke [`make_filter_indexes.py`](../../08_map-export/lib/make_filter_indexes.py). The latter is called separately for the main viewer data. Merely copying the current viewer into a pipeline export leaves its lazy filter requests without generated indexes. Add this bounded integration to the map-export work package: derive indexes from the same eligible exported metadata snapshot, preserve explicit upcoming/unknown status, publish hashed category files before the manifest, and cover cold/missing/retry paths. Metadata-only changes refresh shards/indexes without fitting new coordinates.
 
 The repository README still primarily advertises the old search API/UI and its numbered workflow. Rewrite it around the final supported commands during cutover/relocation, retaining historical instructions through archive links. Do not advertise proposed `--db` commands before they exist.
 
@@ -482,7 +482,7 @@ Package C should itself land in stage-sized changes: read-only source refresh, p
 
 Include the writable `qwen3-4b` baseline in package A, exercise it after synthetic adapter checks in B/C, and complete its legacy-parity/idempotency report before the full catalogue migration in D. Existing backup availability permits direct local fixture mutation; it does not weaken the current-catalogue rehearsal/backup gates or the upstream read-only contract.
 
-**Next implementation task:** package A, followed by B on synthetic/copied fixtures. Do not begin with renumbering, migrating the live fetch DB, compacting either catalogue, or regenerating production embeddings. Baseline and design are complete only when the DDL/history protocol and artifact dispositions are reviewable, not when the filesystem counts have been refreshed.
+**Original execution order:** package A, followed by B on synthetic/copied fixtures. Do not begin with renumbering, migrating the live fetch DB, compacting either catalogue, or regenerating production embeddings. Baseline and design are complete only when the DDL/history protocol and artifact dispositions are reviewable, not when the filesystem counts have been refreshed.
 
 ### Required verification
 
@@ -518,4 +518,4 @@ This revision recommends:
 
 Package A must still produce the exact DDL/indexes, source-history/`REPLACE` protocol, provenance compatibility mapping, source-identity conflict policy, backup locations/retention and command transition details. These are implementation design gates, not reasons to wait for the unrelated live refresh or redo completed model work. Recreate stage environments only at final paths with recorded compatible versions, and distinguish verified embedding platforms from the separate unsupported CUDA segmentation backend.
 
-Do not perform the proposed moves or database migration merely because this document exists. It records a concrete plan for a later implementation task.
+Implementation was subsequently authorized by the user. Packages A–H were executed locally with the validation scope and limits recorded in the results. Package I remains deferred while the live fetcher uses its original paths. A remote-host/CUDA acceptance run remains unverified because no remote host/backend was supplied.

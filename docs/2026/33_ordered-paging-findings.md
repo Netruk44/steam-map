@@ -1,6 +1,6 @@
 # Ordered paging: completed comparison
 
-[Open the packing comparison](../../07_review-paging/outputs/ordered-pages-v1/report/packing-comparison.html) · [Inspect pages and all rankings](../../07_review-paging/outputs/ordered-pages-v1/report/index.html) · [Verification](../../07_review-paging/outputs/ordered-pages-v1/report/verification.json).
+[Open the packing comparison](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/packing-comparison.html) · [Inspect pages and all rankings](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/index.html) · [Verification](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/verification.json).
 
 The queued pipeline completed successfully on October 30, 2026, at **2:33 p.m. Eastern**. All 2,713 page inputs are embedded. Analysis and verification completed automatically afterward, including 252 game/order source-coverage replays and independent pooling/token checks. The present follow-up adds a cached comparison of PCA-versus-shuffle effects against variation between the three shuffled packings. No new embeddings or maps were generated.
 

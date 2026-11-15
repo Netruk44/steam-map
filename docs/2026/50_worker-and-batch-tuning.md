@@ -49,7 +49,7 @@ The catalogue-wide results are more relevant to the remaining full-catalogue wor
 | 3 × 8 | 22.10 | 1.131× | 27.40 |
 | 4 × 8 | 21.01 | 1.075× | 28.75 |
 
-![Catalogue-wide matched-control speedups](../../13_review-pipeline/outputs/throughput-worker-grid-report-v1/catalogue.png)
+![Catalogue-wide matched-control speedups](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-report-v1/catalogue.png)
 
 Raw rates combine total reviews/elapsed seconds across each configuration's recorded repeats. Configurations have different numbers of repeated control runs. There was timing drift during the longer sessions, so ranking uses the **geometric mean of candidate rate / two-worker control rate from the same stage and repeat**, with reversed-order passes. This reduces session-wide drift without proving immunity to within-pass drift, background activity or source-sampling variation. Plotted ranges show observed extrema, not confidence intervals.
 
@@ -74,7 +74,7 @@ On each catalogue-wide traversal, batch-8 makes **453 model attempts and generat
 
 Compared with the two-worker batch-8 control, the selected batch-4 configuration changes **54 of 512 final partitions**. Selection/flag metadata differs on 57 reviews. Of the changed partitions, 17 move boundaries without changing the cut count; the largest count change is four extra cuts. These are agreement measurements, not human quality scores. No semantic-quality advantage is claimed. Four-worker batch-8 also changes two partitions in this broader sample, so fixed batch width is not a universal bitwise-parity guarantee.
 
-All source-preservation, canonical candidate-ID, temperature, per-review seed and retry-selection checks pass. Source evidence is retained in the report and [catalogue difference JSON](../../13_review-pipeline/outputs/throughput-worker-grid-report-v1/catalogue-boundary-differences.json), without annotation forms.
+All source-preservation, canonical candidate-ID, temperature, per-review seed and retry-selection checks pass. Source evidence is retained in the report and [catalogue difference JSON](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-report-v1/catalogue-boundary-differences.json), without annotation forms.
 
 ## Allocation and repeatability
 
@@ -94,12 +94,12 @@ The full replay verified **28,448 review decisions and 25,363 model attempts** a
 
 The next runner integration should expose configurable worker count and batch size, using **5 and 4** as the tested default candidate. It still needs a bounded streaming work queue, one durable SQLite writer, saved-attempt reuse and graceful interruption/resume behavior. Source refresh/invalidation rules must remain intact. A production integration endurance check is still required; no full-catalogue process was resumed by this study.
 
-- [Standalone report, charts and source evidence](../../13_review-pipeline/outputs/throughput-worker-grid-report-v1/index.html).
-- [Replay and recommendation validation](../../13_review-pipeline/outputs/throughput-worker-grid-report-v1/validation.json).
-- [Screening manifest](../../13_review-pipeline/outputs/throughput-worker-grid-v1/manifest.json).
-- [Held-out validation](../../13_review-pipeline/outputs/throughput-worker-grid-validation-v1/manifest.json).
-- Catalogue-wide [confirmation](../../13_review-pipeline/outputs/throughput-worker-catalogue-confirmation-v1/manifest.json), [batch-4 refinement](../../13_review-pipeline/outputs/throughput-worker-catalogue-refinement-v1/manifest.json), [six/eight-worker check](../../13_review-pipeline/outputs/throughput-worker-catalogue-scaling-v1/manifest.json), and [five/seven-worker refinement](../../13_review-pipeline/outputs/throughput-worker-catalogue-neighborhood-v1/manifest.json).
-- [Persistent-worker cache check](../../13_review-pipeline/outputs/throughput-worker-grid-cache-v1/manifest.json).
+- [Standalone report, charts and source evidence](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-report-v1/index.html).
+- [Replay and recommendation validation](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-report-v1/validation.json).
+- [Screening manifest](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-v1/manifest.json).
+- [Held-out validation](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-validation-v1/manifest.json).
+- Catalogue-wide [confirmation](../../experiments/2026/pipeline-performance/outputs/throughput-worker-catalogue-confirmation-v1/manifest.json), [batch-4 refinement](../../experiments/2026/pipeline-performance/outputs/throughput-worker-catalogue-refinement-v1/manifest.json), [six/eight-worker check](../../experiments/2026/pipeline-performance/outputs/throughput-worker-catalogue-scaling-v1/manifest.json), and [five/seven-worker refinement](../../experiments/2026/pipeline-performance/outputs/throughput-worker-catalogue-neighborhood-v1/manifest.json).
+- [Persistent-worker cache check](../../experiments/2026/pipeline-performance/outputs/throughput-worker-grid-cache-v1/manifest.json).
 
 `benchmark_worker_grid.py` supports explicit configurations such as `5x4` without modifying the original benchmark adapter. `prepare_catalogue_worker_panel.py` creates a uniform pending-or-completed primary-review panel. Existing cached models and environments are used throughout; no packages or environments were installed.
 

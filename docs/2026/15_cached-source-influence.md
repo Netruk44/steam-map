@@ -2,7 +2,7 @@
 
 Analysis date: October 26, 2026, America/New_York. Implements the first work package in [the post-experiment recommendation](14_after-input-and-page-experiments.md).
 
-Open the [HTML report](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/source-influence/index.html), [all-source CSV](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/source-influence/review-influence.csv), or [full metrics](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/source-influence/metrics.json).
+Open the [HTML report](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/source-influence/index.html), [all-source CSV](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/source-influence/review-influence.csv), or [full metrics](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/source-influence/metrics.json).
 
 **Finding:** unrestricted token weighting creates substantial single-source sensitivity in some games. A 256-token weight cap reduces that sensitivity, but remains a different representation from equal-review pooling. These results support explicit source accounting in the next segmentation experiment; they do not establish recommendation quality, justify deleting unusual text, or repair the semantic quality of individual embeddings.
 

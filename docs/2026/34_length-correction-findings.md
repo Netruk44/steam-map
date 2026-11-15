@@ -1,6 +1,6 @@
 # Length correction: removable association, mixed semantic results
 
-[Open the experiment report](../../08_length-correction/outputs/length-v1/report/index.html) · [Implementation and reproduction](../../08_length-correction/README.md) · [Results JSON](../../08_length-correction/outputs/length-v1/analysis/results.json).
+[Open the experiment report](../../experiments/2026/length-correction/outputs/length-v1/report/index.html) · [Implementation and reproduction](../../experiments/2026/length-correction/README.md) · [Results JSON](../../experiments/2026/length-correction/outputs/length-v1/analysis/results.json).
 
 The user's proposed length-direction experiment is implemented on the existing **20,500 reviews / 54,661 snippets across 63 games**. No model inference, new embeddings, source filtering or database writes were required. Whole reviews and non-thinking snippets are evaluated separately. The original vectors remain intact.
 
@@ -99,4 +99,4 @@ All six tests pass, including weighted source mass, LEACE mean preservation/cova
 
 The local Cholesky implementation rejected an independently verified positive-definite covariance, even after positive regularization. The final run uses an eigenbasis ridge solve and checks every normal-equation residual to relative tolerance `1e-7`. No dependencies were changed. This numerical repair is separate from the representation intervention.
 
-The report requires no annotation forms and opens offline. `analysis/profiles.npz` stores every matched source-draw game profile; compact fitted factors are in `fits/`. Source vectors are never overwritten. See [the README](../../08_length-correction/README.md) for reproduction commands and exact scope.
+The report requires no annotation forms and opens offline. `analysis/profiles.npz` stores every matched source-draw game profile; compact fitted factors are in `fits/`. Source vectors are never overwritten. See [the README](../../experiments/2026/length-correction/README.md) for reproduction commands and exact scope.

@@ -25,7 +25,7 @@ The original goal is to represent what players discuss and think about games. A 
 
 The page experiments deliberately weight text tokens. This changes whose contribution dominates. Satisfactory's Unicode-heavy review `153423546` supplies 4,751 of 11,747 whole-review tokens, or 40.4%. Its seed-0 text occupies ten exclusive 512-token pages and two exclusive 2,048-token pages. These are repeated observations from one source review, not ten or two independent opinions.
 
-Recomputing concentration from the saved individual units in [the 512-token evidence JSON](../../05_review-aggregation/outputs/20261024T001105Z-16894afa/experiments/review-pages-512/evidence.json) gives:
+Recomputing concentration from the saved individual units in [the 512-token evidence JSON](../../experiments/2026/review-clustering/outputs/20261024T001105Z-16894afa/experiments/review-pages-512/evidence.json) gives:
 
 | Game | Reviews | Largest review's token share | Five largest reviews' token share | Effective count of token weights |
 | --- | ---: | ---: | ---: | ---: |

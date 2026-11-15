@@ -53,4 +53,4 @@ Every exported app ID was checked against its stored `type == 'game'`. The ordin
 
 **101 tests pass**, including mixed-type projection filtering, metadata-driven eligibility changes, preservation of non-game caches, game names containing misleading words, matching neighbor eligibility, empty-map replacement and later refill. Python 3.9 compilation checks passed. The broader available-data behavior from [document 58](58_available-data-pipeline.md) remains in effect: an eligible game can be placed using any currently embedded subset of its pages, without waiting for a previous stage to finish.
 
-Artifacts: [game-only verification](../../13_review-pipeline/outputs/available-data-v1/game-only-validation.json), [normal export manifest](../../datasets/2026-mid-refresh/outputs/catalogue-v1/plotly/export.json).
+Artifacts: [game-only verification](../../experiments/2026/pipeline-incremental/outputs/available-data-v1/game-only-validation.json), [normal export manifest](../../datasets/2026-mid-refresh/outputs/catalogue-v1/plotly/export.json).
