@@ -9,11 +9,13 @@ import shutil
 import tarfile
 import tempfile
 import time
+from types import SimpleNamespace
 import numpy as np
 from tqdm import tqdm
 from common import (REPO, GAME_PREDICATE, GAME_TYPE_PREDICATE, BANNED_CONTENT_PREDICATE,
     BANNED_CONTENT_DESCRIPTORS, connect, digest, dumps, file_sha, meta, population, primary_tables, save, writer, check_vectors, ProgressFile, table_exists)
 from map_projection import execution_options, perspectives
+from map_embeddings import REVIEW_ONLY, load_settings, snapshot_profiles
 
 
 VIEWER_FILES = ('index.html', 'index.js', 'index.css')
@@ -117,9 +119,31 @@ def save_metadata(path,value):
     return True
 
 
-def _export(args, progress=None):
-    started=time.perf_counter();timings={'maps':[]}
-    output = args.output.resolve()
+def bundle_viewer(output, entries, index_html=None):
+    """Copy the selected HTML verbatim; only generate the dataset manifest."""
+    viewer = REPO / '12_plotly-map'
+    for filename in VIEWER_FILES:
+        source = Path(index_html) if filename == 'index.html' and index_html else viewer / filename
+        if source.resolve() != (output / filename).resolve():
+            shutil.copyfile(source, output / filename)
+    for name in VIEWER_DIRECTORIES:
+        shutil.copytree(viewer / name, output / name, dirs_exist_ok=True)
+    config = (output / 'modules/config.js').read_text()
+    config, count = re.subn(r'export const datasetManifest = \[.*?\n\];', lambda _: 'export const datasetManifest = ' + json.dumps(entries, ensure_ascii=True, indent=2) + ';', config, count=1, flags=re.S)
+    if count != 1:
+        raise ValueError('Plotly manifest format changed')
+    (output / 'modules/config.js').write_text(config)
+
+
+def build_filters(data):
+    from importlib import util as import_util
+    builder_path=Path(__file__).with_name('make_filter_indexes.py')
+    spec=import_util.spec_from_file_location('map_filter_builder',builder_path)
+    builder=import_util.module_from_spec(spec);spec.loader.exec_module(builder)
+    builder.write_indexes(builder.build_indexes(builder.exported_records(data)),data/'filters')
+
+
+def claim_output(args, output):
     marker = output / '.review-map-export.json'
     if output.exists() and any(p.name not in ['.export.writer.lock','export-progress.json'] for p in output.iterdir()) and not marker.exists() and not (output / 'export.json').exists():
         raise ValueError('Output is not an empty directory or an existing pipeline export; refusing to replace unrelated files')
@@ -137,41 +161,46 @@ def _export(args, progress=None):
             archive=output/'history';archive.mkdir(exist_ok=True)
             save(archive/'original-source-owner.json',prior_owner)
     output.mkdir(parents=True, exist_ok=True)
+    save(marker, owner)
+
+
+def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None):
+    started=time.perf_counter();timings={'maps':[]}
+    output = args.output.resolve()
+    claim_output(args, output)
+    data = output / 'data'
+    data.mkdir(exist_ok=True)
+    metadata_data = (metadata_output or output) / 'data'
+    metadata_data.mkdir(exist_ok=True)
     repulsion=getattr(args,'repulsion',4.)
     if not np.isfinite(repulsion) or repulsion<=0:raise ValueError('Repulsion must be finite and positive')
     options=execution_options(args,len(args.seeds))
     if progress:progress.update({**progress.latest,'phase':'snapshotting profiles',**options})
-    save(marker, owner)
     with connect(args.run, readonly=True) as db:
         db.execute('BEGIN')
-        n = db.execute(f'SELECT COUNT(*) FROM profiles p JOIN games g USING(appid) WHERE {GAME_PREDICATE}').fetchone()[0]
         manifest_path = output / 'export.json'
         previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
+        if previous is not None and 'identity' not in previous:
+            raise ValueError('This is a settings collection; rerun with --settings or use a new output')
+        directories=set();written=0;metadata_count=0
+        def metadata(app, details):
+            nonlocal written, metadata_count
+            app = str(app)
+            dest = metadata_data / app[0] / app[:2]
+            if dest not in directories:
+                dest.mkdir(parents=True,exist_ok=True);directories.add(dest)
+            written += save_metadata(dest/(app+'.json'),app_detail(int(app),json.loads(details)))
+            metadata_count += 1
+        snapshot = snapshot_profiles(db, definition, output,
+            previous['identity']['dimension'] if previous else 0, metadata)
+        appids,shared,dim = snapshot['appids'],snapshot['shared'],snapshot['dimension']
+        n = len(appids)
         if n == 0 and previous is None:
-            print('No pooled apps confirmed as games currently available; nothing to export in this invocation')
-            return
-        import hashlib
-        h = hashlib.sha256()
-        appids = []
-        dimension = db.execute(f'SELECT p.dimension FROM profiles p JOIN games g USING(appid) WHERE {GAME_PREDICATE} LIMIT 1').fetchone()
-        dim = dimension[0] if dimension else previous['identity']['dimension']
+            (output / 'profiles.tmp.npy').unlink(missing_ok=True)
+            print(f'No current embeddings available for {definition["id"]}; nothing to project in this invocation')
+            return {'shared': {}, 'entries': [], 'state': None}
         profile_path = output / 'profiles.npy'
-        # Bounded storage: N x D file, never an N x N distance matrix.
-        if n:
-            values = np.lib.format.open_memmap(output / 'profiles.tmp.npy', mode='w+', dtype='float32', shape=(n, dim))
-        else:
-            values = np.empty((0, dim), dtype='float32')
-            np.save(output / 'profiles.tmp.npy', values)
-        shared = {}
-        for i, r in enumerate(tqdm(db.execute(f'SELECT p.*,g.label,g.total_reviews,g.review_score FROM profiles p JOIN games g USING(appid) WHERE {GAME_PREDICATE} ORDER BY appid'), total=n, desc='Export game profiles', smoothing=0)):
-            values[i] = check_vectors(r['vector'], r['dimension'], r['sha'])
-            appids.append(r['appid'])
-            h.update(dumps([r['appid'], r['sha']]).encode())
-            shared[str(r['appid'])] = {'label': r['label'], 'total_reviews': r['total_reviews'], 'review_score': r['review_score']}
-        if n:
-            values.flush()
-        del values
-        identity = {'version': 2, 'profiles_sha256': h.hexdigest(), 'games': n, 'dimension': dim,
+        identity = {'version': 2, 'profiles_sha256': snapshot['profiles_sha256'], 'games': n, 'dimension': dim,
                     'seeds': args.seeds, 'n_neighbors': max(0, min(args.neighbors, n - 1)), 'min_dist': args.min_dist,
                     'n_epochs': args.epochs, 'metric': 'cosine', 'init': 'fixed' if n <= 2 else ('random' if n <= 4 else 'recursive'),
                     'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
@@ -194,14 +223,14 @@ def _export(args, progress=None):
             raise
         previous['source_revision'] = meta(db, 'source_revision')
         previous['quarantine_revision'] = meta(db,'quarantine_revision',0)
+        previous['representation'] = definition
+        previous['embedding_recipes'] = snapshot['recipes']
+        previous['embedding_coverage'] = snapshot['coverage']
         previous['source_population'] = population(db)
         previous['pipeline_status_at_export'] = {name: meta(db, name + '_status', 'not started')
             for name in ['source_sync', 'segmentation', 'resolve', 'packing', 'embedding', 'pooling']}
         save(manifest_path, previous)
         (output / 'profiles.tmp.npy').replace(profile_path)
-        values = np.load(profile_path, mmap_mode='r' if n else None)
-        data = output / 'data'
-        data.mkdir(exist_ok=True)
         if table_exists(db,'profile_inputs'):
             for row in db.execute('SELECT appid,embedded_pages,total_pages,source_tokens FROM profile_inputs'):
                 if str(row[0]) in shared:
@@ -209,21 +238,11 @@ def _export(args, progress=None):
         save(data / 'shared.json', shared)
         entries = []
         packing = meta(db, 'packing_config', {'target_tokens': 512})
-        directories=set();written=0
-        for r in tqdm(db.execute(f'SELECT g.* FROM games g JOIN profiles p USING(appid) WHERE {GAME_PREDICATE} ORDER BY appid'), total=n, desc='Export game metadata', smoothing=0):
-            app = str(r['appid'])
-            dest = data / app[0] / app[:2]
-            if dest not in directories:
-                dest.mkdir(parents=True,exist_ok=True);directories.add(dest)
-            written+=save_metadata(dest/(app+'.json'),app_detail(r['appid'],json.loads(r['details'])))
-        timings.update(metadata_files_written=written,metadata_files_reused=n-written)
+        timings.update(metadata_files_written=written,metadata_files_reused=metadata_count-written)
         # Build the lazy filter categories from this export's frozen eligible
         # metadata, never by reopening a remembered upstream database.
-        from importlib import util as import_util
-        builder_path=Path(__file__).with_name('make_filter_indexes.py')
-        spec=import_util.spec_from_file_location('map_filter_builder',builder_path)
-        builder=import_util.module_from_spec(spec);spec.loader.exec_module(builder)
-        builder.write_indexes(builder.build_indexes(builder.exported_records(data)),data/'filters')
+        if metadata_output is None:
+            build_filters(data)
         primary, _ = primary_tables(db)
         exclusion_query = f"""SELECT g.appid,g.label,CASE
             WHEN COALESCE(json_extract(g.details,'$.type'),'')='' THEN 'app type not yet available'
@@ -238,7 +257,13 @@ def _export(args, progress=None):
             FROM games g WHERE COALESCE(json_extract(g.details,'$.type'),'')!='game'
                 OR ({BANNED_CONTENT_PREDICATE}) OR appid NOT IN (SELECT appid FROM profiles)
             ORDER BY appid"""
-        excluded = [{'appid': r[0], 'label': r[1], 'reason': r[2]} for r in db.execute(exclusion_query)]
+        if definition == REVIEW_ONLY:
+            excluded = [{'appid': r[0], 'label': r[1], 'reason': r[2]} for r in db.execute(exclusion_query)]
+        else:
+            excluded = [{'appid': r['appid'], 'label': r['label'], 'reason':
+                'excluded app type or content descriptors' if not r['eligible'] else 'no current embedding for selected representation'}
+                for r in db.execute(f'SELECT g.appid,g.label,({GAME_PREDICATE}) AS eligible FROM games g ORDER BY g.appid')
+                if str(r['appid']) not in shared]
         save(output / 'excluded-games.json', excluded)
         # End the source read transaction before UMAP; a long projection must
         # not pin the embedding/import WAL while other stages keep committing.
@@ -251,8 +276,8 @@ def _export(args, progress=None):
         if old:
             if file_sha(path) != old['sha256']:
                 raise ValueError('Completed projection changed')
-        entries.append({'id': f'snippet-pages-{seed}', 'label': f'Snippet pages · seed {seed} [{n:,} games]',
-                        'file': './data/' + filename, 'notes': f'Qwen3-Embedding-4B; review-only snippets in shuffled {packing["target_tokens"]}-token pages; page source-token-weighted game means. UMAP 0.6 parallel Adam; {identity["n_neighbors"]} neighbors; repulsion {repulsion:g}. Coordinates are a projection, not original cosine distance.'})
+        entries.append({'id': f'{definition["id"]}-{seed}', 'label': f'{definition["label"]} · seed {seed} [{n:,} games]',
+                        'file': './data/' + filename, 'notes': f'Review weight {definition["review_weight"]:g}; store-description weight {definition["store_weight"]:g}. Components are unit-normalized before mixing. Games with only one requested component use that component. Review snippets use shuffled {packing["target_tokens"]}-token pages and source-token-weighted pooling. UMAP 0.6 parallel Adam; {identity["n_neighbors"]} neighbors; repulsion {repulsion:g}. Coordinates are a projection, not original cosine distance.'})
     pending=[seed for seed in args.seeds if str(seed) not in previous['maps']]
     options=execution_options(args,len(pending))
     if progress:progress.update({**progress.latest,'completed':len(args.seeds)-len(pending),'total':len(args.seeds),**options})
@@ -279,21 +304,8 @@ def _export(args, progress=None):
     if pending:previous['last_projection_execution']=execution
     previous['last_export_execution']=execution
     if progress:progress.update({**progress.latest,'phase':'bundling viewer'})
-    # Bundle, do not alter the original Plotly dataset manifest or shared metadata.
-    viewer = REPO / '12_plotly-map'
-    for filename in VIEWER_FILES:
-        shutil.copyfile(viewer / filename, output / filename)
-    for name in VIEWER_DIRECTORIES:
-        shutil.copytree(viewer / name, output / name, dirs_exist_ok=True)
-    config = (output / 'modules/config.js').read_text()
-    config, count = re.subn(r'export const datasetManifest = \[.*?\n\];', lambda _: 'export const datasetManifest = ' + json.dumps(entries, ensure_ascii=True, indent=2) + ';', config, count=1, flags=re.S)
-    if count != 1:
-        raise ValueError('Plotly manifest format changed')
-    (output / 'modules/config.js').write_text(config)
-    html = (output / 'index.html').read_text()
-    html = re.sub(r'<p>This is an embedding-based map.*?</p>', '<p>This map uses review-only snippet pages from the captured source revision. The dataset selector describes the representation and projection seed.</p>', html, count=1, flags=re.S)
-    html = re.sub(r'<p>The full dataset contains.*?</p>', f'<p>This export contains {n:,} games with currently available pooled review data.</p>', html, count=1, flags=re.S)
-    (output / 'index.html').write_text(html)
+    if metadata_output is None:
+        bundle_viewer(output, entries, getattr(args, 'index_html', None))
     save(output / 'manifest-entries.json', entries)
     previous.update(status='complete', profiles_file_sha256=file_sha(profile_path),
                     excluded_games=len(excluded), manifest_entries=entries,
@@ -305,10 +317,60 @@ def _export(args, progress=None):
         if progress:progress.update({**progress.latest, 'phase': 'compressing deployment bundle'})
         bundle = write_deployment_bundle(output, args.deployment_bundle)
         print(f'Deployment bundle: {bundle}')
+    if metadata_output is None:
+        print(f'Serve with: python3 -m http.server 8000 --directory {output}')
+    return {'shared': shared, 'entries': entries, 'state': previous}
+
+
+def export_collection(args, settings, progress):
+    """Independent resumable profile banks; one serving tree and selector."""
+    output = args.output.resolve()
+    claim_output(args, output)
+    manifest_path = output / 'export.json'
+    if manifest_path.exists() and json.loads(manifest_path.read_text()).get('version') != 3:
+        raise ValueError('Use a new output directory for a --settings collection; the existing single representation remains usable')
+    state = {'version': 3, 'status': 'running', 'settings': settings, 'datasets': {}}
+    save(manifest_path, state)
+    shared, entries = {}, []
+    for number, definition in enumerate(settings['datasets'], 1):
+        progress.update({**progress.latest, 'dataset': definition['id'],
+            'dataset_number': number, 'dataset_count': len(settings['datasets'])})
+        child = output / 'representations' / definition['id']
+        child_args = SimpleNamespace(**{**vars(args), 'output': child, 'deployment_bundle': None})
+        with writer(child, 'export'):
+            result = _export(child_args, progress, definition=definition, metadata_output=output)
+        shared.update(result['shared'])
+        for entry in result['entries']:
+            filename = Path(entry['file']).name
+            source = child / 'data' / filename
+            target = output / 'data' / definition['id'] / filename
+            target.parent.mkdir(exist_ok=True)
+            if not target.exists() or file_sha(target) != file_sha(source):
+                temporary = target.with_suffix('.json.tmp')
+                shutil.copyfile(source, temporary)
+                temporary.replace(target)
+            entries.append({**entry, 'file': f'./data/{definition["id"]}/{filename}'})
+        state['datasets'][definition['id']] = {'checkpoint': str(child.relative_to(output) / 'export.json'),
+            'definition': definition, 'export': result['state']}
+        save(manifest_path, state)
+    save(output / 'data/shared.json', shared)
+    build_filters(output / 'data')
+    bundle_viewer(output, entries, getattr(args, 'index_html', None))
+    save(output / 'manifest-entries.json', entries)
+    state.update(status='complete', games=len(shared), manifest_entries=entries)
+    save(manifest_path, state)
+    if getattr(args, 'deployment_bundle', None) is not None:
+        bundle = write_deployment_bundle(output, args.deployment_bundle)
+        print(f'Deployment bundle: {bundle}')
     print(f'Serve with: python3 -m http.server 8000 --directory {output}')
 
 
 def export(args):
+    settings = load_settings(args.settings, getattr(args, 'datasets', None)) if getattr(args, 'settings', None) else None
+    if getattr(args, 'datasets', None) and settings is None:
+        raise ValueError('--datasets requires --settings')
+    if getattr(args, 'index_html', None) is not None and not args.index_html.is_file():
+        raise ValueError('--index-html must name an existing HTML file')
     if getattr(args, 'deployment_bundle', None) is not None:
         destination = deployment_destination(args.output, args.deployment_bundle)
         from shared.storage.runtime import ACTIVE
@@ -320,7 +382,11 @@ def export(args):
     with writer(args.output.resolve(), 'export'):
         progress=ProgressFile(args.output.resolve()/'export-progress.json')
         progress.update({'status':'running','phase':'starting'},force=True)
-        try:_export(args,progress)
+        try:
+            if settings is None:
+                _export(args,progress)
+            else:
+                export_collection(args, settings, progress)
         except BaseException as error:
             progress.update({**progress.latest,'status':'interrupted' if isinstance(error,KeyboardInterrupt) else 'failed',
                 'error':f'{type(error).__name__}: {error}'},force=True)
@@ -332,6 +398,9 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--settings', type=Path, help='Reusable JSON definitions; export all listed representations into one viewer')
+    p.add_argument('--datasets', nargs='+', help='Only export these IDs from --settings')
+    p.add_argument('--index-html', type=Path, help='Copy this HTML as index.html verbatim; default: 12_plotly-map/index.html')
     p.add_argument('--deployment-bundle', type=Path, metavar='FILE.tar.gz',
                    help='Also create a gzip deployment archive outside --output (viewer assets and data only)')
     p.add_argument('--seeds', type=int, nargs='+', default=[0])

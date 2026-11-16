@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "datasets": [
+    {
+      "id": "reviews",
+      "label": "Review pages",
+      "review_weight": 1.0,
+      "store_weight": 0.0
+    },
+    {
+      "id": "store",
+      "label": "Store descriptions",
+      "review_weight": 0.0,
+      "store_weight": 1.0
+    },
+    {
+      "id": "combined",
+      "label": "Store + reviews (50/50)",
+      "review_weight": 0.5,
+      "store_weight": 0.5
+    }
+  ]
+}

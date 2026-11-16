@@ -16,7 +16,8 @@ DB=datasets/2026-mid-refresh/source.db
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
 04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 2 --batch-size 2
 05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/run.py --db "$DB" --batch-size 2
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/run.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB"
 08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output datasets/2026-mid-refresh/map --seeds 0
 python3 tools/status.py --db "$DB"
@@ -114,6 +115,24 @@ at viewing time. It retains the Plotly CDN and Steam-image dependencies. Export
 bundles eligible game metadata, hashed filter indexes, profiles and coordinates;
 unchanged reruns reuse coordinates. Browser pins belong to the serving origin.
 No deployment is part of cleanup.
+
+For review-only, store-only and weighted combined maps in one viewer, see the
+[reusable export settings](08_map-export/README.md#reusable-embedding-settings).
+After generating store embeddings, export the presets with:
+
+```sh
+08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" \
+  --settings 08_map-export/settings.json \
+  --output datasets/2026-mid-refresh/map-variants --seeds 0 1 2 --neighbors 100
+python3 -m http.server 8000 --directory datasets/2026-mid-refresh/map-variants
+```
+
+The settings file defines review-only, store-only and 50/50 combined embeddings;
+edit its weights or add `--datasets store combined` to select particular presets.
+Combined maps use whichever requested components are available for each game.
+Use a new output directory once for a settings collection, then reuse it on later
+incremental exports. The exporter consumes available vectors without loading
+inference models.
 
 ## Research and historical search
 

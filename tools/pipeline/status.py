@@ -18,6 +18,10 @@ def status(run, output=None, limit=50):
         values['compression_policy']=meta(db,'compression_policy')
         values['last_compression_checks']=meta(db,'compression_inputs_counts')
         values['last_vector_cleanup'] = meta(db, 'vector_cleanup_counts')
+        if table_exists(db, 'store_vectors'):
+            values['store_embedding'] = meta(db, 'store-embedding_status', 'not started')
+            values['store_vectors_cached'] = db.execute('SELECT COUNT(*) FROM store_vectors').fetchone()[0]
+            values['last_store_embedding'] = meta(db, 'store_embedding_counts')
         values.update(source_revision=meta(db, 'source_revision'), quarantine_revision=meta(db,'quarantine_revision',0), last_source_sync=meta(db, 'source_sync_summary'), **counts)
         values.update(games=db.execute('SELECT COUNT(*) FROM games').fetchone()[0],
                       reviews=db.execute('SELECT COUNT(*) FROM reviews').fetchone()[0],

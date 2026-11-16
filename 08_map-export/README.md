@@ -17,6 +17,81 @@ compressed filter indexes from the same eligible snapshot. Explicit upcoming/unk
 release status is preserved. The existing viewer datasets are not overwritten.
 No model weights are required. The local environment uses Python 3.12.15.
 
+## Reusable embedding settings
+
+[settings.json](settings.json) defines review-only, store-description-only and
+50/50 combined representations. Export all three, with three perspectives each:
+
+```sh
+DB=datasets/2026-mid-refresh/source.db
+# Generate missing/changed store-description embeddings first (stage 06 environment):
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --memory-gib 24
+08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" \
+  --settings 08_map-export/settings.json \
+  --output datasets/2026-mid-refresh/map-variants --seeds 0 1 2 --neighbors 100
+```
+
+The generated viewer's dataset selector lists every selected representation and
+seed. To export a subset, add `--datasets reviews combined` (IDs from the JSON).
+Copy the settings file to define your own reusable selection. Each definition has
+exactly these fields:
+
+```json
+{
+  "version": 1,
+  "datasets": [
+    {
+      "id": "combined",
+      "label": "Store + reviews (25/75)",
+      "review_weight": 0.75,
+      "store_weight": 0.25
+    }
+  ]
+}
+```
+
+For games with both components, the exporter computes
+`normalize(review_weight * normalize(review) + store_weight * normalize(store))`.
+Weights are relative: 3 and 1 are equivalent to 0.75 and 0.25. They must be finite,
+nonnegative, and at least one must be positive. The review component is the
+existing pooled game profile, independent of how many pages it currently includes.
+
+**Missing inputs remain incremental.** If only one requested component is available,
+the combined representation uses it. A zero-weight component is never used as a
+fallback. Store-only therefore includes games without review embeddings, while
+review-only requires an available pooled profile. All representations preserve the
+game-only and sexually explicit content exclusions. Changed descriptions invalidate
+their old store vectors at read time; rerun `embed_store.py` to regenerate them.
+Store and review model recipes/dimensions must be compatible before mixing.
+Until store vectors exist, combined maps will effectively use the review inputs.
+
+Each representation has its own `representations/ID/profiles.npy` and `export.json`
+checkpoint, recording weights, source recipes, coverage, source revision and input
+bank hash. These are **derived export banks**; pooled review profiles in the DB are
+unchanged. Representation snapshots are taken independently as processing progresses;
+their recorded inputs can therefore differ if the DB changes during a long export.
+Metadata/filter membership in the bundled viewer is the union of exported games.
+No model inference happens in stage 08.
+
+Rerun the same command as more data arrives. Unchanged banks reuse their completed
+maps. Changed banks archive old coordinates and refit only affected representations;
+changing a label alone does not trigger a projection. UMAP geometry settings remain
+pinned per output. Changing those settings requires a new output directory.
+
+Without `--settings`, the existing review-only command and single-bank output layout
+continue to work. Use a **new output directory once** for a settings collection;
+an existing single-bank export is preserved. Thereafter reuse that collection output
+on ordinary incremental reruns. The usual `--deployment-bundle` option works for
+collections too and contains all selected maps, without the build-time banks.
+
+## Viewer HTML
+
+The exporter copies `12_plotly-map/index.html` **byte-for-byte**. It does not replace
+paragraphs, counts, dates or descriptions in HTML. For different text, create a
+separate complete HTML file with the viewer's required DOM and pass
+`--index-html /path/to/alternative.html`; that file is copied verbatim as `index.html`.
+The JS dataset manifest is generated from the selected representations and seeds.
+
 Add `--deployment-bundle FILE.tar.gz` to also create a compressed deployment
 archive after the export completes:
 

@@ -18,6 +18,7 @@ COMMANDS={
  'pack':('05_review-paging','pack.py'),
  'prune-vectors':('05_review-paging','prune_vectors.py'),
  'embed':('06_embeddingdataset','embed.py'),
+ 'embed-store':('06_embeddingdataset','embed_store.py'),
  'pool':('07_review-aggregation','pool.py'),
  'neighbors':('07_review-aggregation','neighbors.py'),
  'export-map':('08_map-export','export_map.py'),

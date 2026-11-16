@@ -1,0 +1,252 @@
+"""Representation math, freshness, resumed export and isolated store inference."""
+from contextlib import closing, contextmanager
+import argparse
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import tarfile
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tests'))
+import test_direct_pipeline as fixtures
+from common import connect, digest, meta, put
+from embed_store import embed_descriptions
+from export_map import export
+from map_embeddings import combine, load_settings, REVIEW_ONLY
+from shared.store_embeddings import TEMPLATE, description_text, ensure_store_schema, recipe_sha
+
+
+class MapRepresentations(unittest.TestCase):
+    setUp = fixtures.DirectPipelineTests.setUp
+    tearDown = fixtures.DirectPipelineTests.tearDown
+
+    def seed(self):
+        recipe = json.loads((self.work / 'assets/config/embedding.json').read_text())
+        store_recipe = {**recipe, 'template_text': TEMPLATE}
+        self.config = {'recipe': store_recipe}
+        with closing(connect(self.work)) as db:
+            ensure_store_schema(db)
+            put(db, 'embedding_config', {'recipe': recipe})
+            put(db, 'store_embedding_config', self.config)
+            for app in range(1, 7):
+                db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)', (app, f'Game {app}'))
+                details = {'type': 'dlc' if app == 5 else 'game',
+                           'detailed_description': '<p>Build <b>cities</b> &amp; roads.</p>',
+                           'content_descriptors': {'ids': [3] if app == 4 else []}}
+                db.execute('INSERT OR REPLACE INTO appdetails(appid,datajson) VALUES(?,?)', (app, json.dumps(details)))
+                if app != 3:
+                    value = np.array([3., 0., 0.], dtype='<f4').tobytes()
+                    db.execute('INSERT INTO profiles VALUES(?,?,?,?)', (app, 3, value, digest(value)))
+                if app != 2:
+                    text = description_text(details)
+                    vector = np.array([0., 2., 0.], dtype='<f4').tobytes()
+                    db.execute('INSERT INTO store_vectors VALUES(?,?,?,?,?,?,?,?,?)',
+                        (app, 'stale' if app == 6 else digest(text), digest(TEMPLATE.replace('{content}', text)),
+                         text, 20, recipe_sha(self.config), 3, vector, digest(vector)))
+            db.commit()
+        self.settings = self.root / 'settings.json'
+        self.settings.write_bytes((ROOT / '08_map-export/settings.json').read_bytes())
+        return argparse.Namespace(run=self.work, output=self.root/'map', settings=self.settings,
+            seeds=[0, 1], neighbors=10, min_dist=.01, epochs=10)
+
+    def test_collection_weights_missing_sources_freshness_and_resume(self):
+        args = self.seed()
+        calls = []
+        def project(profiles, seeds, **kwargs):
+            if seeds:
+                calls.append(str(profiles))
+            values = np.load(profiles)
+            for seed in seeds:
+                yield seed, np.zeros((len(values), 2), dtype=np.float32), {'seed': seed}
+        with patch('export_map.perspectives', side_effect=project):
+            export(args)
+            export(args)
+        self.assertEqual(len(calls), 3)
+        expected = {'reviews': [1,2,6], 'store': [1,3], 'combined': [1,2,3,6]}
+        for name, ids in expected.items():
+            data = json.loads((args.output/f'data/{name}/map-seed-0.json').read_text())
+            self.assertEqual(data['appids'], ids)
+        bank = np.load(args.output/'representations/combined/profiles.npy')
+        np.testing.assert_allclose(bank[0], [2**-.5,2**-.5,0], atol=1e-7)
+        np.testing.assert_array_equal(bank[1], [3.,0,0])  # Available review fallback preserves prior bytes.
+        np.testing.assert_array_equal(bank[2], [0,1.,0])
+        entries = json.loads((args.output/'manifest-entries.json').read_text())
+        self.assertEqual(len(entries), 6)
+        self.assertEqual(len(json.loads((args.output/'data/shared.json').read_text())), 4)
+        self.assertEqual((args.output/'index.html').read_bytes(), (ROOT/'12_plotly-map/index.html').read_bytes())
+        original = (args.output/'representations/reviews/data/map-seed-0.json').read_bytes()
+        settings = json.loads(self.settings.read_text())
+        settings['datasets'][2]['store_weight'] = .8
+        self.settings.write_text(json.dumps(settings))
+        with patch('export_map.perspectives', side_effect=project):
+            export(args)
+        self.assertEqual(len(calls), 4)  # Only the changed combined bank refits.
+        self.assertEqual((args.output/'representations/reviews/data/map-seed-0.json').read_bytes(), original)
+        self.assertEqual(len(list((args.output/'representations/combined/history').glob('*/export.json'))), 1)
+
+    def test_custom_html_is_copied_without_replacement_and_selection_is_explicit(self):
+        args = self.seed()
+        args.datasets = ['store']
+        args.index_html = self.root/'custom.html'
+        args.index_html.write_text('<p>This is an embedding-based map CUSTOM</p>\n<p>The full dataset contains CUSTOM</p>')
+        export(args)  # Two games, so no UMAP required.
+        self.assertEqual((args.output/'index.html').read_bytes(), args.index_html.read_bytes())
+        entries = json.loads((args.output/'manifest-entries.json').read_text())
+        self.assertEqual({e['id'] for e in entries}, {'store-0','store-1'})
+
+    def test_collection_bundle_contains_selected_maps_and_no_build_banks(self):
+        args = self.seed(); args.datasets = ['store']
+        args.deployment_bundle = self.root/'map.tar.gz'
+        export(args)
+        with tarfile.open(args.deployment_bundle, 'r:gz') as archive:
+            self.assertEqual(archive.extractfile('data/store/map-seed-0.json').read(),
+                             (args.output/'data/store/map-seed-0.json').read_bytes())
+            self.assertIn('data/shared.json', archive.getnames())
+            self.assertFalse(any('profiles.npy' in name or 'representations/' in name for name in archive.getnames()))
+
+    def test_empty_store_bank_does_not_block_review_or_combined_exports(self):
+        args = self.seed()
+        with closing(connect(self.work)) as db:
+            db.execute('DELETE FROM store_vectors');db.commit()
+        def project(profiles,seeds,**kwargs):
+            for seed in seeds:
+                yield seed,np.zeros((len(np.load(profiles)),2),dtype=np.float32),{}
+        with patch('export_map.perspectives',side_effect=project):export(args)
+        entries=json.loads((args.output/'manifest-entries.json').read_text())
+        self.assertEqual({e['id'].rsplit('-',1)[0] for e in entries},{'reviews','combined'})
+        np.testing.assert_array_equal(np.load(args.output/'representations/reviews/profiles.npy'),
+                                      np.load(args.output/'representations/combined/profiles.npy'))
+
+    def test_collection_resume_keeps_completed_perspectives(self):
+        args = self.seed(); args.datasets = ['store']
+        def interrupted(profiles,seeds,**kwargs):
+            yield 0,np.zeros((len(np.load(profiles)),2),dtype=np.float32),{}
+            raise KeyboardInterrupt()
+        with patch('export_map.perspectives',side_effect=interrupted):
+            with self.assertRaises(KeyboardInterrupt):export(args)
+        checkpoint=args.output/'representations/store/export.json'
+        self.assertEqual(set(json.loads(checkpoint.read_text())['maps']),{'0'})
+        def resumed(profiles,seeds,**kwargs):
+            self.assertEqual(seeds,[1])
+            yield 1,np.zeros((len(np.load(profiles)),2),dtype=np.float32),{}
+        with patch('export_map.perspectives',side_effect=resumed):export(args)
+        self.assertEqual(json.loads((args.output/'export.json').read_text())['status'],'complete')
+
+    def test_incompatible_encoders_and_corrupt_vectors_are_rejected(self):
+        args = self.seed()
+        args.datasets = ['combined']
+        with closing(connect(self.work)) as db:
+            bad = {**self.config, 'recipe': {**self.config['recipe'], 'model': {'different': True}}}
+            put(db, 'store_embedding_config', bad); db.commit()
+        with self.assertRaisesRegex(ValueError, 'incompatible model'):
+            export(args)
+        with closing(connect(self.work)) as db:
+            put(db, 'store_embedding_config', self.config)
+            db.execute('UPDATE store_vectors SET sha="corrupt" WHERE appid=1'); db.commit()
+        with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+            export(args)
+
+    def test_stale_store_vector_disappears_then_reappears_after_reembedding(self):
+        args = self.seed(); args.datasets = ['store']
+        export(args)
+        with sqlite3.connect(self.path) as raw:
+            raw.execute('UPDATE appdetails SET datajson=? WHERE appid=1',
+                        ('{"type":"game","short_description":"New content"}',))
+        export(args)
+        self.assertEqual(json.loads((args.output/'data/store/map-seed-0.json').read_text())['appids'], [3])
+
+    def test_store_embedding_resume_changes_and_concurrent_raw_edits(self):
+        self.seed()
+        with closing(connect(self.work)) as db:
+            db.execute('DELETE FROM store_vectors');db.commit()
+            calls = []
+            class Tokenizer:
+                def count_document_tokens(self, text): return len(text)
+            @contextmanager
+            def encoder():
+                def encode(texts, counts):
+                    calls.extend(texts)
+                    return np.tile(np.array([1,0,0],dtype='<f4'), (len(texts),1))
+                yield encode
+            counts = embed_descriptions(db, self.work, self.config, tokenizer_factory=Tokenizer,
+                encoder_factory=encoder, batch_size=2)
+            self.assertEqual(counts['embedded'], 4)  # Only eligible games.
+            with patch('shared.embedding_contract.tokenizer_model', side_effect=AssertionError('no tokenizer')):
+                counts = embed_descriptions(db, self.work, self.config,
+                    tokenizer_factory=lambda: self.fail('Cached no-op loaded tokenizer'),
+                    encoder_factory=lambda: self.fail('Cached no-op loaded encoder'))
+            self.assertEqual(counts['reused'], 4)
+            self.assertEqual(len(calls), 4)
+            with sqlite3.connect(self.path) as raw:
+                raw.execute('UPDATE appdetails SET datajson=? WHERE appid=1',
+                    ('{"type":"game","short_description":"Edited description"}',))
+            @contextmanager
+            def changing_encoder():
+                def encode(texts, counts):
+                    with sqlite3.connect(self.path) as raw:
+                        raw.execute('UPDATE appdetails SET datajson=? WHERE appid=1',
+                            ('{"type":"game","short_description":"Edited again during inference"}',))
+                    return np.ones((len(texts),3), dtype='<f4')
+                yield encode
+            counts = embed_descriptions(db, self.work, self.config, tokenizer_factory=Tokenizer,
+                encoder_factory=changing_encoder)
+            self.assertEqual(counts['changed_during_inference'], 1)
+            self.assertEqual(counts['embedded'], 0)
+            counts = embed_descriptions(db, self.work, self.config, tokenizer_factory=Tokenizer,
+                encoder_factory=encoder)
+            self.assertEqual(counts['embedded'], 1)
+
+    def test_store_embeddings_over_context_and_interrupted_batch_resume(self):
+        self.seed()
+        with closing(connect(self.work)) as db:
+            db.execute('DELETE FROM store_vectors');db.commit()
+            class Tokenizer:
+                def count_document_tokens(self, text): return 9000
+            counts = embed_descriptions(db, self.work, self.config, tokenizer_factory=Tokenizer,
+                encoder_factory=lambda: self.fail('Over-context inputs loaded weights'))
+            self.assertEqual(counts['over_context'], 4)
+            class ShortTokenizer:
+                def count_document_tokens(self, text): return 10
+            calls=[]
+            @contextmanager
+            def encoder():
+                def encode(texts, counts):
+                    calls.append(texts)
+                    if len(calls)==2:raise KeyboardInterrupt()
+                    return np.ones((len(texts),3), dtype='<f4')
+                yield encode
+            with self.assertRaises(KeyboardInterrupt):
+                embed_descriptions(db,self.work,self.config,tokenizer_factory=ShortTokenizer,
+                    encoder_factory=encoder,batch_size=1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM store_vectors').fetchone()[0],1)
+
+
+class SettingsAndMath(unittest.TestCase):
+    def test_html_normalization_and_fallback(self):
+        self.assertEqual(description_text({'detailed_description':'<p>A &amp; B</p><script>ignore()</script><p>战斗</p>'}), 'A & B\n战斗')
+        self.assertEqual(description_text({'detailed_description':'<img src="x">', 'short_description':'Build cities'}), 'Build cities')
+
+    def test_weighted_unit_vectors_and_degenerate_mixes(self):
+        definition = {**REVIEW_ONLY,'review_weight':1.,'store_weight':3.}
+        np.testing.assert_allclose(combine(np.array([7.,0]),np.array([0.,2]),definition), np.array([1.,3.])/np.sqrt(10), atol=1e-7)
+        with self.assertRaisesRegex(ValueError,'cancel'):
+            combine(np.array([1.,0]),np.array([-1.,0]),{**definition,'review_weight':3.})
+        with self.assertRaisesRegex(ValueError,'dimensions differ'):
+            combine(np.array([1.,0]),np.array([1.,0,0]),definition)
+
+    def test_settings_reject_invalid_weights_and_unsafe_ids(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/'settings.json'
+            for update in [{'id':'../escape'},{'review_weight':float('nan')},{'store_weight':-1},
+                           {'review_weight':0,'store_weight':0},{'review_weight':True}]:
+                path.write_text(json.dumps({'version':1,'datasets':[{**REVIEW_ONLY,**update}]}))
+                with self.assertRaises(ValueError):load_settings(path)
+
+
+if __name__ == '__main__':
+    unittest.main()
