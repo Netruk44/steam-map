@@ -16,7 +16,7 @@ DB=datasets/2026-mid-refresh/source.db
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
 04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 2 --batch-size 2
 05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/run.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB"
 08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output datasets/2026-mid-refresh/map --seeds 0

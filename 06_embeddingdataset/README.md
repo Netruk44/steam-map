@@ -1,7 +1,7 @@
 # Embed available page inputs
 
 ```sh
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/run.py --db FILE --batch-size 2 --memory-gib 24
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db FILE --batch-size 2 --memory-gib 24
 ```
 
 The frozen Qwen3-Embedding-4B recipe uses float32 weights, last-real-token pooling,
