@@ -19,7 +19,7 @@ DB=datasets/2026-mid-refresh/source.db
 06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB"
-08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output datasets/2026-mid-refresh/map --seeds 0
+08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output datasets/2026-mid-refresh/map-settings --seeds 0 1 2 --neighbors 500 --repulsion 8 --deployment-bundle deploy.tar.gz --settings 08_map-export/settings.json --datasets reviews combined
 python3 tools/status.py --db "$DB"
 ```
 
