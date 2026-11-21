@@ -94,6 +94,12 @@ file aliases and source-as-destination. Only deliberate Steam ingestion can
 write that raw archive. Generic raw merge source attachments are read-only;
 `IGNORE` and explicit `REPLACE` retain their distinct semantics.
 
+Some SQLite builds cannot read a WAL database in `mode=ro` when the WAL or
+shared-memory sidecar is absent. For a validated processing destination, the
+schema probe can retry with `mode=rw` (no file creation) and
+`PRAGMA query_only=ON`, allowing SQLite to manage its sidecars while blocking SQL
+writes on the reader. Upstream connections still use `mode=ro`.
+
 Catalogue migration uses an immutable recovery snapshot, chunk ledgers and
 exact vector bytes/checksums. It constructs canonical raw tables from catalogue
 text/metadata and records unavailable full Steam payloads explicitly. Migrated

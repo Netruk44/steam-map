@@ -57,7 +57,9 @@ def main(argv=None):
     if args.stage=='refresh-source':
         if remaining:parser.error('Unrecognized refresh arguments: '+' '.join(remaining))
         from shared.storage.refresh import refresh
-        print(json.dumps(refresh(path,args.source_db),indent=2));return
+        from tools.refresh_progress import refresh_progress
+        print(f'Opening source refresh for {path}…',file=sys.stderr,flush=True)
+        print(json.dumps(refresh(path,args.source_db,progress=refresh_progress),indent=2));return
     with closing(database.connect(path,readonly=True)) as db:
         upstream=database.value(db,'upstream_source')
         migration=db.execute('SELECT value FROM rp_migration WHERE key="status"').fetchone()

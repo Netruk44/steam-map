@@ -13,7 +13,7 @@ import sqlite3
 import time
 import uuid
 
-from .paths import connect_readonly, validate_destination
+from .paths import validate_destination
 from .schema import RAW_SCHEMA, SCHEMA, triggers
 
 TABLES = ('meta games reviews attempts segments resolved packed_games pages vectors profiles profile_inputs '
@@ -84,36 +84,75 @@ def is_processing(db):
     return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='rp_dataset' AND type='table'").fetchone())
 
 
+def _open(path, *, mode, query_only, factory):
+    db = sqlite3.connect(path.as_uri()+'?mode='+mode, uri=True, timeout=30, factory=factory)
+    try:
+        db.row_factory = sqlite3.Row
+        if query_only:
+            db.execute('PRAGMA query_only=ON')
+        db.execute('PRAGMA foreign_keys=ON')
+        return db
+    except BaseException:
+        db.close()
+        raise
+
+
+def _open_processing_reader(path, *, factory=sqlite3.Connection):
+    """Probe an already validated destination, allowing SQLite to set up its WAL if needed."""
+    def open_and_probe(mode):
+        db = _open(path, mode=mode, query_only=True, factory=factory)
+        try:
+            db.execute('PRAGMA main.schema_version').fetchone()
+            return db
+        except BaseException:
+            db.close()
+            raise
+
+    try:
+        return open_and_probe('ro')
+    except sqlite3.OperationalError as error:
+        code = getattr(error, 'sqlite_errorcode', None)
+        cant_open = (str(error) == 'unable to open database file' if code is None
+                     else code & 0xff == sqlite3.SQLITE_CANTOPEN)
+        if (not cant_open or not path.is_file()
+                or all(path.with_name(path.name+suffix).exists() for suffix in ('-wal', '-shm'))):
+            raise
+        return open_and_probe('rw')
+
+
 def connect(path, *, readonly=False, adapt=True):
     path = validate_destination(path)
-    # Inspect roles before opening a writable handle; an upstream path in meta
-    # is never used to locate this connection.
-    with closing(connect_readonly(path)) as check:
-        if not is_processing(check):
+    factory = Connection if adapt else sqlite3.Connection
+    db = _open_processing_reader(path, factory=factory if readonly else sqlite3.Connection)
+    try:
+        if not is_processing(db):
             raise ValueError('Not an initialized processing DB; initialize explicitly: '+str(path))
-        record = check.execute('SELECT identity,storage_version FROM rp_dataset WHERE singleton=1').fetchone()
+        record = db.execute('SELECT identity,storage_version FROM rp_dataset WHERE singleton=1').fetchone()
         if record is None or record['storage_version'] != 1:
             raise ValueError('Unsupported processing storage schema')
-        upstream = value(check,'upstream_source')
-    if not readonly:
-        validate_destination(path,upstream=upstream)
-    db = sqlite3.connect(path.as_uri()+('?mode=ro' if readonly else '?mode=rw'),uri=True,
-                         timeout=30,factory=Connection if adapt else sqlite3.Connection)
-    db.row_factory = sqlite3.Row
-    db.execute('PRAGMA foreign_keys=ON')
-    if readonly:
-        db.execute('PRAGMA query_only=ON')
-    else:
+        upstream = value(db,'upstream_source')
+        if readonly:
+            return db
+    except BaseException:
+        db.close()
+        raise
+    db.close()
+    validate_destination(path,upstream=upstream)
+    db = _open(path, mode='rw', query_only=False, factory=factory)
+    try:
         db.execute('PRAGMA journal_mode=WAL')
         db.execute('PRAGMA synchronous=FULL')
-    return db
+        return db
+    except BaseException:
+        db.close()
+        raise
 
 
 def initialize(path, *, for_migration=False):
     path = validate_destination(path)
     initialized=False
     if path.exists():
-        with closing(connect_readonly(path)) as check:
+        with closing(_open_processing_reader(path)) as check:
             if is_processing(check):
                 record=check.execute('SELECT storage_version FROM rp_dataset WHERE singleton=1').fetchone()
                 if record is None or record[0]!=1:raise ValueError('Unsupported processing storage schema')
@@ -214,7 +253,8 @@ def reconcile(path, *, batch_size=500, full=False, progress=None, source_import=
 
     Raw-table triggers invalidate pages atomically, even during inference and
     before this pass. The views reject stale source hashes immediately. No
-    classifier, tokenizer or model is called here.
+    classifier, tokenizer or model is called here. If supplied, progress receives
+    the number of queued keys processed in each committed batch.
     """
     counts = dict(added_reviews=0,edited_reviews=0,blanked_reviews=0,unchanged_reviews=0)
     with closing(connect(path)) as db:
@@ -265,7 +305,7 @@ def reconcile(path, *, batch_size=500, full=False, progress=None, source_import=
                 db.rollback()
                 raise
             if progress:
-                progress(counts)
+                progress(len(ids))
         put(db,'source_registration_complete',True)
         db.commit()
     return counts

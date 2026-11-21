@@ -15,6 +15,7 @@ Stages run independently and resume available work; each uses its own environmen
 DB=datasets/2026-mid-refresh/source.db
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
 04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 2 --batch-size 2
+04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
 05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
 06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
@@ -50,6 +51,21 @@ python3 tools/refresh_source.py --db "$DB" --source-db datasets/__source/source.
 # Later, use the upstream remembered by that destination:
 python3 tools/refresh_source.py --db "$DB"
 ```
+
+Refresh reports metadata, tag memberships, reviews scanned, and review
+reconciliation on stderr. The final JSON summary stays on stdout. For a tqdm
+bar with an ETA during the review scan, set up the optional tools environment
+and use its interpreter:
+
+```sh
+uv venv --python python3 tools/.venv
+uv pip sync --python tools/.venv/bin/python tools/requirements.txt
+tools/.venv/bin/python tools/refresh_source.py --db "$DB"
+```
+
+Without tqdm or when stderr is redirected to a log, refresh prints periodic
+counts and rates. The review total comes from the upstream snapshot and includes
+unchanged and out-of-scope reviews because the importer still scans them.
 
 These examples describe a later ingestion operation; cleanup did not import the
 live refresh. Upstream connections use SQLite read-only/query-only access.

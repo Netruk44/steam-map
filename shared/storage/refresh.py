@@ -1,7 +1,6 @@
 """Explicit read-only upstream import into canonical processing raw tables."""
-from contextlib import closing
+from contextlib import closing, nullcontext
 import json
-from pathlib import Path
 import time
 
 from .database import connect,value,put,reconcile
@@ -27,9 +26,14 @@ def upsert(db,table,record,key):
     return True
 
 
-def refresh(path,source=None,*,batch_size=100):
+def _no_progress(label, *, unit, total=None):
+    return nullcontext(lambda count: None)
+
+
+def refresh(path,source=None,*,batch_size=100,progress=None):
     if batch_size<1:raise ValueError('Refresh batch size must be positive')
-    path=validate_destination(path)
+    track=progress or _no_progress
+    path=validate_destination(path,upstream=source)
     with closing(connect(path,readonly=True)) as check:
         source=source or value(check,'upstream_source')
         scope=value(check,'source_scope',{}) or {}
@@ -53,64 +57,73 @@ def refresh(path,source=None,*,batch_size=100):
             for table,key in [('gamelist','appid'),('appdetails','appid'),('appdetails_reviewsummary','appid'),('tags','tagid')]:
                 if table not in tables:continue
                 fields=[n for n in columns(src,table) if n in columns(db,table)]
-                cursor=src.execute('SELECT '+','.join(fields)+' FROM '+table+' ORDER BY '+key)
+                with track(f'Import metadata ({table})',unit='row') as advance:
+                    cursor=src.execute('SELECT '+','.join(fields)+' FROM '+table+' ORDER BY '+key)
+                    while True:
+                        rows=cursor.fetchmany(batch_size)
+                        if not rows:break
+                        try:
+                            db.execute('BEGIN IMMEDIATE')
+                            for row in rows:
+                                record=dict(row)
+                                if selected is not None and 'appid' in record and record['appid'] not in selected:continue
+                                if table!='gamelist' and 'appid' in record:
+                                    db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',(record['appid'],f'App {record["appid"]}'))
+                                counts['metadata_rows']+=upsert(db,table,record,key)
+                            db.commit()
+                        except BaseException:db.rollback();raise
+                        advance(len(rows))
+            if 'app_tags' in tables:
+                # Only replace memberships for apps present upstream. An
+                # incomplete incoming dataset is never a whole-corpus deletion.
+                with track('Import tag memberships',unit='game') as advance:
+                    apps=src.execute('SELECT appid FROM gamelist UNION SELECT DISTINCT appid FROM appreviews') if 'gamelist' in tables else src.execute('SELECT DISTINCT appid FROM appreviews')
+                    for row in apps:
+                        app=row[0]
+                        if selected is None or app in selected:
+                            incoming=src.execute('SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid',(app,)).fetchall()
+                            prior=db.execute('SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid',(app,)).fetchall()
+                            if [r[0] for r in incoming]!=[r[0] for r in prior]:
+                                db.execute('DELETE FROM app_tags WHERE appid=?',(app,))
+                                db.executemany('INSERT INTO app_tags VALUES(?,?)',[(app,r[0]) for r in incoming]);db.commit()
+                        advance(1)
+            fields=[n for n in columns(src,'appreviews') if n in columns(db,'appreviews')]
+            key_columns=[r['name'] for r in sorted(db.execute('PRAGMA table_info(appreviews)').fetchall(),key=lambda r:r['pk']) if r['pk']]
+            occurrence_key=set(key_columns)=={'appid','recommendationid'}
+            with track('Scan upstream reviews',unit='review',
+                       total=lambda: src.execute('SELECT count(*) FROM appreviews').fetchone()[0]) as advance:
+                cursor=src.execute('SELECT '+','.join(fields)+' FROM appreviews ORDER BY appid,recommendationid')
+                previous_app=None;eligible=0
                 while True:
                     rows=cursor.fetchmany(batch_size)
                     if not rows:break
                     try:
                         db.execute('BEGIN IMMEDIATE')
                         for row in rows:
-                            record=dict(row)
-                            if selected is not None and 'appid' in record and record['appid'] not in selected:continue
-                            if table!='gamelist' and 'appid' in record:
-                                db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',(record['appid'],f'App {record["appid"]}'))
-                            counts['metadata_rows']+=upsert(db,table,record,key)
+                            record=dict(row);rid=record['recommendationid'];text=record['review']
+                            if selected is not None and record['appid'] not in selected:continue
+                            if record['appid']!=previous_app:previous_app=record['appid'];eligible=0
+                            if text and text.strip():
+                                if limit and eligible>=limit:counts['omitted_by_explicit_limit']+=1;continue
+                                eligible+=1
+                            prior=db.execute('SELECT appid,review FROM appreviews WHERE recommendationid=?'+(' AND appid=?' if occurrence_key else ''),
+                                (rid,record['appid']) if occurrence_key else (rid,)).fetchone()
+                            if prior is not None and prior['appid']!=record['appid']:
+                                raise ValueError('Legacy raw table cannot retain shared app/review occurrences; use a migrated composite-key processing DB')
+                            db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',(record['appid'],f'App {record["appid"]}'))
+                            upsert(db,'appreviews',record,('appid','recommendationid') if occurrence_key else 'recommendationid')
+                            if prior is None:counts['added_reviews']+=bool(text and text.strip())
+                            elif prior['review']==text and prior['appid']==record['appid']:counts['unchanged_reviews']+=1
+                            elif not text or not text.strip():counts['blanked_reviews']+=1
+                            else:counts['edited_reviews']+=1
+                        db.execute('UPDATE source_imports SET summary=? WHERE id=?',(json.dumps(counts),import_id))
                         db.commit()
                     except BaseException:db.rollback();raise
-            if 'app_tags' in tables:
-                # Only replace memberships for apps present upstream. An
-                # incomplete incoming dataset is never a whole-corpus deletion.
-                apps=src.execute('SELECT appid FROM gamelist UNION SELECT DISTINCT appid FROM appreviews') if 'gamelist' in tables else src.execute('SELECT DISTINCT appid FROM appreviews')
-                for row in apps:
-                    app=row[0];incoming=src.execute('SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid',(app,)).fetchall()
-                    if selected is not None and app not in selected:continue
-                    prior=db.execute('SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid',(app,)).fetchall()
-                    if [r[0] for r in incoming]!=[r[0] for r in prior]:
-                        db.execute('DELETE FROM app_tags WHERE appid=?',(app,))
-                        db.executemany('INSERT INTO app_tags VALUES(?,?)',[(app,r[0]) for r in incoming]);db.commit()
-            fields=[n for n in columns(src,'appreviews') if n in columns(db,'appreviews')]
-            key_columns=[r['name'] for r in sorted(db.execute('PRAGMA table_info(appreviews)').fetchall(),key=lambda r:r['pk']) if r['pk']]
-            occurrence_key=set(key_columns)=={'appid','recommendationid'}
-            cursor=src.execute('SELECT '+','.join(fields)+' FROM appreviews ORDER BY appid,recommendationid')
-            previous_app=None;eligible=0
-            while True:
-                rows=cursor.fetchmany(batch_size)
-                if not rows:break
-                try:
-                    db.execute('BEGIN IMMEDIATE')
-                    for row in rows:
-                        record=dict(row);rid=record['recommendationid'];text=record['review']
-                        if selected is not None and record['appid'] not in selected:continue
-                        if record['appid']!=previous_app:previous_app=record['appid'];eligible=0
-                        if text and text.strip():
-                            if limit and eligible>=limit:counts['omitted_by_explicit_limit']+=1;continue
-                            eligible+=1
-                        prior=db.execute('SELECT appid,review FROM appreviews WHERE recommendationid=?'+(' AND appid=?' if occurrence_key else ''),
-                            (rid,record['appid']) if occurrence_key else (rid,)).fetchone()
-                        if prior is not None and prior['appid']!=record['appid']:
-                            raise ValueError('Legacy raw table cannot retain shared app/review occurrences; use a migrated composite-key processing DB')
-                        db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',(record['appid'],f'App {record["appid"]}'))
-                        upsert(db,'appreviews',record,('appid','recommendationid') if occurrence_key else 'recommendationid')
-                        if prior is None:counts['added_reviews']+=bool(text and text.strip())
-                        elif prior['review']==text and prior['appid']==record['appid']:counts['unchanged_reviews']+=1
-                        elif not text or not text.strip():counts['blanked_reviews']+=1
-                        else:counts['edited_reviews']+=1
-                    db.execute('UPDATE source_imports SET summary=? WHERE id=?',(json.dumps(counts),import_id))
-                    db.commit()
-                except BaseException:db.rollback();raise
+                    advance(len(rows))
             # Source cursor is released before destination reconciliation.
             src.rollback()
-            reconcile(path,source_import=import_id)
+            with track('Reconcile changed reviews',unit='review') as advance:
+                reconcile(path,source_import=import_id,progress=advance if progress else None)
             put(db,'upstream_source',str(source));put(db,'latest_source_path',str(source))
             put(db,'source_sync_summary',counts);put(db,'source_sync_status','complete')
             db.execute('UPDATE source_imports SET status="complete",summary=? WHERE id=?',(json.dumps(counts),import_id));db.commit()

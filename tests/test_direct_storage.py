@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from shared.storage import database as storage
@@ -162,7 +163,34 @@ class DirectStorageTests(unittest.TestCase):
     def test_missing_readonly_file_is_not_created(self):
         missing=self.root/'absent.db'
         with self.assertRaises(sqlite3.OperationalError):connect_readonly(missing)
+        with self.assertRaises(sqlite3.OperationalError):storage.connect(missing,readonly=True)
         self.assertFalse(missing.exists())
+
+    def test_processing_reader_recovers_from_wal_open_failure(self):
+        path=self.root/'cold.db'
+        storage.initialize(path)
+        open_connection=storage._open
+
+        class SidecarRequired(sqlite3.Connection):
+            def execute(self, sql, parameters=()):
+                if sql=='PRAGMA main.schema_version':
+                    raise sqlite3.OperationalError('unable to open database file')
+                return super().execute(sql, parameters)
+
+        def open_with_missing_sidecars(path, *, mode, query_only, factory):
+            if mode=='ro':factory=SidecarRequired
+            return open_connection(path,mode=mode,query_only=query_only,factory=factory)
+
+        before=path.read_bytes()
+        with patch.object(storage,'_open',side_effect=open_with_missing_sidecars) as opening:
+            with closing(storage.connect(path,readonly=True)) as db:
+                self.assertIsInstance(db,storage.Connection)
+                self.assertEqual(db.execute('SELECT count(*) FROM reviews').fetchone()[0],0)
+                with self.assertRaisesRegex(sqlite3.OperationalError,'readonly'):
+                    db.execute('INSERT INTO gamelist(appid,name) VALUES(1,"Disallowed")')
+        self.assertEqual([call.kwargs['mode'] for call in opening.call_args_list],['ro','rw'])
+        self.assertTrue(all(call.kwargs['query_only'] for call in opening.call_args_list))
+        self.assertEqual(path.read_bytes(),before)
 
     def test_remembered_upstream_cannot_become_writable_target(self):
         with sqlite3.connect(self.path) as db:
