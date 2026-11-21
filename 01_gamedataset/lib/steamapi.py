@@ -5,12 +5,16 @@ import logging
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
 import time
 
+
+class AppListError(RuntimeError):
+    """An app-list request failed without exposing the authenticated URL."""
+
+
 # Rate limit the API calls to 200 per 5 minutes / 1 call per 1.5 seconds
 @ratelimit.sleep_and_retry
 @ratelimit.limits(calls=100_000, period=8400)
 def call_api(url, params=None):
     logging.debug("Calling API: " + url)
-    logging.debug("Params: " + str(params))
     time.sleep(1.5) # Sleep for 1.5 seconds to avoid rate limiting
     response = requests.get(url=url, params=params, timeout=30)
     response.raise_for_status()
@@ -36,7 +40,12 @@ def get_game_list(api_key, starting_appid=None):
         if last_appid is not None:
             page_params["last_appid"] = last_appid
 
-        response = call_api(url, params=page_params).get("response", {})
+        try:
+            response = call_api(url, params=page_params).get("response", {})
+        except requests.RequestException as error:
+            status = error.response.status_code if error.response is not None else None
+            detail = f'HTTP {status}' if status is not None else type(error).__name__
+            raise AppListError(f'Steam app list request failed ({detail})') from None
         apps = response.get("apps", [])
         app_list.extend(apps)
 

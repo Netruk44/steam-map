@@ -7,8 +7,8 @@ historical caches; they were not relocated for supported production execution.
 Recreate an environment from the recorded study requirements before replaying it.
 Use new output directories when rerunning an experiment.
 
-- `2025/notebooks/`: original index/query notebooks. The fetching notebook remains
-  in `01_gamedataset` while the live refresh depends on that stage.
+- `2025/notebooks/`: original fetching, index and query notebooks. The fetching
+  notebook uses historical APIs and is kept for reference.
 - `2026/segmentation-models/`: prompt/model comparisons; production MLX checkpoint
   caches moved to `04_review-segmentation/.model-cache/llm` without changing bytes.
 - `2026/embedding-controls/`, `review-clustering/`, `ordered-review-paging/`,

@@ -1,5 +1,6 @@
 """Run with: .venv/bin/python -m unittest discover -s tests -v"""
 import json
+import logging
 from pathlib import Path
 import sqlite3
 import sys
@@ -11,9 +12,9 @@ from click.testing import CliRunner
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import run
 import steamapi
 import sqlite_helpers
-import run
 
 
 SUMMARY = dict(num_reviews=2, review_score=8, review_score_desc='Very Positive',
@@ -128,6 +129,26 @@ class ReviewTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_app_list_failure_does_not_log_the_key(self):
+        secret = 'fixture-key-not-for-logs'
+        response = Mock(status_code=403)
+        response.raise_for_status.side_effect = requests.HTTPError(
+            f'403 Client Error for url: https://example.com/?key={secret}', response=response)
+        def get_response(**request):
+            logging.getLogger('urllib3.connectionpool').debug('GET /?key=%s', request['params']['key'])
+            return response
+
+        pool_logger = logging.getLogger('urllib3.connectionpool')
+        self.addCleanup(pool_logger.setLevel, pool_logger.level)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(steamapi.requests, 'get', side_effect=get_response) as get, patch.object(steamapi.time, 'sleep'):
+            with self.assertLogs(level='DEBUG') as logs:
+                result = CliRunner().invoke(run.main, ['--db', str(Path(tmp) / 'steam.db'),
+                    '--new', '--verbose'], env={'STEAM_API_KEY': secret})
+        self.assertEqual(result.exit_code, 1, result.output)
+        self.assertEqual(get.call_args.kwargs['params']['key'], secret)
+        self.assertIn('Steam app list request failed (HTTP 403)', result.output)
+        self.assertNotIn(secret, result.output + '\n'.join(logs.output))
+
     def test_cli_success_failure_and_summary_paths(self):
         for mode in ('reviews', 'review_summaries'):
             for fail in (False, True):

@@ -10,7 +10,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from shared.storage.paths import REPOSITORY,validate_destination
 
-STAGES=['02_gametags','03_review-inputs','04_review-segmentation','05_review-paging',
+STAGES=['01_gamedataset','02_gametags','03_review-inputs','04_review-segmentation','05_review-paging',
         '06_embeddingdataset','07_review-aggregation','08_map-export']
 
 

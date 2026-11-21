@@ -114,10 +114,18 @@ indexes from the same eligible exported snapshot. Static builders live in stage
 - All 22 final root Python entrypoint help commands succeed. Environment inventories,
   setup paths, production Python syntax and Git whitespace checks were verified.
 
+## Collector cleanup after the refresh
+
+On November 21, 2026, after the user confirmed the refresh had finished, package I
+moved the collector implementation to `01_gamedataset/lib/`, archived the notebook,
+and added the standard `setup.sh` and dependency lock. The existing `.venv` stayed
+in place. A fresh environment built offline from verified local wheels and passed
+the 16 collector tests. A mocked fetch and refresh on temporary databases also
+verified new and edited reviews, metadata and sentiment, and an unchanged raw
+source during import. No live fetch or archive import ran as part of this work.
+
 ## Explicit remaining boundaries
 
-`01_gamedataset` helper/notebook/environment cleanup remains deferred while the live
-refresh uses those paths. It is not needed for the completed mid-refresh cutover.
 A remote host was not supplied: the serial round trip was local Apple Silicon.
 CUDA segmentation is unsupported, and switching a device-pinned embedding recipe
 to CUDA requires a separate compatibility decision. No remote/backend or full-corpus

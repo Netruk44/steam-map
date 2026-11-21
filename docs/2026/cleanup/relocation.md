@@ -8,7 +8,7 @@ The complete local ignored-file manifest is `.private/cleanup-file-moves.json`.
 
 | Former path | Current home |
 | --- | --- |
-| `01_gamedataset` | Unchanged, including its live environment/helpers/notebook |
+| `01_gamedataset` | `run.py` remains the entry point, helpers are in `lib/`, and `setup.sh` replaces `init.sh`. The notebook is under `experiments/2025/notebooks/01_gamedataset`. |
 | `01a_gametags` | `02_gametags`; old environment under `experiments/2026/metadata-fetching` |
 | `02_embeddingdataset` | `experiments/2026/embedding-controls` |
 | `03_hnsw-index`, `04_querydataset` | `legacy/search/hnsw-index`, `legacy/search/querydataset`; notebooks under `experiments/2025/notebooks` |

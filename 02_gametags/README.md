@@ -5,8 +5,8 @@
 ```
 
 This preserves the existing Steam-client tag fetching implementation. `--update-all`
-refreshes existing memberships; `--limit` bounds the app population. Credentials
-and live app/review ingestion remain in `01_gamedataset`, which was not moved.
+refreshes existing memberships; `--limit` bounds the app population. App and review
+ingestion use the separate [Steam collector](../01_gamedataset/README.md).
 Tag fetching requires network access. It cannot write to the protected archive.
 The local environment uses Python 3.9.6. The response example lives in `resources/`.
 

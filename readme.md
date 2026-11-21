@@ -40,9 +40,9 @@ available. [Implementation results](docs/2026/cleanup/implementation-status.md) 
 
 ## Refresh from the Steam archive
 
-`datasets/__source/source.db` stores fetched Steam records. It currently has a live
-review refresh running. Cleanup leaves that database, its sidecars and
-`01_gamedataset` runtime untouched. Only deliberate Steam ingestion writes to it.
+`datasets/__source/source.db` stores fetched Steam records. Only deliberate Steam
+ingestion writes to it. See the [collector README](01_gamedataset/README.md) for
+setup and fetch commands.
 
 Refreshing a working dataset is a separate explicit operation:
 
@@ -67,17 +67,15 @@ Without tqdm or when stderr is redirected to a log, refresh prints periodic
 counts and rates. The review total comes from the upstream snapshot and includes
 unchanged and out-of-scope reviews because the importer still scans them.
 
-These examples describe a later ingestion operation; cleanup did not import the
-live refresh. Upstream connections use SQLite read-only/query-only access.
+Upstream connections use SQLite read-only/query-only access.
 New/changed raw records are written into the explicitly selected destination;
 missing incoming IDs are retained. Existing results survive when their inputs
 remain compatible. Ordinary processing uses only its selected database and does
 not follow the remembered upstream. Processing, initialization, migration, merge
 and output destinations reject the protected archive and file aliases of it.
 
-`01_gamedataset/run.py` remains the original explicit ingestion interface while
-its live job uses its code/environment. [Tag fetching](02_gametags/README.md) writes
-to an explicit working dataset and cannot target the protected archive.
+[Tag fetching](02_gametags/README.md) writes to an explicit working dataset and
+cannot target the protected archive.
 
 ## Environments, models and database handoff
 

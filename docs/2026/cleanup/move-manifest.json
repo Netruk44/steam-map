@@ -2,7 +2,17 @@
   {
     "old": "01_gamedataset/playground.ipynb",
     "new": "experiments/2025/notebooks/01_gamedataset/playground.ipynb",
-    "deferred": true
+    "deferred": false
+  },
+  {
+    "old": "01_gamedataset/sqlite_helpers.py",
+    "new": "01_gamedataset/lib/sqlite_helpers.py",
+    "deferred": false
+  },
+  {
+    "old": "01_gamedataset/steamapi.py",
+    "new": "01_gamedataset/lib/steamapi.py",
+    "deferred": false
   },
   {
     "old": "01a_gametags/get_product_info-response.py",
