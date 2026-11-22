@@ -17,10 +17,10 @@ The local environment uses Python 3.9.6. The response example lives in `resource
 ## Setup and storage
 
 Run from the repository root with this stage's own `.venv/bin/python`.
-`setup.sh --python /path/to/compatible/python --online` recreates the pinned
-package environment. Omit `--online` for cached-only installation; optional
-`--cache-dir`/`--wheel-dir` select a prepared cache. Existing environments were
-recreated at these final paths and their inventories were verified.
+Run `./02_gametags/setup.sh --online` to set up this stage.
+For a new `.venv`, `uv` selects CPython 3.9.6 and downloads it if needed.
+An existing `.venv` is reused. Omit `--online` for offline setup;
+`--cache-dir` and `--wheel-dir` can point to prepared package caches.
 
 `--db FILE` is required and must point to an existing Steam dataset. After fetching
 to the archive, import the tags into a working dataset with the usual refresh:

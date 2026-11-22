@@ -27,10 +27,10 @@ checkpoint files are checksum-verified before inference.
 ## Setup and storage
 
 Run from the repository root with this stage's own `.venv/bin/python`.
-`setup.sh --python /path/to/compatible/python --online` recreates the pinned
-package environment. Omit `--online` for cached-only installation; optional
-`--cache-dir`/`--wheel-dir` select a prepared cache. Existing environments were
-recreated at these final paths and their inventories were verified.
+Run `./04_review-segmentation/setup.sh --online` to set up this stage.
+For a new `.venv`, `uv` selects CPython 3.12.15 and downloads it if needed.
+An existing `.venv` is reused. Omit `--online` for offline setup;
+`--cache-dir` and `--wheel-dir` can point to prepared package caches.
 
 `--db FILE` is required. `--work-dir DIRECTORY` is optional, regenerable and bound
 to the dataset UUID. It never supplies an implicit processing destination.

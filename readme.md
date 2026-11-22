@@ -2,24 +2,31 @@
 
 ![An image of the map displaying The Talos Principle](./images/steam_map_preview.png)
 
+# [View the live map here](https://storage.danieltperry.me/share/steam-map/)
+
+## About
 This project documents the process which turns Steam game store descriptions
 and reviews into a 2D map for exploring games by similarity. The numbered
-directories document the pipeline, from collecting Steam data to exporting a
+directories implement the pipeline, from collecting Steam data to exporting a
 static map you can open in a browser.
 
 This project was developed with the assistance of AI. I have written all README
-documents by hand unless it explicitly says otherwise at the top of the
-document. But pretty much all of the Python source is AI generated at this
+documents by hand (unless it explicitly says otherwise at the top of the
+document). But pretty much all of the Python source is AI generated at this
 point.
 
-I make no claim to following best practices. This repository only documents
-what was tried and what worked for this dataset. It isn't meant to be a 
-template for other datasets or projects.
+I make no claim that this project follows any best practices. This repository
+only documents what was tried and decided on for this dataset. It may contain
+uninformed plans and unconventional approaches.
+
+The rest of this readme will describe the process you could follow to reproduce
+the dataset and map I have published above.
 
 ## Requirements
 
-This project was developed on Mac hardware using Apple Silicon, and has only
-been verified on that platform. CUDA implementations have not yet been tested.
+> [!IMPORTANT]
+> This project was developed on Mac hardware using Apple Silicon, and has only
+> been verified on that platform. **CUDA implementations have not yet been tested.**
 
 **Python 3 with `uv`**: The setup scripts use `uv` to install pinned 
 dependencies. Each stage has its own `.venv.` and uses a specific Python
@@ -30,10 +37,28 @@ behind an API key requirement. You will need to create one if you want to fetch
 data from the Steam Store yourself. You can create one
 [here](https://steamcommunity.com/dev/apikey).
 
-**Network access**: Required to download the embedding and segmentation models.
-Also required to fetch data from Steam.
+**Network access**: Required for first-time setup to download dependencies as
+well as the embedding and segmentation models. Also required to fetch data from
+Steam.
 
-## Set up a working database
+## First Time Setup
+
+### Set up environment
+
+Each numbered directory contains a `setup.sh` script which creates a `.venv`
+environment specific to that directory.
+
+For each step you intend to run on the local machine, run its setup script:
+
+```sh
+# Example:
+./01_gamedataset/setup.sh --online
+```
+
+`--online` is required to download packages from the internet. Without it, only
+locally cached packages will be used by `uv`.
+
+### Set up a working database and start a refresh
 
 The pipeline uses two different SQLite databases:
 
@@ -41,15 +66,152 @@ The pipeline uses two different SQLite databases:
 raw imported Steam records. This is written to by stages 01 and 02. The other
 processing pipeline steps treat this database as read-only.
 - **Working Database**: A writable dataset that holds the imported Steam records
-from the Source dataset alongside processing results. This provides a clean
+from the Source dataset alongside processed results. This provides a clean
 boundary for a single processing configuration. Use a separate working database
 for each model or pipeline configuration you want to keep independent.
 
-If you don't have a Source database yet, follow the collector
+If you don't have a Source database yet, follow the 
+[stage 01 README.md](01_gamedataset/README.md) to create one. You can then
+start fetching data from Steam. Which you should probably start doing
+immediately. It's going to take **a few weeks** to fetch all of it (while
+following Steam's rate limiting rules).
+
+To create a Working database from the now-refreshing Source database:
+
+```sh
+DB=datasets/my-db/working.db
+SOURCE=datasets/source/source.db
+
+mkdir -p datasets/my-db
+
+python3 tools/process_dataset.py init --db "$DB"
+python3 tools/refresh_source.py --db "$DB" --source-db "$SOURCE"
+```
+
+This will update the working database with all new and modified data from the
+source.
+
+In the future, you can refresh the working database from its original source by
+running the `refresh_source` script again (`--source-db` isn't required on
+future refresh runs):
+
+```sh
+DB=datasets/my-db/working.db
+
+python3 tools/refresh_source.py --db "$DB"
+```
+
+At this point the working database is ready to start processing. If you're
+doing a first-time data fetch, you will probably need to wait a while before
+there's much data to process.
+
+### Download required models
+
+A few of the processing stages require sizeable model downloads. Now's a good
+time to start downloading those.
+
+#### Models Required for Complete Pipeline
+> If you're running all stages of the pipeline, you'll need to download models
+> for stages 04 and 06.
+> 
+> **Stage 04** requires the segmentation models:
+> - `moe`: mlx-community/Qwen3.6-35B-A3B-4bit
+>   - Used for initial segmentation attempt.
+> - `27b`: mlx-community/Qwen3.8-27B-4bit
+>   - Optional
+>   - Used for segmentation resolution in cases where the MoE model returns no
+>     segmentation points for a review.
+> 
+> ```sh
+> ./04_review-segmentation/setup.sh --online
+> 04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model moe
+> # optionally:
+> 04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model 27b
+> ```
+> 
+> **Stage 06** requires the embedding model:
+> - `embedding`: Qwen/Qwen3-Embedding-4B
+> 
+> ```sh
+> ./06_embeddingdataset/setup.sh --online
+> 06_embeddingdataset/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
+> ```
+
+#### Models Required for Stage 03
+> If you want to run stage 03 on a separate machine which won't be performing the
+> full embedding process in stage 06, then you'll still need to download the 
+> tokenizer and model config:
+> ```sh
+> ./03_review-inputs/setup.sh --online
+> 03_review-inputs/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding --tokenizer-only
+> ```
 
 
------------
-## Repository Overview
+### Run the processing stages
+
+Stages are numbered in gathering/processing sequence order. As a very loose
+rule, stages over 10 are for 'end-user' consumable output.
+
+Stages 01 and 02 write to the source dataset. Stages 03-08 are for processing 
+the data.
+
+Keep `DB` pointed at the same working database for each stage. Multiple stages
+may be run at the same time.
+
+Each stage keeps track of it's unprocessed work, and will resume pending work
+when interrupted. Each stage will also automatically detect when data has been
+refreshed from the source db.
+
+| Stage | What it does |
+| --- | --- |
+| [03 - Review inputs](03_review-inputs/README.md) | Sanitizes and prepares user reviews. |
+| [04 - Review segmentation](04_review-segmentation/README.md) | Segments reviews into shorter snippets for paging. |
+| [05 - Review paging](05_review-paging/README.md) | Packs review inputs into pages for embedding. |
+| [06 - Embeddings](06_embeddingdataset/README.md) | Embeds review pages and store descriptions. |
+| [07 - Review aggregation](07_review-aggregation/README.md) | Builds game-level representations from review vectors. |
+| [08 - Map export](08_map-export/README.md) | Turns review vectors into 2d coordinates, and exports the final static map artifact. |
+| [12 - Plotly map](12_plotly-map/README.md) | Contains the static HTML, CSS, and JS resources required to display the 2D map and load various datasets. |
+
+Refer to each stage's README document for additional details about how to run that stage and what it does and how it does that.
+
+> [!NOTE]
+> Stage 09 is reserved for additional future processing.
+> 
+> Stages 10 and 11 are from an earlier implementation of this project, documented
+> under the [legacy/search/ directory](legacy/search/README.md).
+
+#### Pipeline Stage Dependencies
+There are two separate categories of data fetched from Steam: 
+- Store Definitions and Descriptions
+- User Reviews
+
+These are the downstream stages which will need to be re-run after a data
+refresh:
+
+> **Store Definitions and Descriptions pipeline**:  
+> 01 -> 02 -> 06 -> 08
+> - Stage 01 using arguments `--update-type details`
+> - Stage 06 using script `embed_store.py`
+
+> **Review pipeline**:  
+> 01 -> 03 -> 04 -> 05 -> 06 -> 07 -> 08
+> - Stage 01 using arguments `--update-type reviews`
+> - Stage 06 script using `embed_reviews.py`
+
+```mermaid
+flowchart LR
+01[01_gamedataset\n----------------\nStore Definitions\nUser Reviews]-->02[02_gametags\n----------------\nStore Definitions]
+01-->03[03_review-inputs\n----------------\nUser Reviews]
+03-->04[04_review-segmentation\n----------------\nUser Reviews]
+04-->05[05_review-paging\n----------------\nUser Reviews]
+05-->06[06_embeddingdataset\n----------------\nStore Definitions\nUser Reviews]
+02-->06
+06-->07[07_review-aggregation\n----------------\nUser Reviews]
+06-->08[08_map-export\n----------------\nStore Definitions\nUser Reviews]
+07-->08
+```
+
+## Overview of other directories
 
 ### docs/
 The docs directory documents the approaches and techniques considered while
@@ -80,47 +242,9 @@ depends on an old database schema which is no longer used and maintained. It
 might get revisited in the future, if I can figure out a way to avoid hosting
 a public embedding model myself.
 
-## Processing pipeline directories
 
-> Pipeline directories:
-> - [01_gamedataset](./01_gamedataset/)
-> - [02_gametags](./02_gametags/)
-> - [03_review-inputs](./03_review-inputs/)
-> - [04_review-segmentation](./04_review-segmentation/)
-> - [05_review-paging](./05_review-paging/)
-> - [06_embeddingdataset](./06_embeddingdataset/)
-> - [07_review-aggregation](./07_review-aggregation/)
-> - [08_map-export](./08_map-export/)
-> - [12_plotly-map](./12_plotly-map/)
-> - [shared](./shared/)
-> - [tools](./tools/)
-> - [tests](./tests/)
-
-Each numbered directory in this repository is an individual processing step, 
-intended to be run on a single database file. This database can be created by
-the first step, `01_gamedataset`, which fetches the current game list from 
-Steam and starts to download store descriptions and reviews.
-
-> **Note**: The source data from Steam from stages `01` and `02` should be 
-> stored in a separate `source` database.
-> 
-> This database is slightly special, and should only be used to store data
-> fetched from Steam. Model-specific embeddings should be stored in a separate
-> database named for that model specifically.
->
-> When updating from Steam, you should only update the `source` database, and
-> merge updates into the model-specific datasets using instructions under the [Refresh from the Steam Archive](#refresh-from-the-steam-archive) section. <!-- TODO: Replace link to updated section -->
-
-Each step is independently resumable an, and can be re-run multiple times to fetch
-new data from Steam or to process new data in the database placed by a refresh.
-
-## Requirements
-To run the processing stage setup scripts, you will need to have `uv` available.
-
-
-
+<!-- TODO: Remove the entire rest of the document -->
 -----------
-
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 

@@ -18,12 +18,11 @@ working dataset, use the separate [refresh command](../readme.md#refresh-from-th
 To set up the stage on a fresh checkout, use the matching dependency lock:
 
 ```sh
-./01_gamedataset/setup.sh --python /path/to/compatible/python --online
+./01_gamedataset/setup.sh --online
 ```
 
-Omit `--online` for a cached-only install. The lock records the dependencies
-from the existing Python 3.9 collector environment. The setup script uses
-`01_gamedataset/.venv`.
+For a new `.venv`, `uv` selects CPython 3.9.6 and downloads it if needed.
+An existing `.venv` is reused. Omit `--online` for offline setup.
 
 The collector uses Steam's public
 [GetAppReviews API](https://partner.steamgames.com/doc/webapi/IUserReviewsService).
