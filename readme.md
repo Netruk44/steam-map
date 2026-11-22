@@ -62,9 +62,9 @@ locally cached packages will be used by `uv`.
 
 The pipeline uses two different SQLite databases:
 
-- **Source Database** (Referenced as `datasets/__source/source.db`): Holds the
-raw imported Steam records. This is written to by stages 01 and 02. The other
-processing pipeline steps treat this database as read-only.
+- **Source Database**: Holds the raw imported Steam records. This is written to
+by stages 01 and 02. The other processing pipeline steps treat this database as
+read-only.
 - **Working Database**: A writable dataset that holds the imported Steam records
 from the Source dataset alongside processed results. This provides a clean
 boundary for a single processing configuration. Use a separate working database
