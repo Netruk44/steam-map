@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Cached length-correction experiment
 
 [Open the report](outputs/length-v1/report/index.html) · [Results JSON](outputs/length-v1/analysis/results.json) · [Findings](../../../docs/2026/34_length-correction-findings.md).

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Embedding-ordered snippet paging
 
 For production-sized processing, the [review pipeline](../../../docs/2026/cleanup/legacy-catalogue-commands.md) provides separate snapshot, segmentation, deterministic shuffled-snippet packing, embedding, pooling and map-export commands. It defaults to the tested 512-token shuffled packing and token-weighted page pooling, without the extra snippet-embedding/PCA ordering pass.

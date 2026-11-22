@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Pool available game profiles
 
 ```sh

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch tags into an explicit working dataset."""
+"""Fetch Steam tags into an explicit archive or working dataset."""
 from pathlib import Path
 import runpy
 import sys

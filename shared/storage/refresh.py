@@ -74,10 +74,11 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
                         except BaseException:db.rollback();raise
                         advance(len(rows))
             if 'app_tags' in tables:
-                # Only replace memberships for apps present upstream. An
-                # incomplete incoming dataset is never a whole-corpus deletion.
                 with track('Import tag memberships',unit='game') as advance:
-                    apps=src.execute('SELECT appid FROM gamelist UNION SELECT DISTINCT appid FROM appreviews') if 'gamelist' in tables else src.execute('SELECT DISTINCT appid FROM appreviews')
+                    if 'lastupdate_apptags' in tables:
+                        apps=src.execute('SELECT appid FROM app_tags UNION SELECT appid FROM lastupdate_apptags WHERE lastupdate IS NOT NULL')
+                    else:
+                        apps=src.execute('SELECT DISTINCT appid FROM app_tags')
                     for row in apps:
                         app=row[0]
                         if selected is None or app in selected:

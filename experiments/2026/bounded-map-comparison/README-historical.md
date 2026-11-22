@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 ## Main Steam map viewer
 
 Serve this folder over HTTP and open `index.html`. The main viewer pins Plotly.js

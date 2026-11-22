@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Review aggregation experiments
 
 The latest follow-ups are the [cached source-influence findings](../../../docs/2026/15_cached-source-influence.md) and [pretrained segmentation feasibility review](../../../docs/2026/16_pretrained-review-segmentation.md). Review of semantic cases happens through representative evidence and discussion in chat, rather than per-case forms.

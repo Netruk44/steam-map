@@ -90,8 +90,12 @@ defaults are adopted after successful refresh, while interrupted attempts retain
 their own lineage. Ordinary stages do not follow upstream paths.
 
 Path guards run before writes/lock/output creation and reject `__source` roots,
-file aliases and source-as-destination. Only deliberate Steam ingestion can
-write that raw archive. Generic raw merge source attachments are read-only;
+file aliases and source-as-destination for processing and maintenance. Only
+deliberate Steam ingestion can write the raw archive. Stage 02 can explicitly
+target `datasets/__source/source.db` to write Steam tags and fetch bookkeeping.
+Refresh imports tag names and replaces memberships only for apps with upstream
+tags or a recorded successful tag fetch (which can return an empty list).
+Generic raw merge source attachments are read-only;
 `IGNORE` and explicit `REPLACE` retain their distinct semantics.
 
 Some SQLite builds cannot read a WAL database in `mode=ro` when the WAL or

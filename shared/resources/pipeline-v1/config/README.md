@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Frozen pipeline defaults
 
 These are launch assets, not references to mutable experiment output directories. `snapshot.py` copies them and `../vendor/` into each dataset and records SHA-256 hashes. Cached model weights remain external.

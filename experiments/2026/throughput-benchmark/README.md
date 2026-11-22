@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Review segmentation and page-embedding throughput benchmark
 
 A portable fixed-workload benchmark for Apple Silicon/MLX and Linux x86-64/CUDA. Extract `dist/review-throughput-v1.tar.gz` on either machine; the extracted directory needs **no repository checkout, database, or access to this Mac**. Python environments and model weights are downloaded separately. It does not upload reviews to an inference service.

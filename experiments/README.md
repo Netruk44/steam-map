@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Experiment archive
 
 Production commands and environments live in the numbered stages below 10.

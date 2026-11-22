@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Review segmentation experiments
 
 For full-dataset processing, use the separate [review pipeline](../../../docs/2026/cleanup/legacy-catalogue-commands.md): resumable temperature-zero MoE segmentation, gated target-rate retries, and an optional 27B pass over unresolved reviews. The bounded experiments below remain unchanged.

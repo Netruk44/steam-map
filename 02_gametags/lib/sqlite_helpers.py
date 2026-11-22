@@ -5,18 +5,30 @@ from typing import Iterable, List
 
 
 def create_connection(db_file: str) -> sqlite3.Connection:
-    """Create a connection to the SQLite database with sensible defaults."""
+    """Open an existing dataset for explicit Steam tag ingestion."""
     logging.debug("Creating connection to SQLite database %s", db_file)
-    from shared.storage.paths import validate_destination,connect_readonly
-    from shared.storage.database import is_processing,value
-    from contextlib import closing
-    path=validate_destination(db_file)
-    with closing(connect_readonly(path)) as check:
-        if is_processing(check):validate_destination(path,upstream=value(check,'upstream_source'))
-    connection = sqlite3.connect(path.as_uri()+'?mode=rw',uri=True)
-    connection.execute("PRAGMA busy_timeout = 5000")
-    connection.execute("PRAGMA journal_mode = WAL")
-    return connection
+    from shared.storage import paths
+    from shared.storage.database import is_processing, value
+
+    path = paths.resolved(db_file)
+    archive = any(path == root.resolve() / 'source.db' for root in paths.RAW_ARCHIVES)
+    if not archive:
+        paths.validate_destination(path)
+    connection = sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=5)
+    try:
+        connection.execute('PRAGMA query_only=ON')
+        if is_processing(connection):
+            if archive:
+                raise ValueError('The Steam archive must contain raw data only')
+            paths.validate_destination(path, upstream=value(connection, 'upstream_source'))
+        if not gamelist_exists(connection):
+            raise ValueError('gamelist table missing. Run 01_gamedataset/run.py first')
+        connection.execute('PRAGMA query_only=OFF')
+        connection.execute('PRAGMA journal_mode=WAL')
+        return connection
+    except BaseException:
+        connection.close()
+        raise
 
 
 def gamelist_exists(conn: sqlite3.Connection) -> bool:
@@ -127,44 +139,26 @@ def insert_taglist(conn: sqlite3.Connection, tags: List[dict]) -> None:
 
 
 def replace_app_tags(conn: sqlite3.Connection, appid: int, tag_ids: Iterable[int]) -> None:
-    """Replace the tag set for an appid with the provided tag ids."""
+    """Commit the fetched tags and success timestamp together, even for an empty list."""
     tag_list = list(tag_ids)
     logging.debug("Replacing tags for appid %s with %d tags", appid, len(tag_list))
-    c = conn.cursor()
-    c.execute("DELETE FROM app_tags WHERE appid = ?", (appid,))
-    for tag_id in tag_list:
-        c.execute(
+    with conn:
+        conn.execute("DELETE FROM app_tags WHERE appid = ?", (appid,))
+        conn.executemany(
             """
             INSERT OR IGNORE INTO app_tags (appid, tagid)
             VALUES (?, ?)
             """,
-            (appid, int(tag_id)),
+            ((appid, int(tag_id)) for tag_id in tag_list),
         )
-    conn.commit()
-    c.close()
-
-
-def mark_apptags_updated(conn: sqlite3.Connection, appid: int) -> None:
-    """Mark an appid as recently updated."""
-    logging.debug("Marking tags for appid %s as updated", appid)
-    c = conn.cursor()
-    c.execute(
-        """
-        INSERT OR IGNORE INTO lastupdate_apptags (appid, lastupdate)
-        VALUES (?, NULL)
-        """,
-        (appid,),
-    )
-    c.execute(
-        """
-        UPDATE lastupdate_apptags
-        SET lastupdate = CAST(strftime('%s', 'now') AS INTEGER)
-        WHERE appid = ?
-        """,
-        (appid,),
-    )
-    conn.commit()
-    c.close()
+        conn.execute(
+            """
+            INSERT INTO lastupdate_apptags (appid, lastupdate)
+            VALUES (?, CAST(strftime('%s', 'now') AS INTEGER))
+            ON CONFLICT(appid) DO UPDATE SET lastupdate=excluded.lastupdate
+            """,
+            (appid,),
+        )
 
 
 def get_appids_without_tags(conn: sqlite3.Connection, limit: int = 100) -> List[int]:

@@ -1,4 +1,10 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Retired server search
+
+![](/images/project_preview.png)
 
 `hnsw-index/`, `querydataset/`, `flask-api/` and `react-interface/` preserve the
 original search products. They used historical whole-review/description embedding

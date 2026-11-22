@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This README was written entirely by AI. It has not been human-edited for readability.
+
 # Embedding generation and review-page experiments
 
 `run.py` is the single embedding runner. The outdated `run_threaded.py` was removed: its input omitted community tags and differed from the sequential recipe. Description, individual-review and legacy combined-review inputs now use files in [templates/](templates). Their existing game fields, community tags, short store description, headings and separators are preserved.

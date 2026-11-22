@@ -1,5 +1,5 @@
 import logging
-import os
+import sqlite3
 import time
 from typing import List
 
@@ -79,7 +79,7 @@ def fetch_tag_list(language: str = "english") -> List[dict]:
 
 
 @click.command()
-@click.option("--db", required=True, help="Path to an existing SQLite database created by 01_gamedataset/run.py")
+@click.option("--db", required=True, help="Explicit existing Steam archive or working dataset")
 @click.option("--limit", default=5000, help="Limit the number of appids to update")
 @click.option("--update-all", is_flag=True, help="Update tags for all appids rather than only missing")
 @click.option("--language", default="english", show_default=True, help="Language to use for tag names")
@@ -87,18 +87,12 @@ def fetch_tag_list(language: str = "english") -> List[dict]:
 def main(db, limit, update_all, language, verbose):
     logging.basicConfig(format=LOGGING_FORMAT, level=logging.INFO if not verbose else logging.DEBUG)
 
-    if not os.path.exists(db):
-        logging.error(f"SQLite database {db} does not exist. Run 01_gamedataset/run.py first.")
-        exit(1)
-
-    conn = sqlite_helpers.create_connection(db)
+    try:
+        conn = sqlite_helpers.create_connection(db)
+    except (ValueError, sqlite3.Error) as error:
+        raise click.ClickException(f'Cannot open {db}: {error}') from None
     if not sqlite_helpers.check_tables(conn):
         sqlite_helpers.create_tables(conn)
-
-    if not sqlite_helpers.gamelist_exists(conn):
-        logging.error("gamelist table missing. Run 01_gamedataset/run.py first to populate game metadata.")
-        conn.close()
-        exit(1)
 
     try:
         tag_list = fetch_tag_list(language)
@@ -140,7 +134,6 @@ def main(db, limit, update_all, language, verbose):
         else:
             bar.set_postfix(curr_appid=str(appid))
 
-        should_mark_as_updated = True
         retry_count = 3
         
         while retry_count > 0:
@@ -152,14 +145,10 @@ def main(db, limit, update_all, language, verbose):
                 last_tagcount = len(tag_ids)
                 retry_count = 0
                 retries_needed = 0
-            except KeyboardInterrupt:
-                should_mark_as_updated = False
-                raise
             except gevent.timeout.Timeout:
                 logging.warning("Timed out while fetching tags for appid %s, retrying in 10 seconds...", appid)
                 time.sleep(10)
                 retry_count -= 1
-                should_mark_as_updated = False
 
                 if retry_count <= 0:
                     # We're giving up on this app, increase the successive failed counter
@@ -180,9 +169,6 @@ def main(db, limit, update_all, language, verbose):
                 last_tagcount = None
                 logging.debug(e)
                 retry_count = 0
-            finally:
-                if should_mark_as_updated:
-                    sqlite_helpers.mark_apptags_updated(conn, appid)
 
     client.logout()
     conn.close()
