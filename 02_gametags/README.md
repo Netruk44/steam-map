@@ -1,3 +1,63 @@
+# Steam Game Community Tag Collector
+
+This stage queries Steam for the user-assigned tags associated with each game
+in the store.
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+02_gametags/setup.sh --online
+```
+
+## Running the collector
+
+```sh
+02_gametags/.venv/bin/python 02_gametags/run.py --db datasets/source/source.db
+```
+
+### Useful Arguments
+|Argument | Purpose |
+|---------|---------|
+|`--limit <number>` | (Default: 5000) Update this number of games before exiting. |
+|`--update-all` | Ignore limit and update all available games. |
+
+## Implementation Details
+
+### Collection Method
+
+This collection script uses the
+[open-source python-based steam client](https://github.com/valvepython/steam)
+to fetch the live tags associated with each game.
+
+This client uses the same APIs and interface that the Steam desktop client
+uses. This is currently the only known way to fetch user-assigned tags for
+games.
+
+### Collection Limit
+
+By default, tags for 5,000 games will be fetched and then the script will exit.
+The database keeps track of the last time tags for a game have been 
+successfully fetched, and selects the games which have been least recently
+updated.
+
+This limit can be bypassed with `--update-all`.
+
+### Errors
+
+Occasionally fetching tags will fail for a variety of reasons. Failures get
+retried a few times with an increasing delay when they are encountered.
+
+> [!CAUTION]
+> The client created by this script occasionally enters a state where all
+> requests to Steam will fail. After 5 consecutive game fetch failures, the
+> script will automatically stop and exit. 
+> 
+> You will need to manually restart collection when this happens.
+
+<!-- TODO: Remove everything after this point -->
+---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 # Fetch community tags
