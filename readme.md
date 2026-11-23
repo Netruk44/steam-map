@@ -200,15 +200,15 @@ refresh:
 
 ```mermaid
 flowchart LR
-01[01_gamedataset\n----------------\nStore Definitions\nUser Reviews]-->02[02_gametags\n----------------\nStore Definitions]
-01-->03[03_review-inputs\n----------------\nUser Reviews]
-03-->04[04_review-segmentation\n----------------\nUser Reviews]
-04-->05[05_review-paging\n----------------\nUser Reviews]
-05-->06[06_embeddingdataset\n----------------\nStore Definitions\nUser Reviews]
-02-->06
-06-->07[07_review-aggregation\n----------------\nUser Reviews]
-06-->08[08_map-export\n----------------\nStore Definitions\nUser Reviews]
-07-->08
+01[01_gamedataset]--Store Definitions-->02[02_gametags]
+01--User Reviews-->03[03_review-inputs]
+03--User Reviews-->04[04_review-segmentation]
+04--User Reviews-->05[05_review-paging]
+05--User Reviews-->06[06_embeddingdataset]
+02--Store Definitions-->06
+06--User Reviews-->07[07_review-aggregation]
+06--Store Definitions-->08[08_map-export]
+07--User Reviews-->08
 ```
 
 ## Overview of other directories
