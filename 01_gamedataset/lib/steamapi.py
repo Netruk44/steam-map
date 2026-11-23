@@ -20,9 +20,9 @@ def call_api(url, params=None):
     response.raise_for_status()
     return response.json()
 
-def get_game_list(api_key, starting_appid=None):
+def get_game_list(api_key):
     '''
-    Returns a list of all games on Steam.
+    Return the complete paginated Steam Store game list.
 
     Returns:
         list: A list of dictionaries containing the appid and name of each game.
@@ -33,7 +33,7 @@ def get_game_list(api_key, starting_appid=None):
     url = "https://api.steampowered.com/IStoreService/GetAppList/v1/"
     params = {"format": "json", "key": api_key}
     app_list = []
-    last_appid = starting_appid
+    last_appid = None
 
     while True:
         page_params = params.copy()
@@ -41,21 +41,31 @@ def get_game_list(api_key, starting_appid=None):
             page_params["last_appid"] = last_appid
 
         try:
-            response = call_api(url, params=page_params).get("response", {})
+            payload = call_api(url, params=page_params)
         except requests.RequestException as error:
             status = error.response.status_code if error.response is not None else None
             detail = f'HTTP {status}' if status is not None else type(error).__name__
             raise AppListError(f'Steam app list request failed ({detail})') from None
-        apps = response.get("apps", [])
+        response = payload.get('response') if isinstance(payload, dict) else None
+        apps = response.get('apps') if isinstance(response, dict) else None
+        if not isinstance(apps, list) or any(
+            not isinstance(app, dict) or type(app.get('appid')) is not int or app['appid'] <= 0
+            for app in apps
+        ):
+            raise AppListError('Steam returned an invalid app list page')
         app_list.extend(apps)
 
         if not response.get("have_more_results"):
             break
 
-        last_appid = response.get("last_appid")
-        if last_appid is None:
-            logging.warning("Steam API indicated more results but no last_appid was provided.")
-            break
+        next_appid = response.get('last_appid')
+        if (not apps or type(next_appid) is not int or next_appid <= (last_appid or 0)
+                or next_appid != apps[-1]['appid']):
+            raise AppListError('Steam app list pagination did not advance')
+        last_appid = next_appid
+
+    if not app_list:
+        raise AppListError('Steam returned an empty app list')
 
     logging.info("Found " + str(len(app_list)) + " games in steam app list.")
     return app_list

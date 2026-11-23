@@ -153,7 +153,7 @@ def insert_gamelist(conn, gamelist):
         c.execute('''
             INSERT OR IGNORE INTO gamelist (datajson, appid, name)
             VALUES (?, ?, ?)
-        ''', (json.dumps(game), game["appid"], game["name"]))
+        ''', (json.dumps(game), game["appid"], game.get("name") or f'App {game["appid"]}'))
 
     conn.commit()
     c.close()

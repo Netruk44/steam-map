@@ -38,6 +38,14 @@ export STEAM_API_KEY=ABC123
 |`--update-all` | Ignore limit and update all available games. |
 |`--update-all-start-at <number>` | Resume updating all from a specific app id. |
 
+#### Miscellaneous Arguments
+
+|Argument | Purpose |
+|---------|---------|
+|`--update-type <app_list>`  | Updates only the app list, then exits. Normally, the app list gets updated by any other invocation. |
+|`--update-type <review_summaries>` | Updates review summaries for apps missing them, without fetching reviews. Summaries normally get updated as part of a `review` update. |
+|`--audit-app-list` | Compare Steam's live app list with the one stored in the database, and print a JSON dump about missing games. |
+
 ## Implementation Details
 
 ### Rate Limiting

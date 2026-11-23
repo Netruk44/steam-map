@@ -1,4 +1,5 @@
 """Run with: .venv/bin/python -m unittest discover -s tests -v"""
+from contextlib import closing
 import json
 import logging
 from pathlib import Path
@@ -129,6 +130,45 @@ class ReviewTests(unittest.TestCase):
 
 
 class RunnerTests(unittest.TestCase):
+    def test_app_list_audit_and_backfill_include_gaps_below_local_maximum(self):
+        first = {'response': {'apps': [{'appid': 10, 'name': 'Known'}, {'appid': 20, 'name': 'Gap'}],
+                              'have_more_results': True, 'last_appid': 20}}
+        last = {'response': {'apps': [{'appid': 40, 'name': 'New'}]}}
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / 'steam # archive.db'
+            with closing(sqlite3.connect(db)) as conn:
+                sqlite_helpers.create_tables(conn)
+                sqlite_helpers.insert_gamelist(conn, [{'appid': 10, 'name': 'Known'}, {'appid': 30, 'name': 'Archive only'}])
+            before = db.read_bytes()
+            command = ['--db', str(db), '--api-key', 'test']
+            with patch.object(steamapi, 'call_api', side_effect=[first, last] * 3) as request:
+                runner = CliRunner()
+                result = runner.invoke(run.main, command + ['--audit-app-list'])
+                self.assertEqual(result.exit_code, 0, result.exception)
+                report = json.loads(result.output)
+                self.assertEqual([app['appid'] for app in report['missing_apps']], [20, 40])
+                self.assertEqual(report['not_in_steam_list_appids'], [30])
+                self.assertEqual(db.read_bytes(), before)
+
+                result = runner.invoke(run.main, command + ['--update-type', 'app_list'])
+                self.assertEqual(result.exit_code, 0, result.exception)
+                result = runner.invoke(run.main, command + ['--audit-app-list'])
+                self.assertEqual(result.exit_code, 0, result.exception)
+                self.assertEqual(json.loads(result.output)['missing_count'], 0)
+                self.assertEqual([call.kwargs['params'].get('last_appid') for call in request.call_args_list],
+                                 [None, 20] * 3)
+
+            with closing(sqlite3.connect(db)) as conn:
+                self.assertEqual(sqlite_helpers.get_known_appids(conn), [10, 20, 30, 40])
+                self.assertEqual(conn.execute('SELECT count(*) FROM appreviews').fetchone()[0], 0)
+
+    def test_invalid_continuation_does_not_return_a_partial_list(self):
+        page = {'response': {'apps': [{'appid': 10, 'name': 'First'}],
+                             'have_more_results': True, 'last_appid': 10}}
+        with patch.object(steamapi, 'call_api', side_effect=[page, page]):
+            with self.assertRaisesRegex(steamapi.AppListError, 'pagination did not advance'):
+                steamapi.get_game_list('test')
+
     def test_app_list_failure_does_not_log_the_key(self):
         secret = 'fixture-key-not-for-logs'
         response = Mock(status_code=403)
