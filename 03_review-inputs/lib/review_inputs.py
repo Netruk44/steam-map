@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Approved, incremental input policy. Raw reviews and segmentation offsets stay immutable."""
-import argparse
-from contextlib import closing
+from contextlib import closing, ExitStack
 import json
 from pathlib import Path
 import time
+import unicodedata
+import zlib
 from tqdm import tqdm
 from common import connect,digest,dumps,invalidate_game,meta,put,save,stage,writer,Progress
 
@@ -121,9 +122,51 @@ def process_pending(db,run,active,batch_size=500):
     return counts
 
 
-def reconcile(run):
-    """Preflight/explicit preparation step; does not enable unconfigured policies."""
+def register_defaults(run):
+    """Record the built-in policies without replacing existing policy identities."""
+    from compression_rule import record as compression_config
+    from token_density_inputs import configuration as density_configuration
+
+    keys = ('compression_policy', 'input_policy', 'token_density_policy')
+    with closing(connect(run, readonly=True)) as db:
+        if all(meta(db, key) is not None for key in keys):
+            return
+    with ExitStack() as stack:
+        for lock in ('compression-policy', 'input-policy', 'token-density-policy'):
+            stack.enter_context(writer(run, lock))
+        db = stack.enter_context(closing(connect(run)))
+        existing = {key: meta(db, key) for key in keys}
+        if all(policy is not None for policy in existing.values()):
+            return
+        if (unicodedata.unidata_version, zlib.ZLIB_RUNTIME_VERSION) != ('13.0.0', '1.2.12'):
+            raise ValueError('Default input policies require Unicode 13.0.0 and zlib 1.2.12; use the stage 03 environment')
+        unicode_config = configuration()
+        _, density_config = density_configuration(db, run)
+        configs = {
+            'compression_policy': compression_config(),
+            'input_policy': unicode_config,
+            'token_density_policy': {**density_config,
+                'sanitizer_policy_sha256': digest(dumps(unicode_config))},
+        }
+        for key, policy in existing.items():
+            if policy is not None and policy['config'] != configs[key]:
+                raise ValueError(f'Recorded {key} differs from the built-in policy/runtime; explicit migration required')
+        with db:
+            for key, config in configs.items():
+                if existing[key] is not None:
+                    continue
+                encoded = dumps(config)
+                checksum = digest(encoded)
+                db.execute('INSERT OR IGNORE INTO input_policies(sha,config) VALUES (?,?)', (checksum, encoded))
+                policy_id = db.execute('SELECT id FROM input_policies WHERE sha=?', (checksum,)).fetchone()[0]
+                put(db, key, {'id': policy_id, 'sha': checksum, 'config': config})
+
+
+def reconcile(run, *, apply_defaults=False):
+    """Apply versioned input policies; production stage entry points use all defaults."""
     from compression_inputs import reconcile as compression_reconcile
+    if apply_defaults:
+        register_defaults(run)
     compression_reconcile(run)
     with closing(connect(run,readonly=True)) as check:
         active=active_policy(check)
@@ -139,7 +182,5 @@ def reconcile(run):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--run',required=True,type=Path)
-    args=parser.parse_args()
-    print(dumps(reconcile(args.run)))
+    from preflight import main
+    main()

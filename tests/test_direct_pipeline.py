@@ -249,8 +249,7 @@ class DirectPipelineTests(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec('regex'),'Policy integration requires the Unicode environment')
     def test_direct_policy_order_sanitization_and_reversible_restore(self):
-        import review_inputs,compression_rule,token_density_rule
-        from common import put,dumps
+        import review_inputs,token_density_rule
         from quarantine import apply_panel
         rng=random.Random(0)
         art='\n'.join(''.join(chr(0x2800+rng.randrange(256)) for _ in range(100)) for _ in range(4))
@@ -260,21 +259,21 @@ class DirectPipelineTests(unittest.TestCase):
             raw.executemany('INSERT INTO appreviews(recommendationid,appid,review) VALUES(?,?,?)',
                 [(12,1,'abcd '*400),(13,1,marked),(22,2,art),(23,2,density)])
         raw.close();database.reconcile(self.path)
-        def activate(db,key,config):
-            checksum=digest(dumps(config))
-            db.execute('INSERT INTO input_policies(sha,config) VALUES(?,?)',(checksum,dumps(config)))
-            identity=db.execute('SELECT id FROM input_policies WHERE sha=?',(checksum,)).fetchone()[0]
-            active={'id':identity,'sha':checksum,'config':config};put(db,key,active)
-            return active
         provenance={'model_name':'fixture','resolved_revision':'fixed','tokenizer_sha256':'fixed'}
-        with closing(connect(self.work)) as db:
-            unicode=activate(db,'input_policy',review_inputs.configuration())
-            activate(db,'compression_policy',compression_rule.record())
-            config=token_density_rule.record(provenance,unicode['sha'])
-            activate(db,'token_density_policy',config);db.commit()
-        with patch('token_density_inputs.configuration',return_value=(Tokenizer(),config)):
-            review_inputs.reconcile(self.work)
-            review_inputs.reconcile(self.work)
+        def density_config(db, run):
+            return Tokenizer(), token_density_rule.record(provenance, (meta(db,'input_policy') or {}).get('sha'))
+
+        with patch('token_density_inputs.configuration',side_effect=density_config), \
+             patch('review_inputs.unicodedata.unidata_version','13.0.0'), \
+             patch('review_inputs.zlib.ZLIB_RUNTIME_VERSION','1.2.12'):
+            review_inputs.reconcile(self.work,apply_defaults=True)
+            with closing(connect(self.work,readonly=True)) as db:
+                policies={key:meta(db,key) for key in ('compression_policy','input_policy','token_density_policy')}
+                self.assertTrue(all(policies.values()))
+                self.assertEqual(policies['token_density_policy']['config']['sanitizer_policy_sha256'],policies['input_policy']['sha'])
+            self.assertEqual(review_inputs.reconcile(self.work,apply_defaults=True)['checked_reviews'],0)
+            with closing(connect(self.work,readonly=True)) as db:
+                self.assertEqual(policies,{key:meta(db,key) for key in policies})
         with closing(connect(self.work)) as db:
             excluded={r[0] for r in db.execute('SELECT review_id FROM review_quarantine')}
             self.assertEqual(excluded,{'1-12','2-22','2-23'})
@@ -284,8 +283,10 @@ class DirectPipelineTests(unittest.TestCase):
             checksum=db.execute('SELECT sha FROM reviews WHERE id="1-12"').fetchone()[0]
         panel=self.root/'restore.jsonl';panel.write_text(json.dumps({'id':'1-12','text_sha256':checksum})+'\n')
         apply_panel(self.work,panel,'Fixture explicit restore','restore')
-        with patch('token_density_inputs.configuration',return_value=(Tokenizer(),config)):
-            review_inputs.reconcile(self.work)
+        with patch('token_density_inputs.configuration',side_effect=density_config), \
+             patch('review_inputs.unicodedata.unidata_version','13.0.0'), \
+             patch('review_inputs.zlib.ZLIB_RUNTIME_VERSION','1.2.12'):
+            review_inputs.reconcile(self.work,apply_defaults=True)
         with closing(connect(self.work)) as db:
             self.assertIsNotNone(db.execute('SELECT 1 FROM primary_reviews WHERE id="1-12"').fetchone())
             self.assertEqual(db.execute('SELECT COUNT(*) FROM review_input_allow WHERE review_id="1-12"').fetchone()[0],3)

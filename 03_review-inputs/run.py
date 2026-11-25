@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""prepare-inputs on an explicit processing DB."""
+"""Prepare review inputs, optionally with diagnostic reports."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))

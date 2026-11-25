@@ -13,7 +13,7 @@ Follow the default setup guidance: run the provided setup shell script.
 01_gamedataset/setup.sh --online
 ```
 
-## Running the collector
+## Running the Collector
 
 The collector requires you to have a Steam API key set as `STEAM_API_KEY` in
 your environment, or provided as an argument with `--api-key`.

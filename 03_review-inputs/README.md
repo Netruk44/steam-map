@@ -1,4 +1,118 @@
 
+# User Review Preparation
+
+This stage reviews and sanitizes the fetched Steam user reviews.
+
+Steam user reviews can be off-topic a lot of the time. To the embedding model
+this noise looks very similar to other noise which exists on other games. And
+so this unrelated noise becomes a shared connection between these two games.
+This affects the final map by causing seemingly unrelated games to be placed
+near each other.
+
+The goal of this step is to fix this issue by attempting to remove the most
+problematic noise from the review set.
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+03_review-inputs/setup.sh --online
+```
+
+## Running the Preparation
+
+```sh
+03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
+```
+
+### Useful Arguments
+
+By default, this stage performs all its work automatically. No additional
+arguments are necessary.
+
+#### Miscellaneous Arguments
+
+|Argument | Purpose |
+|---------|---------|
+|`--reports <all/quality/context>` | Generate reports about potentially problematic reviews (See [Additional Manual Investigation and Quarantining](#additional-manual-investigation-and-quarantining)) |
+|`--reports` | Alias for `--reports all` |
+|`--include-quarantined` | (Only used when generating reports) Include already quarantined reviews in the report output |
+|`--quality-output <directory>` | (Optional, Only used when generating `quality` report) Place quality report output at the specified location. |
+|`--quality-batch-size <size>` | (Default: 1000, Only used when generating `quality` report) Fetches this many rows from the database at one time to process.
+
+## Checks Performed
+
+Currently, this stage performs the following checks and resolutions to the
+input user reviews.
+
+### Compression Check
+
+Reviews at least 1024 characters long get compressed with zlib to see if they
+can be compressed down to under 10% of their original length. 
+Heavily-compressible reviews are marked for quarantine, and are not used.
+
+The intent of this filter is to remove reviews which contain a short amount of
+text which has been copy/pasted to fill up as much space as possible. The
+length requirement is because compression of a small amount of data is not a
+very reliable signal (and also because short reviews are usually not that
+influential to the final embedding)
+
+### Unicode and Non-Word Text Check
+
+Scan the review text for non-word characters (emoji, braille images) and
+compare the count of characters which could conceivably appear in a word in any
+known language. Reviews which are over 75% non-word characters are marked for
+quarantine. Reviews may be sanitized if they contain known text decorations
+(such as stacked accents).
+
+The intent of this filter is to remove reviews which paint a picture with
+emoji, braille, or other things which an embedding model can't easily
+understand (while also looking very similar to each other). This stage also
+filters out binary data from reviews such as a PNG pasted into a review as
+raw text.
+
+### Token Density Check
+
+The embedding model's tokenizer is used to compare the UTF-8 byte count of the
+review to its token count. If the review token count is greater than 50% of the
+review's byte count, it is marked for quarantine.
+
+The intent of this filter is to remove unknown language the embedding model
+almost certainly wasn't trained on from the embedding process, as well as to
+remove reviews which contain a mix of actual text and non-review text (such as
+tables of data, stack traces, and crash dumps)
+
+## Additional Manual Investigation and Quarantining
+
+An optional step you can take to further clean out the review dataset is to use
+the argument `--report` when using the `run.py` script.
+
+By default, this argument will produce reports for potentially problematic
+reviews which have not yet been quarantined or sanitized.
+
+`--report context` reports reviews which don't fit into the model's allotted
+context size.
+
+`--report quality` reports reviews which may contain excessive Unicode markup.
+
+Reports are written in a `.work` directory next to the supplied database file.
+For example, for a database named `working.db`, reports would be written to the
+directory `.working.db.work/`
+
+Each report generates a `.jsonl` file with the found potentially problematic
+reviews. You should use the HTML viewer to review the found reviews and create
+a separate `reviewed.jsonl` file to mark which reviews you want to quarantine.
+Then, use `quarantine.py apply` to apply the quarantine of your selected
+reviews.
+
+To restore quarantined reviews, you can create a similar `.jsonl` file and use
+`quarantine.py restore` to restore the listed reviews. To uncover reviews which
+have been quarantined, you can use `run.py --report --include-quarantined` to
+generate reports which include already-quarantined reviews.
+
+<!-- TODO: Remove everything after this point-->
+---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 

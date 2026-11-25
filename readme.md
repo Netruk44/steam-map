@@ -91,6 +91,8 @@ python3 tools/refresh_source.py --db "$DB" --source-db "$SOURCE"
 This will update the working database with all new and modified data from the
 source.
 
+#### Starting a Refresh
+
 In the future, you can refresh the working database from its original source by
 running the `refresh_source` script again (`--source-db` isn't required on
 future refresh runs):
@@ -210,6 +212,33 @@ flowchart LR
 06--Store Definitions-->08[08_map-export]
 07--User Reviews-->08
 ```
+
+### Example refresh cycle
+<!-- TODO: Review/revise commands -->
+These are the configurations/arguments which perform best on my own machine.
+
+(This section is mostly for my own use, anyway.)
+
+```sh
+DB=datasets/my-db/working.db
+MAP_OUTPUT=datasets/my-db/map
+
+python3 tools/refresh_source.py --db "$DB"
+# or (if venv with tqdm is manually created)
+# tools/.venv/bin/python3 tools/refresh_source.py --db "$DB"
+03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
+04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 2 --batch-size 2
+04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
+05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB"
+08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output "$MAP_OUTPUT" --neighbors 500 --repulsion 8 --deployment-bundle deploy.tar.gz --settings 08_map-export/settings.json --datasets reviews combined
+
+python3 tools/status.py --db "$DB"
+```
+
+
 
 ## Overview of other directories
 

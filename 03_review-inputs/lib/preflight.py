@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Input-quality/context reports and active approved input checks before segmentation."""
+"""Prepare reviews for segmentation and optionally write diagnostic reports."""
 import argparse
 from pathlib import Path
 import sys
@@ -47,22 +47,30 @@ def preflight(run, include_quarantined=False):
         print('A long whole review may fit after segmentation. No-candidate/zero-token cases require an explicit policy decision; no source is dropped.')
 
 
-if __name__ == '__main__':
+def main(*, default_reports=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--include-quarantined',action='store_true',help='Include already quarantined versions; quality and context reports use separate all-source outputs')
-    p.add_argument('--checks',choices=['all','quality','context'],default='all',
-                   help='Default all; quality report skips context tokenization; active approved checks run first, without model weights')
+    p.add_argument('--reports', '--checks', nargs='?', const='all', choices=['all','quality','context'],
+                   default=default_reports,
+                   help='Also write diagnostic reports after applying the policies; --reports alone writes both')
     p.add_argument('--quality-output',type=Path,help='Default RUN/input-quality-audit (or -all)')
     p.add_argument('--quality-batch-size',type=int,default=1000,help='Bounded source read/cache checkpoint size')
     a=p.parse_args()
     if a.quality_batch_size < 1:
         p.error('quality-batch-size must be positive')
-    # Apply only already-approved policies; unconfigured datasets remain report-only.
+    if a.reports is None and (a.include_quarantined or a.quality_output is not None or a.quality_batch_size != 1000):
+        p.error('Report options require --reports')
     from review_inputs import reconcile
-    reconcile(a.run)
-    if a.checks in ['all','quality']:
+    result = reconcile(a.run, apply_defaults=True)
+    if a.reports is None:
+        print(dumps(result))
+    if a.reports in ['all','quality']:
         from quality_audit import audit
         audit(a.run,a.include_quarantined,a.quality_output,a.quality_batch_size)
-    if a.checks in ['all','context']:
+    if a.reports in ['all','context']:
         preflight(a.run,a.include_quarantined)
+
+
+if __name__ == '__main__':
+    main(default_reports='all')

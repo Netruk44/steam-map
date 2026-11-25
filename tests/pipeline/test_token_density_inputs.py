@@ -138,7 +138,10 @@ class DensityTests(unittest.TestCase):
         self.assertEqual(self.run_check()['quarantined_reviews'],1)
 
     def test_preflight_applies_standing_checks_before_the_report(self):
-        self.prepare();self.run_check(True)
+        from review_inputs import reconcile as prepare_inputs
+        self.prepare()
+        with patch('token_density_inputs.configuration',side_effect=configuration):
+            prepare_inputs(self.run,apply_defaults=True)
         self.edit_source(lambda db:db.execute('INSERT INTO appreviews VALUES (1001,3,?)',(self.bad+' new',)))
         synchronize(self.source,self.run)
         reported=[]
