@@ -35,7 +35,7 @@ The first pass is performed by a lightweight mixture-of-experts model (`moe`):
 `Qwen3.6-35B-A3B`. The quantized MLX model `mlx-community/Qwen3.6-35B-A3B-4bit`
 is the exact variant which is used.
 
-### Optional Second Pass - 
+### Optional Second Pass - Qwen3.8-27B
 
 ```sh
 04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
@@ -60,7 +60,7 @@ was deemed too expensive to run on the entire dataset.
 |`--batch-size <1/2/4/8/16>` | The number of reviews to process in each thread's batch. First-pass only. |
 |`--memory-gib <size>` | (Default: `72`) MLX memory limit (in GiB). |
 
-### Miscellaneous Arguments
+#### Miscellaneous Arguments
 
 |Argument | Purpose |
 |---------|---------|
@@ -68,6 +68,88 @@ was deemed too expensive to run on the entire dataset.
 | `--retry-errors` | Retry reviews marked `failed` by a previous run. |
 | `--work-dir <DIR>` | The working directory for processing. (Default: Next to the database in a hidden `.work` directory.) |
 | `--retries <NUM>` | (Default: 2) The number of times to retry using the `moe` model when it provides a suspicious result. |
+
+#### Rarely-Used Arguments
+
+|Argument | Purpose |
+|---------|---------|
+|`--save-traces` | **Warning: Large amounts of storage required!** Persist prompt tokens and decode traces to disk for debugging. |
+|`--target-mode <global/length>` | (Default: `global`) Controls the method for evaluating results from segmenting model. `global` uses the pre-determined reference split rate across all reviews. `length` accounts for review token count. |
+|`--relative-tolerance <NUM>` | (Default: 0.75) Tolerance for identifying suspicious segmenting results, allow a difference of `<n>` (* 100) percent from the expected split count. |
+|`--absolute-tolerance <NUM>` | (Default: 2) Tolerance for identifying suspicious segmenting results, allow a difference of `n` splits from the expected amount. |
+|`--execution <baseline/prefix/prefix-retry>` | (Default: `prefix`) Only used when `workers` and `batch-size` are 1 (mainly on the `27b` resolution pass). See the [Execution Settings](#execution-settings) section for more details. |
+
+## Segmentation Checks
+
+The results provided by the models are compared against expected values to
+determine whether the results are approved are retried. Each review receives up
+to `--retries` + 1 attempts with the `moe` model. If the results are still
+outside of the expected range, the review is flagged for follow-up with the
+`27b` model. 
+
+Rejected results are **not** removed from the processing pipeline. They are
+only marked for further (optional) revision and follow-up. If this is not done,
+the results are used as-is.
+
+On the first attempt with the `moe` model, a temperature setting of 0 is used.
+On subsequent retries, a temperature of `0.7` is used, with a different seed
+for each retry.
+
+During initial development, benchmark segmentation split counts were gathered
+using the larger models to determine an average expected count of splits. These
+reference results are then used to compare the results from the `moe` model to
+ensure that its results don't lie too far outside of the expected range.
+
+The `--target-mode` argument can be used to control how the expected count is
+calculated. With `--target-mode` set to `global`, then the expected count is 
+21.6% of the review's candidate split locations. With a `length` target mode,
+the target percentage is based off the review's length:
+
+| Review length | Target % |
+|----|-----|
+|0-31 tokens| 8.6% |
+|32-127 tokens| 29.1%|
+|128-511 tokens| 27.5%|
+|512+ tokens| 16.6%|
+
+The tolerance of these checks can be modified with the `--relative-tolerance`
+and `--absolute-tolerance` arguments. The script compares the number of splits
+the model found with the number of splits from the reference data. If the count
+is "close enough", then it is accepted without retrying.
+
+"Close enough" uses whichever allowance is larger. For example, with default
+arguments:
+- `--absolute-tolerance 2` - Allow a difference of 2 splits
+- `--relative-tolerance 0.75` - Allow a difference of 75% of the expected split count.
+
+In other words:
+- For an expected split count of `2`:
+  - Allowed: `max(2, 0.75 * 2) = 2`
+  - Counts between 0-4 are accepted.
+- For an expected split count of `8`:
+  - Allowed: `max(2, 0.75 * 8) = 6`
+  - Counts between 2-14 are accepted.
+
+## Execution Settings
+
+The `--execution` argument controls what data gets cached and re-used between
+embedding runs. When `workers` or `batch-size` is greater than 1, this option
+is ignored, and `prefix-retry` is always used.
+
+The `baseline` option caches nothing, and re-processes the complete prompt for
+every review. 
+
+In `prefix` mode, the shared prompt prefix is first cached and then re-used for
+every review processed. Review-specific text is re-processed on every retry.
+
+In `prefix-retry` mode, a review cache is created so that if a review needs to
+be retried, it already exists in memory. Each retry generates its own answer.
+
+`prefix` mode is the default to help speed up the `27b` resolution step. This
+step is always performed serially. The retry cache is not used because this
+step does not perform retries.
+
+Testing was performed to ensure that the results are not affected by the cache.
 
 <!-- TODO: Remove everything after this point -->
 ------------------

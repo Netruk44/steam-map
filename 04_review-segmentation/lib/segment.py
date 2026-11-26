@@ -175,7 +175,7 @@ def run(args, second_pass=False):
             return
         with stage(db, run, 'resolve' if second_pass else 'segmentation'):
             generator = Generator(run, load_backend(run, record, args.memory_gib))
-            execution = getattr(args, 'execution', 'baseline')
+            execution = getattr(args, 'execution', 'prefix')
             execution_record = {'mode': 'baseline', 'implementation_sha256': recipe.get('sampler_sha256')}
             if batched:
                 from worker_segmentation import execution_record as worker_execution_record
