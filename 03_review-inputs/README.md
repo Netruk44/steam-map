@@ -39,7 +39,7 @@ arguments are necessary.
 |`--reports` | Alias for `--reports all` |
 |`--include-quarantined` | (Only used when generating reports) Include already quarantined reviews in the report output |
 |`--quality-output <directory>` | (Optional, Only used when generating `quality` report) Place quality report output at the specified location. |
-|`--quality-batch-size <size>` | (Default: 1000, Only used when generating `quality` report) Fetches this many rows from the database at one time to process.
+|`--quality-batch-size <size>` | (Default: 1000, Only used when generating `quality` report) Fetches this many rows from the database at one time to process. |
 
 ## Checks Performed
 

@@ -227,7 +227,7 @@ python3 tools/refresh_source.py --db "$DB"
 # or (if venv with tqdm is manually created)
 # tools/.venv/bin/python3 tools/refresh_source.py --db "$DB"
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
-04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 2 --batch-size 2
+04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 5 --batch-size 4
 04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
 05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
 06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32

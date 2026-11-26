@@ -1,4 +1,76 @@
 
+# Review Segmentation
+
+This stage splits user reviews into multiple parts. This step makes use of a
+local LLM to split the reviews at natural points within the review, keeping
+related statements together as much as possible.
+
+> [!IMPORTANT]
+> This stage has only been tested on Apple Silicon using MLX models and MPS
+> acceleration. 
+>
+> **CUDA support is not tested!**
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+04_review-segmentation/setup.sh --online
+```
+
+## Running the Segmentation
+
+Segmentation is broken into two sections, making use of two different models.
+Only the first pass is required.
+
+### First Pass - Qwen3.6-35B-A3B
+
+```sh
+04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 5 --batch-size 4
+```
+> *(Worker and batch count optimized for M5 Ultra Studio)*
+
+The first pass is performed by a lightweight mixture-of-experts model (`moe`): 
+`Qwen3.6-35B-A3B`. The quantized MLX model `mlx-community/Qwen3.6-35B-A3B-4bit`
+is the exact variant which is used.
+
+### Optional Second Pass - 
+
+```sh
+04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
+```
+
+When the first pass produces a suspicious result (e.g. no breaks at all), it
+flags the review for follow-up with a second, dense model (`27b`):
+`Qwen3.8-27B`. The pipeline uses the quantized MLX model 
+`mlx-community/Qwen3.8-27B-4bit`.
+
+This stage is optional to run, reviews can be used without the resolution step.
+
+In testing, the dense 27b model performed better at the segmentation task, but
+was deemed too expensive to run on the entire dataset.
+
+### Useful Arguments
+
+
+|Argument | Purpose |
+|---------|---------|
+|`--workers <1-8>` | The number of threads to use while running the `moe` step. Each thread references the same model in memory. First-pass only. |
+|`--batch-size <1/2/4/8/16>` | The number of reviews to process in each thread's batch. First-pass only. |
+|`--memory-gib <size>` | (Default: `72`) MLX memory limit (in GiB). |
+
+### Miscellaneous Arguments
+
+|Argument | Purpose |
+|---------|---------|
+| `--checkpoint-dir <DIR>` | Override the location of the MoE model checkpoint. |
+| `--retry-errors` | Retry reviews marked `failed` by a previous run. |
+| `--work-dir <DIR>` | The working directory for processing. (Default: Next to the database in a hidden `.work` directory.) |
+| `--retries <NUM>` | (Default: 2) The number of times to retry using the `moe` model when it provides a suspicious result. |
+
+<!-- TODO: Remove everything after this point -->
+------------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 
