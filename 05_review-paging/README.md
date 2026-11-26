@@ -1,4 +1,52 @@
 
+# Review Snippet Pages
+
+This stage creates pages of text that get fed into the embedding model. It
+consumes the suggested splits from stage 04 to create a collection of (roughly)
+512 token pages. Review snippets are randomly shuffled before being placed into
+pages.
+
+This stage exists to help reduce the effects of review length on the final
+embedding output. Embeddings strongly encode the length of text contained
+within them. This length representation can be so strong that it completely
+overrides what the user wrote inside the review, causing games to be placed
+near each other solely on the basis that their reviews tend to be long.
+
+512 token pages were chosen because they performed the best in preliminary
+evaluations.
+
+This stage also performs cleanup of stale embeddings when pages change as a
+result of changes in previous stages. When a page embedding references a page
+which is no longer active, it gets removed as part of this step.
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+05_review-paging/setup.sh --online
+```
+
+## Creating the Pages
+
+```sh
+05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
+```
+
+2 workers performed best on an M5 Ultra Mac Studio. Higher workers may perform
+better on a weaker CPU with over 2 cores.
+
+### Useful Arguments
+
+|Argument | Purpose |
+|---------|---------|
+|`--workers <1-8>` | Controls the number of CPU threads used to page reviews. |
+|`--target <512/1024/2048/4096/8192>` | (Default: 512) Controls the desired page size. |
+|`--keep-unused-vectors` | Don't remove unused page vectors as part of a successful run. |
+|`--seed <NUM>` | Use the specified seed for shuffling review snippets.
+
+<!-- TODO: Remove everything after this point -->
+--------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 

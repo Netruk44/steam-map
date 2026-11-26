@@ -53,7 +53,6 @@ was deemed too expensive to run on the entire dataset.
 
 ### Useful Arguments
 
-
 |Argument | Purpose |
 |---------|---------|
 |`--workers <1-8>` | The number of threads to use while running the `moe` step. Each thread references the same model in memory. First-pass only. |

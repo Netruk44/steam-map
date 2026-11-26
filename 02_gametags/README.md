@@ -14,7 +14,7 @@ Follow the default setup guidance: run the provided setup shell script.
 ## Running the collector
 
 ```sh
-02_gametags/.venv/bin/python 02_gametags/run.py --db datasets/source/source.db
+02_gametags/.venv/bin/python 02_gametags/run.py --db "$DB"
 ```
 
 ### Useful Arguments

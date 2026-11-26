@@ -22,7 +22,7 @@ your environment, or provided as an argument with `--api-key`.
 export STEAM_API_KEY=ABC123
 # or `source 01_gamedataset/.env` if you've created one
 
-01_gamedataset/.venv/bin/python 01_gamedataset/run.py --db datasets/source/source.db
+01_gamedataset/.venv/bin/python 01_gamedataset/run.py --db "$DB"
 ```
 
 ### Useful Arguments
