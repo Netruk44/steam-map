@@ -9,9 +9,9 @@ ROOT=Path(__file__).resolve().parents[1]
 STAGES={
  '03_review-inputs': 'review_inputs preflight quarantine activate_inputs approve_compression input_quality compression_inputs compression_rule token_density_inputs token_density_rule quality_audit quality_report compression_audit compression_report audit_context_risks'.split(),
  '04_review-segmentation':'segment resolve apply_overrides inference fast_inference batch_inference worker_segmentation'.split(),
- '05_review-paging':'pack packing_workers prune_vectors'.split(),
- '06_embeddingdataset':'embed page_embedding embedding_process'.split(),
- '07_review-aggregation':'pool neighbors'.split(),
+ '05_paging':'pack packing_workers prune_vectors'.split(),
+ '06_embedding':'embed page_embedding embedding_process'.split(),
+ '07_aggregation':'pool neighbors'.split(),
  '08_map-export':'export_map map_projection'.split(),
 }
 ARCHIVES={

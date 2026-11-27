@@ -1,16 +1,17 @@
 """Prepare store pages and adopt exact one-page legacy embeddings."""
 from bisect import bisect_right
 from contextlib import ExitStack
+from pathlib import Path
 import re
 
 from tqdm import tqdm
 
-from common import GAME_PREDICATE, REPO, check_vectors, digest, meta, put, table_exists, writer
+from common import GAME_PREDICATE, check_vectors, digest, meta, put, table_exists, writer
 from page_template import choose_local
 from shared.store_embeddings import TEMPLATE, description_text, ensure_store_page_schema, recipe_sha
 
 
-TEMPLATE_PATH = REPO / '05_review-paging' / 'store-template.txt'
+TEMPLATE_PATH = Path(__file__).resolve().parents[1] / 'store-template.txt'
 
 
 def description_pages(text, template, model):

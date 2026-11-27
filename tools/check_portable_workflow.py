@@ -43,7 +43,8 @@ def main():
         dst.commit()
     events=[]
     def run(stage,path,*flags):
-        command=[str(REPOSITORY/stage/'.venv/bin/python'),str(REPOSITORY/stage/'run.py'),'--db',str(path),*flags]
+        entrypoint = 'embed_reviews.py' if stage == '06_embedding' else 'run.py'
+        command=[str(REPOSITORY/stage/'.venv/bin/python'),str(REPOSITORY/stage/entrypoint),'--db',str(path),*flags]
         started=time.monotonic();subprocess.run(command,cwd=REPOSITORY,check=True)
         # Each handoff is serial: publish a closed standalone file. This also
         # avoids read-only WAL-sidecar creation across the two local runtimes
@@ -59,17 +60,17 @@ def main():
     # Only the committed SQLite file crosses each handoff. No work/assets cache
     # is copied. Backup publishes a closed DELETE-journal standalone file.
     transferred=away/'gpu-work.db';backup_catalogue(initial,transferred)
-    run('05_review-paging',transferred,'--workers','2','--keep-unused-vectors')
-    run('06_embeddingdataset',transferred,'--batch-size','2','--memory-gib','24')
-    run('07_review-aggregation',transferred)
+    run('05_paging',transferred,'--workers','2','--keep-unused-vectors')
+    run('06_embedding',transferred,'--batch-size','2','--memory-gib','24')
+    run('07_aggregation',transferred)
     destination=returned/'resumed-under-another-name.db';backup_catalogue(transferred,destination)
     def state():
         with closing(database.connect(destination,readonly=True)) as db:
             return {table:[hashlib.sha256(repr(tuple(r)).encode()).hexdigest() for r in db.execute('SELECT * FROM '+table+' ORDER BY 1')]
                 for table in ['attempts','segments','pages','vectors','profiles']}
     before=state()
-    for stage in ['04_review-segmentation','05_review-paging','06_embeddingdataset','07_review-aggregation']:
-        run(stage,destination,*(['--keep-unused-vectors'] if stage=='05_review-paging' else []))
+    for stage in ['04_review-segmentation','05_paging','06_embedding','07_aggregation']:
+        run(stage,destination,*(['--keep-unused-vectors'] if stage=='05_paging' else []))
     if state()!=before:raise ValueError('Returned no-op changed compatible records')
     output=workspace/'map'
     run('08_map-export',destination,'--output',str(output),'--seeds','0','--neighbors','2','--epochs','10')

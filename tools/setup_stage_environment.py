@@ -15,9 +15,9 @@ PYTHON_VERSIONS = {
     '02_gametags': '3.9.6',
     '03_review-inputs': '3.9.6',
     '04_review-segmentation': '3.12.15',
-    '05_review-paging': '3.9.6',
-    '06_embeddingdataset': '3.9.6',
-    '07_review-aggregation': '3.12.15',
+    '05_paging': '3.9.6',
+    '06_embedding': '3.9.6',
+    '07_aggregation': '3.12.15',
     '08_map-export': '3.12.15',
 }
 

@@ -22,7 +22,7 @@ def main():
     if (ROOT/'docs/2026/cleanup/layout-validation.json').exists():
         raise ValueError('Layout already applied; retain its original move/validation records')
     if json.loads(args.validation.read_text()).get('status')!='complete':raise ValueError('Completed catalogue parity report required')
-    for stage in ['02_gametags','03_review-inputs','04_review-segmentation','05_review-paging','06_embeddingdataset','07_review-aggregation','08_map-export']:
+    for stage in ['02_gametags','03_review-inputs','04_review-segmentation','05_paging','06_embedding','07_aggregation','08_map-export']:
         if not (ROOT/stage/'.venv/bin/python').exists():raise ValueError('Prepare final-path environment first: '+stage)
     tracked=manifest()
     rows=[]

@@ -6,6 +6,10 @@ before and after the move. Active adapters/tests/docs were then updated separate
 The machine-readable [move manifest](move-manifest.json) records old/new paths.
 The complete local ignored-file manifest is `.private/cleanup-file-moves.json`.
 
+The current stage paths are `05_paging`, `06_embedding`, and `07_aggregation`.
+The tracked move manifest points to those paths for historical replay. Earlier
+validation reports retain the names in use when they were recorded.
+
 | Former path | Current home |
 | --- | --- |
 | `01_gamedataset` | `run.py` remains the entry point, helpers are in `lib/`, and `setup.sh` replaces `init.sh`. The notebook is under `experiments/2025/notebooks/01_gamedataset`. |

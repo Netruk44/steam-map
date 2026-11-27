@@ -24,6 +24,9 @@ Expect this stage to take **less than an hour**.
 
 ## Setup
 
+<!-- Path update after the stage rename: replace `05_review-paging` with
+`05_paging` in the examples below. -->
+
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh

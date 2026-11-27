@@ -13,6 +13,9 @@ Expect this stage to take approximately **3 weeks**.
 
 ## Setup
 
+<!-- Path update after the stage rename: use `06_embedding`, `05_paging`, and
+`07_aggregation` in place of their previous directory names. -->
+
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh

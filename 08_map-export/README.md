@@ -29,9 +29,9 @@ No model weights are required. The local environment uses Python 3.12.15.
 ```sh
 DB=datasets/2026-mid-refresh/source.db
 # Prepare, embed, and pool missing/changed store descriptions:
-05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --source store
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --memory-gib 24
-07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB" --source store
+05_paging/.venv/bin/python 05_paging/run.py --db "$DB" --source store
+06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --memory-gib 24
+07_aggregation/.venv/bin/python 07_aggregation/run.py --db "$DB" --source store
 08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" \
   --settings 08_map-export/settings.json \
   --output datasets/2026-mid-refresh/map-variants --seeds 0 1 2 --neighbors 100

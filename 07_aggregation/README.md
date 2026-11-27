@@ -5,8 +5,8 @@
 # Pool available game profiles
 
 ```sh
-07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db FILE
-07_review-aggregation/.venv/bin/python 07_review-aggregation/neighbors.py --db FILE --help
+07_aggregation/.venv/bin/python 07_aggregation/run.py --db FILE
+07_aggregation/.venv/bin/python 07_aggregation/neighbors.py --db FILE --help
 ```
 
 Pooling creates separate review and store-description profiles from currently
@@ -19,7 +19,7 @@ No model weights are required. The local environment uses Python 3.12.15 / NumPy
 ## Setup and storage
 
 Run from the repository root with this stage's own `.venv/bin/python`.
-Run `./07_review-aggregation/setup.sh --online` to set up this stage.
+Run `./07_aggregation/setup.sh --online` to set up this stage.
 For a new `.venv`, `uv` selects CPython 3.12.15 and downloads it if needed.
 An existing `.venv` is reused. Omit `--online` for offline setup;
 `--cache-dir` and `--wheel-dir` can point to prepared package caches.

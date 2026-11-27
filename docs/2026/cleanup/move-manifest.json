@@ -1931,12 +1931,12 @@
   },
   {
     "old": "13_review-pipeline/embed.py",
-    "new": "06_embeddingdataset/lib/embed.py",
+    "new": "06_embedding/lib/embed.py",
     "deferred": false
   },
   {
     "old": "13_review-pipeline/embedding_process.py",
-    "new": "06_embeddingdataset/lib/embedding_process.py",
+    "new": "06_embedding/lib/embedding_process.py",
     "deferred": false
   },
   {
@@ -1971,27 +1971,27 @@
   },
   {
     "old": "13_review-pipeline/neighbors.py",
-    "new": "07_review-aggregation/lib/neighbors.py",
+    "new": "07_aggregation/lib/neighbors.py",
     "deferred": false
   },
   {
     "old": "13_review-pipeline/pack.py",
-    "new": "05_review-paging/lib/pack.py",
+    "new": "05_paging/lib/pack.py",
     "deferred": false
   },
   {
     "old": "13_review-pipeline/packing_workers.py",
-    "new": "05_review-paging/lib/packing_workers.py",
+    "new": "05_paging/lib/packing_workers.py",
     "deferred": false
   },
   {
     "old": "13_review-pipeline/page_embedding.py",
-    "new": "06_embeddingdataset/lib/page_embedding.py",
+    "new": "06_embedding/lib/page_embedding.py",
     "deferred": false
   },
   {
     "old": "13_review-pipeline/pool.py",
-    "new": "07_review-aggregation/lib/pool.py",
+    "new": "07_aggregation/lib/pool.py",
     "deferred": false
   },
   {
@@ -2021,7 +2021,7 @@
   },
   {
     "old": "13_review-pipeline/prune_vectors.py",
-    "new": "05_review-paging/lib/prune_vectors.py",
+    "new": "05_paging/lib/prune_vectors.py",
     "deferred": false
   },
   {

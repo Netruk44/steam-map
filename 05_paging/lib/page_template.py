@@ -1,15 +1,16 @@
 """Select the review-page template and reset incompatible derived data."""
 from contextlib import ExitStack
+from pathlib import Path
 import sys
 
 from tqdm import tqdm
 
-from common import REPO, digest, meta, put, writer
+from common import digest, meta, put, writer
 from shared.embedding_contract import review_template
 from shared.tokenization import TokenCounts
 
 
-TEMPLATE_PATH = REPO / '05_review-paging' / 'review-template.txt'
+TEMPLATE_PATH = Path(__file__).resolve().parents[1] / 'review-template.txt'
 
 
 def choose_local(path, local, stored, count, *, source='review'):
