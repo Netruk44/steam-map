@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Satisfactory's partial profile and off-topic recipe
 
 2026-11-12. Read-only investigation of Satisfactory appearing near business/food simulators after the recent quarantines. No production policy, source, page, vector, pooled profile or map was modified, and no model inference was run.

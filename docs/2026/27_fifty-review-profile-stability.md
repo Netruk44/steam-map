@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Fifty-review profiles and passage retrieval
 
 The previous experiment used only two or three sources per game. This follow-up freezes 600 primary reviews, 50 for each of the same twelve games, and keeps 44 deliberately selected sources outside game profiles. It compares matched whole reviews and cheap sections, with thinking reserved for eighteen sources selected before inference.

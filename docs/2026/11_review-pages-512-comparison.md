@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Seeded 512-token review pages
 
 Analysis date: October 24, 2026. Follows the [review-only individual-review comparison](10_review-only-embedding-comparison.md) and the [page experiment design](04_local-clustering-path-forward.md).

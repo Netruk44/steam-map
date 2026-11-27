@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Shared-weight segmentation worker experiment
 
 **Later tuning:** the [worker/batch search](50_worker-and-batch-tuning.md) extends the worker range through eight and recommends five workers × batch four on a catalogue-wide sample. The two-worker results below remain the earlier control study.

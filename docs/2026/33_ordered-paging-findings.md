@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Ordered paging: completed comparison
 
 [Open the packing comparison](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/packing-comparison.html) · [Inspect pages and all rankings](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/index.html) · [Verification](../../experiments/2026/ordered-review-paging/outputs/ordered-pages-v1/report/verification.json).

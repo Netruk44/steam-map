@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Spherical mixture weighting on the frozen pilot
 
 Experiment date: October 24, 2026. After inspecting the [12-game objective and reliability panel](05_spherical-kmeans-panel-results.md), the user judged spherical k-means sufficient to try mixture weighting. This advances to the weighting experiment suggested in [the path-forward analysis](04_local-clustering-path-forward.md), using the existing frozen pilot.

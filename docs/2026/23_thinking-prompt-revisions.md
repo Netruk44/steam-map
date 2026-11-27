@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Thinking prompt revisions and the earlier segmentation experiments
 
 Date: 2026-10-28. Both revised Qwen3.8-27B thinking runs completed all 30 reviews with both output methods. All **120 new results** preserve the original source exactly, and their saved traces end reasoning naturally before constrained final generation. The saved system/copy templates match the user's `-revised.txt` and `-revised2.txt` files byte for byte.

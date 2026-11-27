@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # MPS embedding memory growth
 
 Investigation date: October 24, 2026. Triggered by the user's 2,048-review-text-token run with packing seeds 0/1/2, Qwen3-Embedding-4B and a 4,096-token context.

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Approved input policy and sanitized packing
 
 Current workflow update: [document 75](75_preflight-input-preparation.md) consolidates classification in preflight/`review_inputs.py`. Packing and embedding now consume recorded decisions without running classifiers or requiring completed check records. The application evidence below is historical.

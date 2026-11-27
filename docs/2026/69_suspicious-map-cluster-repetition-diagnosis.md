@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Repetition and binary-looking inputs behind the suspicious map cluster
 
 Analyzed 2026-11-12 against `datasets/2026-mid-refresh/outputs/catalogue-v1/plotly-neighbor100-refresh1`: **102,228 games**, UMAP neighbors 100, seeds 0/1/2. Source revision 3, quarantine revision 3: this is the map after the approved Unicode quarantine. No production rows, embeddings, weights or maps were changed; no model was loaded or UMAP refitted.

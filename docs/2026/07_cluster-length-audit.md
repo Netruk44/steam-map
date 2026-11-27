@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Review length is a major organizing signal in the spherical clusters
 
 Audit date: October 24, 2026. The user observed that short positive and negative comments share clusters, particularly with k=4, and asked to inspect this before processing the full catalog. This audit uses the completed [spherical mixture pilot](06_spherical-mixture-weighting.md); no embeddings, memberships, gates or mixture vectors were changed.

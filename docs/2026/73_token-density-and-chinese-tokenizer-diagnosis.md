@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Token density and Chinese tokenizer coverage
 
 2026-11-12. Report-only experiment before repacking and resuming embedding. No new exclusion policy was activated, no production rows were written, and no packing, embedding or map generation was started.

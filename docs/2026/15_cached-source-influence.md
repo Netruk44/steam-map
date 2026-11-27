@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Cached source weighting and influence
 
 Analysis date: October 26, 2026, America/New_York. Implements the first work package in [the post-experiment recommendation](14_after-input-and-page-experiments.md).

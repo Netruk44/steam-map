@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Cross-host segmentation and embedding throughput
 
 The RTX 5090 improves this **serial** workload, but segmentation remains slow enough to dominate a full-catalog run. The optimized CUDA stack is **1.21× the Mac's segmentation throughput** and about **2.85× its embedding throughput**. Kernel optimization adds **1.12× segmentation throughput** over the labeled unoptimized CUDA run. These are measured deployment configurations, not hardware-only comparisons or GPU throughput ceilings.

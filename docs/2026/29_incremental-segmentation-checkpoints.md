@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Full-review checkpoint bottleneck and incremental resume
 
 The all-review run's low aggregate CPU use hid a single-core serialization bottleneck. A bounded live diagnosis found the segmenter using approximately 99% of one CPU core while rewriting an ever-growing results file after every review. Model execution itself remained at essentially the pilot's speed: about 0.77 seconds per fresh review.

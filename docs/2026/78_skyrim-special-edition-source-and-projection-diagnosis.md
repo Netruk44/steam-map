@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Skyrim Special Edition: source skew and lost map neighbors
 
 2026-11-15. Read-only investigation of `datasets/2026-mid-refresh/map`, after the single-database migration. Original Skyrim looks appropriately placed; Special Edition is the suspect placement. No production source, policy, page, embedding, profile or map was changed. No inference was run.

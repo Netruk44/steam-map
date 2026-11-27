@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # 2,048-token review pages versus 512-token pages
 
 Analysis date: October 24, 2026, America/New_York. Follows the [512-token experiment](11_review-pages-512-comparison.md) and [MPS memory diagnosis](12_mps-embedding-memory.md).

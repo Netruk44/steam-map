@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Length correction: removable association, mixed semantic results
 
 [Open the experiment report](../../experiments/2026/length-correction/outputs/length-v1/report/index.html) · [Implementation and reproduction](../../experiments/2026/length-correction/README.md) · [Results JSON](../../experiments/2026/length-correction/outputs/length-v1/analysis/results.json).

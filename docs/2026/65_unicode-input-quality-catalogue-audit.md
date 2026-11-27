@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # First catalogue Unicode input-quality audit
 
 Completed 2026-11-11. The implemented version-one checks are **report only**. No new quarantines, source changes, segmentation, repacking, embedding, pooling, or map generation was performed. The existing embedding process continued independently.

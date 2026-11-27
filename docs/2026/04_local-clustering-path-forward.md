@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Local review clustering: findings and recommended next experiment
 
 Investigation date: October 23, 2026. Follows [03_gta-v-embedding-geometry.md](03_gta-v-embedding-geometry.md) and reviews the implementation in [05_review-aggregation](../../experiments/2026/review-clustering/README.md). The earlier outline remains a historical plan.

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Bounded whole-review and section map comparison
 
 The next experiment moves from twelve-game ranking checks to a broader neighborhood map in `12_plotly-map`. Thinking segmentation is set aside: the preceding eighteen-source comparison changed seven partitions at roughly 94 times the generation cost, without enough reliable benefit to justify scaling it.

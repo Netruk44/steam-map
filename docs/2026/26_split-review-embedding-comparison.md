@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Embedding split reviews and comparing aggregation methods
 
 Date: 2026-10-29. This follows the [fresh-panel ID segmentation experiment](25_fresh-review-id-validation.md) using its frozen outputs. The work now compares representations and game similarities directly, with thinking as the local segmentation candidate and no-thinking as the cheap comparison. No new segmentation inference was needed.

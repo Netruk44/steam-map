@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Local LLM review segmentation: first bounded experiment
 
 Date: 2026-10-26. Both requested approaches are implemented and have processed the [same 30 frozen reviews](../../experiments/2026/segmentation-models/cohorts/real-reviews-30.json), covering 12 games. [Open the completed HTML report](../../experiments/2026/segmentation-models/outputs/llm-qwen35-9b/report/index.html). This is a source-preservation and qualitative feasibility experiment, not a semantic accuracy benchmark or an embedding run.

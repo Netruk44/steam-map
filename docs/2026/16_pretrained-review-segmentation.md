@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Pretrained review segmentation: feasibility and next trial
 
 Research date: October 26, 2026, America/New_York. Follows [the revised experiment direction](14_after-input-and-page-experiments.md) and [cached source-influence results](15_cached-source-influence.md). This is a feasibility review, not a claim that segmentation models have been run on the panel.

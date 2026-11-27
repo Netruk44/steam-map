@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Consolidate input screening in preflight
 
 2026-11-12. The user requested that compressibility, Unicode/sanitization and token-density classification belong to the preflight/input-preparation and quarantine step. Packing and embedding should consume available recorded decisions without initiating classification or requiring completed check records.

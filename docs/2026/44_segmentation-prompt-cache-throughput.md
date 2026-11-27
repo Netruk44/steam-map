@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Segmentation prompt-cache throughput
 
 The local MoE segmentation decoder now has an opt-in `--execution prefix-retry` mode. It avoids repeatedly processing the shared system/example/user-instruction prefix, and avoids processing the same review prompt again during immediate retries. The baseline decoder and semantic recipe remain unchanged.

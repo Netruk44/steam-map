@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Parallel UMAP export on the M5 Ultra
 
 2026-11-14. Implements the user's requested UMAP update, invocation-local neighbor reuse and simultaneous map generation. Exact seeded reproducibility is secondary to producing three useful perspectives and checking local neighborhoods/landmark relationships. Live page embedding remained running throughout the experiment; no review processing or inference configuration was changed.

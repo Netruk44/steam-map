@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Fresh with/without-description comparison
 
 Analysis date: October 24, 2026. This is the matched comparison requested after the fresh with-description control completed. It supersedes the causal interpretation of the earlier [historical-versus-regenerated comparison](08_no-store-description-comparison.md); those earlier observations remain available as descriptive results.

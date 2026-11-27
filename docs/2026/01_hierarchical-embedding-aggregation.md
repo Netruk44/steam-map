@@ -1,6 +1,9 @@
 > ## Note
 > This is a copy of the output from a ChatGPT response. It may contain references to things I said in a previous message which were not copied into this file.
 
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 Yes. Hierarchical aggregation of embeddings is an established research area, and several approaches are directly relevant to your Steam map. What makes your experiment particularly interesting is that you're trying to represent an entire distribution of player opinions as a single point in semantic space.
 
 I agree with your distinction between "games that play similarly" and "games that players talk about similarly." Neither is inherently a better objective. In fact, the latter may be better suited to the data you're collecting.

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Mixed reviews: saved boundaries and preservation direction
 
 2026-11-11. Read-only inspection after the first input-quality audit. No new whole-review or span quarantine, text normalization, repacking, inference, or map change was applied. Existing quarantine row count at inspection: 72.

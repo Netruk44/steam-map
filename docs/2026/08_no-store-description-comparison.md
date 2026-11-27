@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # No-store-description experiment: verification and matched-panel comparison
 
 Analysis date: October 24, 2026. Follows the [cluster-length audit](07_cluster-length-audit.md). The user completed a fresh embedding experiment without the store description and requested verification plus analysis-tool support.

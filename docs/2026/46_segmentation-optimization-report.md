@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Segmentation optimization report
 
 **Subsequent worker experiment:** [two threads sharing one evaluated model](48_shared-weight-worker-experiment.md) improve the tuned batch-8 path by a further 16.2% in the bounded comparison, with unchanged observed outputs. Production integration remains separate.

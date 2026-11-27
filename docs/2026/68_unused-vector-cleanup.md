@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Automatic cleanup of unused page embeddings
 
 Date: 2026-11-11

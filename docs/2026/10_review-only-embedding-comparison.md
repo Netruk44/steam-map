@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Review-only embedding comparison
 
 Analysis date: October 24, 2026. This adds the completed review-only arm to the [fresh description comparison](09_fresh-description-ablation.md).

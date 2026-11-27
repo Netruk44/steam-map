@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Current-prompt Qwen model comparison
 
 The requested comparison is complete: **Qwen3.5-9B** and **Qwen3.6-35B-A3B MoE**, both without thinking, against the saved **Qwen3.8-27B MLX** reference. The MoE is the stronger candidate to investigate next: its primary run is approximately **3× faster than 27B**, with fragmentation diagnostics much closer to 27B than to 9B. It still has meaningful over- and under-segmentation failures. The updated prompt does not resolve the 9B model's recurring extreme fragmentation.

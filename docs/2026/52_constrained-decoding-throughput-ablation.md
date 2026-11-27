@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Constrained decoding and CPU readback: bounded throughput experiment
 
 2026-10-31. Follow-up to the [five-worker Metal trace](51_five-worker-metal-counters.md).

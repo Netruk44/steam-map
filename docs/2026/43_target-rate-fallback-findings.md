@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Target-rate fallback selection
 
 The proposed target-rate policy is a promising replacement for blindly choosing the smallest count. In a replay of saved outputs it selects **seven sections for Beat Saber, three for Watch_Dogs 2, 26 for Portia, and 13 heading groups for the Watch_Dogs checklist**. It can address both over- and under-splitting while keeping temperature zero as the main result. These choices are useful examples, not a measured semantic accuracy score.

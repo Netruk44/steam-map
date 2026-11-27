@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Continuous batching, prefill tuning and Metal profiling
 
 **Later follow-up:** the [two-worker experiment](48_shared-weight-worker-experiment.md) tests independent threaded submission with one shared model. The continuous runs below used one host submitting thread.

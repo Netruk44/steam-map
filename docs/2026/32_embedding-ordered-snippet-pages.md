@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Ordering snippets before paging
 
 The next experiment revisits paging by changing which review snippets are encoded together. Instead of randomly mixing unrelated snippets into roughly equal-sized pages, it projects each game's existing unit snippet embeddings onto one PCA axis and sorts along that axis before packing. The approved first source bank is the matched **50-review-per-game pilot across all 63 games**: 3,137 reviews and 8,880 non-thinking snippets, rather than the full stored population.

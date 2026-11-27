@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # MoE low temperatures and bounded retry selection
 
 Low temperatures sometimes produce a better alternative, but **agreement and a median section count do not reliably identify that alternative**. Several known failures are extremely stable. The planned guarded retry policies are cheap on this bank, yet their selected changes are limited and remain imperfect. Keep the greedy default for now; retain sampled alternatives as inspection and stability diagnostics.

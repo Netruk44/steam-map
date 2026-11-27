@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Metal trace comparison: one and two workers
 
 **Scaling follow-up:** the subsequent [worker/batch search](50_worker-and-batch-tuning.md) measures a throughput plateau around five to seven workers at batch size four, with five as the integration candidate.

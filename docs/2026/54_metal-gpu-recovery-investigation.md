@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Metal firmware lockup during production segmentation
 
 2026-11-02. Investigation of the 5-worker × batch-four run that stopped at 3,842,950 / 5,731,928 primary reviews after approximately 47 hours.

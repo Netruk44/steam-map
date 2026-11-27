@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Whole-catalogue compression audit: upper-tail false-positive examples
 
 2026-11-12. Report-only follow-up to the [compression pilot](70_fast-compression-input-screening-pilot.md). The production database was opened read-only, and no policy, quarantine, source, sanitization, segmentation, page, vector or map was changed. Existing quarantines were honored; this scans the whole **current primary** population rather than already excluded raw sources.

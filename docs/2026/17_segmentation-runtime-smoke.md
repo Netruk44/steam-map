@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Pretrained segmentation: environments, ports and sample outputs
 
 Experiment date: October 26, 2026, America/New_York. Follows [the feasibility review](16_pretrained-review-segmentation.md).

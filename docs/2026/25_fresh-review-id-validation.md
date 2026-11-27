@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Fresh-review validation of the current ID segmentation prompt
 
 Date: 2026-10-28. This experiment tests the user's clarified system prompt on 30 fresh reviews, using Qwen3.8-27B **thinking IDs as the local quality candidate** and **no-thinking IDs as the cheap baseline**. The prompt asks for independently understandable assessments of different subjects, preserving linked causes, consequences, comparisons and qualifications. Shared sentiment alone is explicitly not a reason to combine sections.

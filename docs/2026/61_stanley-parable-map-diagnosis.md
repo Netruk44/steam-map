@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # The Stanley Parable / Ultra Deluxe: review and map diagnosis
 
 The embeddings recognize this pair as close. The current map substantially distorts that relationship. Ultra Deluxe also has a measurable repetition-weighting problem; this is stronger evidence than merely observing short reviews.

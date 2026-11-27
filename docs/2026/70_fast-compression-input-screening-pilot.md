@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Fast compression as a review-quality screening signal
 
 2026-11-12. Bounded, report-only follow-up to the [repetitive review diagnosis](69_suspicious-map-cluster-repetition-diagnosis.md). No production review, policy, quarantine, sanitization, packing, embedding or map was changed.

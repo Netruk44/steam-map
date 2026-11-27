@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Reviews behind the persistent relationships, and bounded map v2
 
 [Open bounded map v2](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v2/report/index.html) · [Read the review evidence](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v2/report/evidence.html) · [Compare coverage with v1](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-v2/report/comparison.html).

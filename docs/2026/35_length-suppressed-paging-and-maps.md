@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Length-suppressed ordering before paging and mapping
 
 This experiment follows [ordered paging](33_ordered-paging-findings.md) and [length correction](34_length-correction-findings.md). It applies the previously fitted corrections **only to the snippet vectors used for ordering**, embeds original page text in that order, and compares the resulting game profiles and maps with the preceding page experiment.

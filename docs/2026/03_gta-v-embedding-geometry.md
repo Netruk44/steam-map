@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # GTA V review embedding geometry
 
 Investigation date: October 23, 2026. This examines the frozen review cohort and local-cluster experiment, without generating new embeddings or changing the saved partitions.

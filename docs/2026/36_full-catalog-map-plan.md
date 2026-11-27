@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Full-catalog snippet-page map: scope and cost
 
 Read-only preflight on October 30, 2026. This is a plan and an empirical extrapolation, not a generation run.

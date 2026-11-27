@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Thirty real reviews: learned boundaries and aspect extraction
 
 Experiment date: October 26, 2026, America/New_York. Follows [the runtime smoke experiment](17_segmentation-runtime-smoke.md).

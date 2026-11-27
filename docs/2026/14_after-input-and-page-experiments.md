@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # After the input and page experiments: recommended next steps
 
 Review date: October 25, 2026. This synthesizes the [matched description ablation](09_fresh-description-ablation.md), [review-only comparison](10_review-only-embedding-comparison.md), [512-token pages](11_review-pages-512-comparison.md), and [2,048-token comparison](13_review-pages-2048-comparison.md). It records proposed next steps, not an implemented or adopted replacement. Earlier outlines and experiment results remain historical records.

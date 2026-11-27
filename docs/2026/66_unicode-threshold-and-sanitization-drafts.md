@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Unicode audit v2: >75% non-word threshold and sanitized mark-stack drafts
 
 Completed 2026-11-11. This is a report-only refinement and derived-text preparation step. No quarantine, source review, source segmentation, production page, embedding recipe, vector, or map was changed. Existing embedding continued independently. No new embedding vectors were generated.

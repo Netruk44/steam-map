@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Review aggregation: investigation and next steps
 
 Investigation date: October 23, 2026. Companion to [01_hierarchical-embedding-aggregation.md](01_hierarchical-embedding-aggregation.md).

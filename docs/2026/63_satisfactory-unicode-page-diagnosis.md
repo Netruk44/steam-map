@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Satisfactory: one decorated review dominating its game profile
 
 Analyzed 2026-11-11. This is a read-only investigation of existing review/page embeddings and the current exported map banks. No production review, segmentation, page, vector, weight, or map was changed. No embedding model was loaded and no map was refitted.

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # One-shot and four-shot review segmentation
 
 Date: 2026-10-26. This experiment adds short synthetic demonstrations to the existing constrained-copy and boundary-ID prompts for Qwen3.5-9B and Qwen3.8-27B. It uses the same frozen 30 original reviews across 12 games and retains both zero-shot runs as baselines. No embeddings or database records are changed.

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Five-worker, batch-four Metal capture
 
 2026-10-31. Follow-up to the [worker/batch tuning study](50_worker-and-batch-tuning.md).

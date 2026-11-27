@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Local objective comparison: implementation and bounded results
 
 Investigation date: October 23, 2026. Implements the immediate experiment recommended in [04_local-clustering-path-forward.md](04_local-clustering-path-forward.md).

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Approved highly-compressible-review quarantine
 
 Current workflow update: [document 75](75_preflight-input-preparation.md) consolidates classification in preflight/`review_inputs.py`. Packing and embedding consume recorded decisions without invoking these checks or gating inputs on check completion. The original application evidence below is retained.

@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Higher-temperature MoE follow-up
 
 This follow-up extends the [low-temperature experiment](40_moe-temperature-and-retry-findings.md) to **T=0.5, 0.7 and 1.0**, with seeds **0, 1 and 2** at each temperature and a fresh greedy control. There are **1,280 new outputs** across the same 128 reviews: 18 targeted primary cases, 78 ordinary controls and 32 separate stress cases. This document records the pre-run protocol. The run and [analysis, including minimum-count retry selection](42_higher-temperature-and-lower-count-findings.md), are now complete.

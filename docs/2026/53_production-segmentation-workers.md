@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Production segmentation with shared-weight workers
 
 2026-10-31. Integrates the accepted [worker/batch configuration](50_worker-and-batch-tuning.md), retaining constrained decoding after the [readback ablation](52_constrained-decoding-throughput-ablation.md).

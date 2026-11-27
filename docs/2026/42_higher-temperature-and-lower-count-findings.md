@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Higher temperatures and minimum-count retry selection
 
 The higher-temperature experiment is complete. **Targeted retries can expose much less fragmented alternatives, and choosing the lowest count can recover improvements that median/medoid selection rejects.** The clearest example is Portia: 116 sections become 26, while both central selectors keep 116. Unconditionally taking the lowest count also selects a whole-review under-split for Watch_Dogs 2, so count alone still cannot identify the best partition.

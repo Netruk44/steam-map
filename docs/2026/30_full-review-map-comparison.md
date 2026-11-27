@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Full stored-review coverage: more stable profiles, no pooling winner
 
 [Open the pilot-versus-full comparison](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-all/report/comparison.html) or [the full-review interactive maps](../../experiments/2026/bounded-map-comparison/outputs/bounded-map-all/report/index.html). The comparison contains every game's old/new neighbors, bootstrap recurrence, and map retention; it requires no annotations.

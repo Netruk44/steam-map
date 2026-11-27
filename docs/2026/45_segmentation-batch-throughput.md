@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Segmentation batch throughput and retry scheduling
 
 The bounded tests show that batching is useful, especially when similarly sized prompts share a batch. It also changes some segmentation decisions. The user accepted these minor differences around uncertain boundaries on 2026-10-31 in exchange for the runtime improvement. Length-grouped size-8 batching with inline retries is an accepted optimization candidate. The code remains a benchmark adapter pending production integration; the production `segment.py --execution prefix-retry` decoder is unchanged. See the consolidated [optimization report and next investigations](46_segmentation-optimization-report.md).

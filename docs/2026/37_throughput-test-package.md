@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Portable segmentation and page-embedding throughput package
 
 Prepared October 30, 2026. [Instructions](../../experiments/2026/throughput-benchmark/README.md) · [Transferable archive](../../experiments/2026/throughput-benchmark/dist/review-throughput-v1.tar.gz).

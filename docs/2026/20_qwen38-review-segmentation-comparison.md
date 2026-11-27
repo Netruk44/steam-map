@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Qwen3.8-27B review segmentation comparison
 
 Date: 2026-10-26. This experiment compares the local 4-bit Qwen3.8-27B checkpoint against the completed Qwen3.5-9B baseline on the same frozen 30 original reviews across 12 games. Both constrained-copy and boundary-ID arms are included. Model size and model generation both change, so this does not isolate the effect of additional parameters.

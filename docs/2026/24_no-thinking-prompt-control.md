@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Revision 2 prompts with thinking disabled
 
 Date: 2026-10-28. This completes the matched control proposed in [the thinking comparison](23_thinking-prompt-revisions.md): the same Qwen3.8-27B checkpoint, all 30 original reviews, one-shot demonstrations, revision 2 prompts, copy/ID boundary constraints, greedy final decoding, 131,072-token context budget, 16,384-token ID budget and 48 GiB MLX limit, with thinking disabled. The installed environments and weights were reused. No database records or embeddings were changed.

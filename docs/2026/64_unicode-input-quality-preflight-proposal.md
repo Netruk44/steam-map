@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Proposal: decoration and non-word diagnostics before embedding
 
 Status: proposal and bounded report-only checks, 2026-11-11. No production policy, quarantine, source, segmentation, page, vector, or map was changed. No inference weights were loaded.

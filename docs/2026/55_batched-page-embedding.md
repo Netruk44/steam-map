@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Length-grouped production page embedding
 
 2026-11-03. Implements batching, amortized per-forward cleanup, and reduced CPU/storage overhead ahead of catalogue segmentation completion. **No uncontended throughput benchmark has been run.** The live segmentation workload remained running during the small correctness smoke check.

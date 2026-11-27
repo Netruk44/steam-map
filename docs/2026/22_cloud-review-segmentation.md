@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Cloud review segmentation and verbatim-copy failure audit
 
 Date: 2026-10-26. This experiment uses the explicitly requested `opencode-go/deepseek-v4.1-flash` model through the installed `opencode run` CLI. It complements the [local zero/one/four-shot comparison](21_few-shot-review-segmentation.md) on the same 30 original reviews across 12 games. No embeddings or database records are changed.

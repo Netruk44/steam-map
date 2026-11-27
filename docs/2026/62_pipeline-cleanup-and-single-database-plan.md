@@ -1,3 +1,7 @@
+
+> [!IMPORTANT]
+> This document was written entirely by AI. It has not been human-edited for readability.
+
 # Pipeline cleanup and single-database migration plan
 
 Planning date: **2026-11-09**. Current-state review: **2026-11-14**, against repository commit `4eeb7c4` and the user's operational update. Status: **implementation authorized and executed; see [results](cleanup/implementation-status.md)**.
