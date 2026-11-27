@@ -3,13 +3,14 @@ import { fetchJson, shardPath } from "./utils.js";
 import { State } from "./state.js";
 
 export async function fetchAppJson(appid) {
-  if (State.appDataCache.has(appid)) return State.appDataCache.get(appid);
-  const resp = await fetch(`./data/${shardPath(appid)}`);
+  const cache = State.appDataCache;
+  if (cache.has(appid)) return cache.get(appid);
+  const resp = await fetch(`${State.dataRoot}/${shardPath(appid)}`);
   if (!resp.ok) {
     throw new Error(`Failed to fetch app data for ${appid} (${resp.status})`);
   }
   const data = await resp.json();
-  State.appDataCache.set(appid, data);
+  cache.set(appid, data);
   return data;
 }
 
@@ -34,19 +35,9 @@ export function normalizeSharedMap(rawShared) {
   return map;
 }
 
-export async function loadSharedData(force = false) {
-  if (State.sharedByAppId && !force) return State.sharedByAppId;
-  if (State.sharedLoadPromise && !force) return State.sharedLoadPromise;
-  State.sharedLoadPromise = fetchJson(sharedDataUrl)
-    .then((raw) => {
-      State.sharedByAppId = normalizeSharedMap(raw);
-      return State.sharedByAppId;
-    })
-    .catch((err) => {
-      State.sharedLoadPromise = null;
-      throw err;
-    });
-  return State.sharedLoadPromise;
+export async function loadSharedData(root) {
+  if (root === State.dataRoot && State.sharedByAppId) return State.sharedByAppId;
+  return normalizeSharedMap(await fetchJson(root === "./data" ? sharedDataUrl : `${root}/shared.json`));
 }
 
 export function hydrateSharedArrays(appidList) {

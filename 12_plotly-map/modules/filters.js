@@ -6,8 +6,28 @@ import { renderReferences } from './references.js';
 import { renderSearchResults } from './search-results.js';
 
 const $ = id => document.getElementById(id);
-const load = createFilterLoader();
-const loading = new Set();
+let load = createFilterLoader();
+let loading = new Set();
+
+export function switchFilterSnapshot(root) {
+  clearTimeout(yearTimer); clearTimeout(reviewCountTimer);
+  load = createFilterLoader(fetch, root);
+  loading = new Set();
+  State.filterIndexes = {};
+  State.filters = defaultFilters();
+  $('filters-form').reset();
+  $('filter-review-count-error').textContent = '';
+  $('filter-year-error').textContent = '';
+  for (const id of ['filter-from', 'filter-to', 'filter-review-min', 'filter-review-max']) $(id).setCustomValidity('');
+  for (const kind of ['years', 'platforms', 'tags']) {
+    $(`filter-${kind}`).open = false;
+    $(`filter-${kind}-fields`).disabled = true;
+    $(`filter-${kind}-retry`).hidden = true;
+    $(`filter-${kind}-status`).textContent = '';
+  }
+  renderTagOptions();
+  renderReviewOptions();
+}
 
 export function refreshFilters({ renderPlot = true } = {}) {
   const active = activeFilterCount(State.filters);
@@ -101,7 +121,7 @@ function renderTagOptions() {
   }
 }
 
-let reviewCountTimer;
+let reviewCountTimer, yearTimer;
 
 function renderReviewOptions() {
   const list = $('filter-review-options');
@@ -143,21 +163,25 @@ function renderReviewOptions() {
 
 async function openCategory(kind) {
   if (State.filterIndexes[kind] || loading.has(kind)) return;
-  loading.add(kind);
+  const pending = loading;
+  pending.add(kind);
   const status = $(`filter-${kind}-status`);
   const retry = $(`filter-${kind}-retry`);
   status.textContent = 'Loading…';
   retry.hidden = true;
   try {
-    State.filterIndexes[kind] = await load(kind);
+    const index = await load(kind);
+    if (pending !== loading) return;
+    State.filterIndexes[kind] = index;
     $(`filter-${kind}-fields`).disabled = false;
     status.textContent = '';
     if (kind === 'tags') renderTagOptions();
   } catch (error) {
+    if (pending !== loading) return;
     status.textContent = `${error.message} Existing filters are unchanged.`;
     retry.hidden = false;
   } finally {
-    loading.delete(kind);
+    pending.delete(kind);
   }
 }
 
@@ -202,7 +226,6 @@ export function initFilters() {
       refreshFilters();
     }, 250);
   });
-  let yearTimer;
   $('filter-years-fields').addEventListener('input', () => {
     clearTimeout(yearTimer);
     yearTimer = setTimeout(() => {

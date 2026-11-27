@@ -303,8 +303,9 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
         'projection_worker_sha256':file_sha(Path(__file__).with_name('map_projection.py'))}
     if pending:previous['last_projection_execution']=execution
     previous['last_export_execution']=execution
-    if progress:progress.update({**progress.latest,'phase':'bundling viewer'})
-    if metadata_output is None:
+    if progress:progress.update({**progress.latest,'phase':
+        'recording coordinates' if getattr(args, 'project_only', False) else 'bundling viewer'})
+    if metadata_output is None and not getattr(args, 'project_only', False):
         bundle_viewer(output, entries, getattr(args, 'index_html', None))
     save(output / 'manifest-entries.json', entries)
     previous.update(status='complete', profiles_file_sha256=file_sha(profile_path),
@@ -317,7 +318,7 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
         if progress:progress.update({**progress.latest, 'phase': 'compressing deployment bundle'})
         bundle = write_deployment_bundle(output, args.deployment_bundle)
         print(f'Deployment bundle: {bundle}')
-    if metadata_output is None:
+    if metadata_output is None and not getattr(args, 'project_only', False):
         print(f'Serve with: python3 -m http.server 8000 --directory {output}')
     return {'shared': shared, 'entries': entries, 'state': previous}
 
@@ -332,15 +333,20 @@ def export_collection(args, settings, progress):
     state = {'version': 3, 'status': 'running', 'settings': settings, 'datasets': {}}
     save(manifest_path, state)
     shared, entries = {}, []
+    project_only = getattr(args, 'project_only', False)
     for number, definition in enumerate(settings['datasets'], 1):
         progress.update({**progress.latest, 'dataset': definition['id'],
             'dataset_number': number, 'dataset_count': len(settings['datasets'])})
         child = output / 'representations' / definition['id']
         child_args = SimpleNamespace(**{**vars(args), 'output': child, 'deployment_bundle': None})
         with writer(child, 'export'):
-            result = _export(child_args, progress, definition=definition, metadata_output=output)
+            result = _export(child_args, progress, definition=definition, metadata_output=None if project_only else output)
         shared.update(result['shared'])
         for entry in result['entries']:
+            if project_only:
+                root = f'representations/{definition["id"]}/data'
+                entries.append({**entry, 'file': f'{root}/{Path(entry["file"]).name}', 'data_root': root})
+                continue
             filename = Path(entry['file']).name
             source = child / 'data' / filename
             target = output / 'data' / definition['id'] / filename
@@ -353,19 +359,25 @@ def export_collection(args, settings, progress):
         state['datasets'][definition['id']] = {'checkpoint': str(child.relative_to(output) / 'export.json'),
             'definition': definition, 'export': result['state']}
         save(manifest_path, state)
-    save(output / 'data/shared.json', shared)
-    build_filters(output / 'data')
-    bundle_viewer(output, entries, getattr(args, 'index_html', None))
+    if not project_only:
+        save(output / 'data/shared.json', shared)
+        build_filters(output / 'data')
+        bundle_viewer(output, entries, getattr(args, 'index_html', None))
     save(output / 'manifest-entries.json', entries)
     state.update(status='complete', games=len(shared), manifest_entries=entries)
     save(manifest_path, state)
     if getattr(args, 'deployment_bundle', None) is not None:
         bundle = write_deployment_bundle(output, args.deployment_bundle)
         print(f'Deployment bundle: {bundle}')
-    print(f'Serve with: python3 -m http.server 8000 --directory {output}')
+    if not project_only:
+        print(f'Serve with: python3 -m http.server 8000 --directory {output}')
+    return entries
 
 
 def export(args):
+    project_only = getattr(args, 'project_only', False)
+    if project_only and (getattr(args, 'deployment_bundle', None) or getattr(args, 'index_html', None)):
+        raise ValueError('Use assemble.py for HTML or deployment archives')
     settings = load_settings(args.settings, getattr(args, 'datasets', None)) if getattr(args, 'settings', None) else None
     if getattr(args, 'datasets', None) and settings is None:
         raise ValueError('--datasets requires --settings')
@@ -383,10 +395,18 @@ def export(args):
         progress=ProgressFile(args.output.resolve()/'export-progress.json')
         progress.update({'status':'running','phase':'starting'},force=True)
         try:
+            if project_only:
+                claim_output(args, args.output.resolve())
+            elif (args.output / 'coordinate-bundle.json').exists():
+                raise ValueError('Use project.py to update a coordinate bundle, or choose a separate viewer output')
+            if project_only:
+                (args.output / 'coordinate-bundle.json').unlink(missing_ok=True)
             if settings is None:
-                _export(args,progress)
+                entries = _export(args, progress)['entries']
             else:
-                export_collection(args, settings, progress)
+                entries = export_collection(args, settings, progress)
+            if project_only:
+                save(args.output / 'coordinate-bundle.json', {'version': 1, 'maps': entries})
         except BaseException as error:
             progress.update({**progress.latest,'status':'interrupted' if isinstance(error,KeyboardInterrupt) else 'failed',
                 'error':f'{type(error).__name__}: {error}'},force=True)
@@ -398,6 +418,7 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--project-only', action='store_true', help='Write coordinates and metadata without a viewer')
     p.add_argument('--settings', type=Path, help='Reusable JSON definitions; export all listed representations into one viewer')
     p.add_argument('--datasets', nargs='+', help='Only export these IDs from --settings')
     p.add_argument('--index-html', type=Path, help='Copy this HTML as index.html verbatim; default: 12_plotly-map/index.html')

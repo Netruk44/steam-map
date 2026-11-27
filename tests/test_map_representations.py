@@ -24,6 +24,42 @@ class MapRepresentations(unittest.TestCase):
     setUp = fixtures.DirectPipelineTests.setUp
     tearDown = fixtures.DirectPipelineTests.tearDown
 
+    def test_project_bundles_and_assemble_without_loading_projection(self):
+        from assemble_map import assemble
+        args = self.seed()
+        args.project_only = True
+        args.datasets = ['reviews', 'combined']
+
+        def project(profiles, seeds, **kwargs):
+            for seed in seeds:
+                yield seed, np.zeros((len(np.load(profiles)), 2)), {}
+
+        with patch('export_map.perspectives', side_effect=project):
+            export(args)
+        self.assertFalse((args.output / 'index.html').exists())
+        bundle = json.loads((args.output / 'coordinate-bundle.json').read_text())
+        maps = {entry['id']: entry for entry in bundle['maps']}
+        self.assertNotEqual(maps['reviews-0']['data_root'], maps['combined-0']['data_root'])
+        config = self.root / 'site.json'
+        config.write_text(json.dumps({'version': 1, 'default': '2026-combined-0',
+            'bundles': [{'id': '2026', 'path': args.output.name,
+                         'maps': {'combined-0': 'Combined', 'reviews-0': 'Reviews'}}]}))
+        site = self.root / 'site'
+        archive = self.root / 'site.tar.gz'
+        with patch('export_map.perspectives', side_effect=AssertionError('Unexpected projection')):
+            assemble(config, site, archive=archive)
+            assemble(config, site)
+        manifest = json.loads((site / 'datasets.json').read_text())
+        self.assertEqual(manifest['default'], '2026-combined-0')
+        for entry in manifest['datasets']:
+            map_id = entry['id'].removeprefix('2026-')
+            self.assertEqual((site / entry['file']).read_bytes(),
+                             (args.output / maps[map_id]['file']).read_bytes())
+            self.assertTrue((site / entry['dataRoot'] / 'filters/manifest.json').exists())
+        with tarfile.open(archive) as tar:
+            self.assertIn('datasets.json', tar.getnames())
+            self.assertFalse(any(name.endswith('.npy') for name in tar.getnames()))
+
     def seed(self):
         recipe = json.loads((self.work / 'assets/config/embedding.json').read_text())
         store_recipe = {**recipe, 'template_text': TEMPLATE}

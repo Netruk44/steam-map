@@ -53,7 +53,7 @@ export function decodeFilterIndex(raw, kind) {
   return values;
 }
 
-export function createFilterLoader(fetcher = fetch) {
+export function createFilterLoader(fetcher = fetch, dataRoot = "./data") {
   let manifestPromise;
   const requests = new Map();
   async function json(url) {
@@ -64,14 +64,14 @@ export function createFilterLoader(fetcher = fetch) {
   return function load(kind) {
     if (!['years', 'platforms', 'tags'].includes(kind)) return Promise.reject(new Error('Unknown filter category'));
     if (!requests.has(kind)) {
-      if (!manifestPromise) manifestPromise = json('./data/filters/manifest.json').then(manifest => {
+      if (!manifestPromise) manifestPromise = json(`${dataRoot}/filters/manifest.json`).then(manifest => {
         if (manifest.version !== 1 || !manifest.categories) throw new Error('Unsupported filter manifest');
         return manifest;
       }).catch(error => { manifestPromise = null; throw error; });
       requests.set(kind, manifestPromise.then(manifest => {
         const filename = manifest.categories[kind]?.url;
         if (typeof filename !== 'string' || !/^filter-(years|platforms|tags)\.[a-f0-9]+\.json$/.test(filename)) throw new Error('Invalid filter filename');
-        return json(`./data/filters/${filename}`);
+        return json(`${dataRoot}/filters/${filename}`);
       }).then(raw => decodeFilterIndex(raw, kind)).catch(error => { requests.delete(kind); throw error; }));
     }
     return requests.get(kind);

@@ -1,4 +1,7 @@
-import { config, datasetManifest, datasetStorageKey, layout } from "./modules/config.js";
+import * as viewerConfig from "./modules/config.js";
+const { config, datasetStorageKey, layout } = viewerConfig;
+let datasetManifest = viewerConfig.datasetManifest;
+let defaultDataset;
 import { State } from "./modules/state.js";
 import { buildPlotTraces, initPlot, recomputeBaseStyles, wirePlotClickHandler, zoomPlot } from "./modules/plot.js";
 import { initTouchZoom, wirePlotTouchZoom } from "./modules/touch-zoom.js";
@@ -8,7 +11,7 @@ import { fetchJson, normalizeSearchText } from "./modules/utils.js";
 import { hydrateSharedArrays, loadSharedData } from "./modules/network.js";
 import { initSearchResults } from "./modules/search-results.js";
 
-import { initFilters, refreshFilters } from "./modules/filters.js";
+import { initFilters, refreshFilters, switchFilterSnapshot } from "./modules/filters.js";
 import { initReferences, renderReferences } from "./modules/references.js";
 
 const plotDiv = document.getElementById("plot");
@@ -75,16 +78,23 @@ async function loadDataset(datasetId) {
   setDatasetStatus("Loading…");
   setDatasetError("");
   try {
-    await loadSharedData();
-    State.appDataCache = new Map();
-    const payload = await fetchJson(manifestEntry.file);
+    const dataRoot = manifestEntry.dataRoot || "./data";
+    const [sharedData, payload] = await Promise.all([
+      loadSharedData(dataRoot), fetchJson(manifestEntry.file)
+    ]);
     if (!payload?.xs || !payload?.ys || !payload?.appids) {
       throw new Error("Dataset missing xs/ys/appids");
     }
     if (payload.xs.length !== payload.ys.length || payload.xs.length !== payload.appids.length) {
       throw new Error("Dataset arrays differ in length");
     }
-    console.log("Loaded " + payload.xs.length + " points.")
+    resetSelectionUi();
+    if (dataRoot !== State.dataRoot) {
+      State.dataRoot = dataRoot;
+      State.appDataCache = new Map();
+      switchFilterSnapshot(dataRoot);
+    }
+    State.sharedByAppId = sharedData;
     State.xs = payload.xs;
     State.ys = payload.ys;
     State.appids = payload.appids;
@@ -102,7 +112,6 @@ async function loadDataset(datasetId) {
     State.lastQuery = "";
     State.searchResults = [];
     State.searchIndex = -1;
-    resetSelectionUi();
     const traces = buildPlotTraces();
     if (!State.plotInitialized) {
       await Plotly.newPlot(plotDiv, traces, layout, config);
@@ -132,9 +141,7 @@ async function loadDataset(datasetId) {
 }
 
 function initDatasetControls() {
-  datasetSelectEl.innerHTML = datasetManifest.map((entry) => {
-    return `<option value="${entry.id}">${entry.label}</option>`;
-  }).join("");
+  datasetSelectEl.replaceChildren(...datasetManifest.map(entry => new Option(entry.label, entry.id)));
   datasetSelectEl.addEventListener("change", () => {
     const selected = datasetManifest.find((d) => d.id === datasetSelectEl.value);
     datasetNotesEl.textContent = selected?.notes || "";
@@ -142,7 +149,7 @@ function initDatasetControls() {
   });
   datasetLoadBtn.addEventListener("click", () => loadDataset(datasetSelectEl.value));
   const saved = localStorage.getItem(datasetStorageKey);
-  const initial = datasetManifest.find((d) => d.id === saved) ? saved : datasetManifest[0]?.id;
+  const initial = datasetManifest.find((d) => d.id === saved) ? saved : (defaultDataset || datasetManifest[0]?.id);
   if (initial) {
     datasetSelectEl.value = initial;
     const selected = datasetManifest.find((d) => d.id === initial);
@@ -199,7 +206,20 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && State.aboutOpen) toggleAbout(false);
 });
 
-initDatasetControls();
+async function loadDatasetControls() {
+  try {
+    if (viewerConfig.datasetManifestUrl) {
+      const manifest = await fetchJson(viewerConfig.datasetManifestUrl);
+      if (manifest.version !== 1 || !Array.isArray(manifest.datasets)) throw new Error("Invalid dataset manifest");
+      datasetManifest = manifest.datasets;
+      defaultDataset = manifest.default;
+    }
+    initDatasetControls();
+  } catch (error) {
+    setDatasetError(error.message);
+  }
+}
+loadDatasetControls();
 initSearchResults({
   searchBox,
   searchWrap,

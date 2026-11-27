@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "default": "2026-combined-0",
+  "bundles": [
+    {
+      "id": "2026",
+      "path": "../datasets/2026-mid-refresh/map-settings",
+      "maps": {
+        "combined-0": "2026 · Store + reviews · seed 0",
+        "combined-1": "2026 · Store + reviews · seed 1",
+        "combined-2": "2026 · Store + reviews · seed 2",
+        "reviews-0": "2026 · Review pages · seed 0",
+        "reviews-1": "2026 · Review pages · seed 1",
+        "reviews-2": "2026 · Review pages · seed 2"
+      }
+    },
+    {
+      "id": "2025",
+      "path": "../datasets/map-bundles/2025",
+      "maps": {
+        "tags": "2025 · Description + separate review embeddings",
+        "reviewdoc": "2025 · Description + combined review document",
+        "desconly": "2025 · Store description only",
+        "combined_reviews": "2025 · Combined review document only",
+        "separate_reviews": "2025 · Separate review embeddings only"
+      }
+    }
+  ]
+}

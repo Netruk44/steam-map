@@ -4,6 +4,43 @@
 
 # Export the static Plotly map
 
+### Project coordinates and assemble the viewer separately
+
+```sh
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" \
+  --output datasets/map-bundles/2026 --settings 08_map-export/settings.json \
+  --datasets reviews combined --seeds 0 1 2 --neighbors 500 --repulsion 8
+python3 08_map-export/assemble.py --config 08_map-export/historical-map.example.json \
+  --output datasets/2026-mid-refresh/map-history
+```
+
+`project.py` writes `coordinate-bundle.json`, coordinates, and the metadata and
+filter snapshot for each representation. It uses the same resumable projection
+settings as `run.py` and does not generate HTML. The assembler needs only Python's
+standard library; it does not read the processing DB or import UMAP. It accepts
+completed exports from the older `run.py` as well.
+
+Bundle paths in the assembly config are relative to the config file. The example
+uses the saved 2026 `map-settings` export. Change that path to
+`../datasets/map-bundles/2026` to use the new projection output above instead.
+Under each bundle, `maps` selects map IDs and their display labels; omit it to
+include every map. The site's `default` is the bundle ID plus the map ID, joined
+by a hyphen. Each year has its own metadata and filters; switching snapshots
+resets filters while keeping pins keyed by AppID. The assembler also accepts
+`--index-html FILE` and `--deployment-bundle FILE.tar.gz`.
+
+To import the saved legacy coordinates once:
+
+```sh
+python3 08_map-export/import_legacy.py --data 12_plotly-map/data \
+  --db datasets/qwen3-4b/embedded.db --output datasets/map-bundles/2025
+```
+
+The importer preserves the coordinate files and uses the legacy database only
+to verify eligibility and fill missing metadata. It does not regenerate UMAP.
+
+### Combined export command
+
 ```sh
 08_map-export/.venv/bin/python 08_map-export/run.py --db FILE --output DIRECTORY --seeds 0 --neighbors 10
 python3 -m http.server 8000 --directory DIRECTORY
