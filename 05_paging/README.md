@@ -1,17 +1,18 @@
 
 # Review Snippet Pages
-<!-- TODO: Update for store description unification -->
 
 This stage creates pages of text that get fed into the embedding model. It
 consumes the suggested splits from stage 04 to create a collection of (roughly)
 512 token pages. Review snippets are randomly shuffled before being placed into
-pages.
+pages. Store description pages are always created at the embedding model's
+maximum context size, and are split at paragraph/sentence boundaries without
+use of the segmentation step.
 
 This stage exists to help reduce the effects of review length on the final
 embedding output. Embeddings strongly encode the length of text contained
 within them. This length representation can be so strong that it completely
 overrides what the user wrote inside the review, causing games to be placed
-near each other solely on the basis that their reviews tend to be long.
+near each other solely on the basis that their reviews tend to be long/short.
 
 512 token pages were chosen because they performed the best in preliminary
 evaluations.
@@ -31,22 +32,6 @@ Follow the default setup guidance: run the provided setup shell script.
 ```
 
 ## Creating the Pages
-<!-- Suggested update: Stage 05 now prepares both review and store pages by
-default. Use `--source store` or `--source reviews` to run just one. Store
-descriptions that fit remain whole; longer ones split within the model context,
-preferably at paragraph or sentence boundaries. `review-template.txt` and
-`store-template.txt` are editable. Stage 05 asks before switching a recorded
-template and deleting that source's vectors. Compatible existing store vectors
-are adopted automatically. -->
-
-<!-- Suggested documentation: To customize the text surrounding each review
-page, edit `05_paging/review-template.txt` and keep one `{content}`
-placeholder. Stage 05 offers to use the edited template or keep the one already
-recorded in the database. A second prompt shows how many review vectors a switch
-will delete. Non-interactive runs keep the recorded template. The original file
-matches existing vectors, so no rebuild is needed unless you change it. After a
-template switch, run embedding and pooling as usual. Page bodies, segmentation,
-and store-description embeddings are preserved. -->
 
 ```sh
 05_paging/.venv/bin/python 05_paging/run.py --db "$DB" --workers 2
@@ -60,9 +45,36 @@ better on a weaker CPU with over 2 cores.
 |Argument | Purpose |
 |---------|---------|
 |`--workers <1-8>` | Controls the number of CPU threads used to page reviews. |
-|`--target <512/1024/2048/4096/8192>` | (Default: 512) Controls the desired page size. |
+|`--target <512/1024/2048/4096/8192>` | (Default: 512, for reviews only) Controls the desired page size. |
 |`--keep-unused-vectors` | Don't remove unused page vectors as part of a successful run. |
-|`--seed <NUM>` | Use the specified seed for shuffling review snippets.
+
+#### Miscellaneous Arguments
+|Argument | Purpose |
+|---------|---------|
+|`--source <both/reviews/store>` | (Default: `both`) Limit updating pages to either store descriptions or user reviews. |
+|`--seed <NUM>` | Use the specified seed for shuffling review snippets. |
+
+## Implementation Details
+
+### Embedding Templates
+This step contains the template files used to present the data to the embedding
+model in the next step: `review-template.txt` and `store-template.txt`.
+Modifying these files will invalidate any embedded pages already stored in the
+database. The script will prompt if you want to continue with using the prior
+templates or if you want to continue with removing the currently stored
+vectors.
+
+Historically, these templates used to contain additional information (such as
+game title, developer, user-supplied tags, and so on). However, this additional
+shared context was determined cause a lot of unwanted influence on the final
+map output. Unrelated games which didn't have much of a store description were
+being placed close together, because of the shared prefix they all had which
+listed information in a similar format.
+
+So now the template files are pretty bare. They might get expanded on in a
+future implementation. They can also be used for experimentation of your own!
+Just remember that each one needs to have the `{content}` placeholder text to
+be filled in with real data.
 
 <!-- TODO: Remove everything after this point -->
 --------------

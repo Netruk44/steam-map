@@ -1,6 +1,5 @@
 
 # Embedding
-<!-- TODO: Update for store description unification -->
 
 This stage takes text and runs it through the embedding model to produce
 vectors to be used for downstream processing (e.g. the map).
@@ -12,9 +11,6 @@ Expect this stage to take approximately **3 weeks**.
   and unverified).
 
 ## Setup
-
-<!-- Path update after the stage rename: use `06_embedding`, `05_paging`, and
-`07_aggregation` in place of their previous directory names. -->
 
 Follow the default setup guidance: run the provided setup shell script.
 
@@ -31,10 +27,6 @@ Use this to download the embedding model before running:
 ```
 
 ## Running the Embedding
-<!-- Suggested update: Run stage 05 before both commands. For store descriptions
-alone, use `05_paging/run.py --db "$DB" --source store`, then
-`embed_store.py`, then `07_aggregation/run.py --db "$DB" --source store`.
-Store paging and pooling are independent of review segmentation. -->
 
 Embedding consists of two steps: store page embedding and review embedding.
 
@@ -43,6 +35,7 @@ Embedding consists of two steps: store page embedding and review embedding.
 ```sh
 06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 ```
+> *(Arguments optimized for the M5 Ultra Studio)*
 
 ### Review Embedding
 
@@ -72,8 +65,6 @@ Both stages use similar arguments, so this table works for either step.
 |`--worker-timeout-seconds <NUM>` | (Default: 600) How long the main process waits for the isolated worker to initialize or respond to a batch. |
 
 ## Implementation Details
-### Embedding Process
-<!-- TODO: Explain how reviews/store descriptions are presented to the embedding model -->
 
 ### Memory Leak
 On an `mps` device, it was observed that memory usage was increasing over time
