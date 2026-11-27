@@ -19,8 +19,25 @@ I make no claim that this project follows any best practices. This repository
 only documents what was tried and decided on for this dataset. It may contain
 uninformed plans and unconventional approaches.
 
-The rest of this readme will describe the process you could follow to reproduce
-the dataset and map I have published above.
+### Abridged Overview
+Each numbered directory in this directory contains a processing step. The final
+map was created by running each numbered step in order, one after the other.
+
+However, the first step of the pipeline takes a month on its own. That's a long
+time to wait without getting started on processing the data. So, each stage was
+made with the idea of incremental refreshing in mind. Each stage will keep
+track of what pending work it needs to do, and will automatically know when
+additional work needs to be performed as a result of fetching new data. It
+won't re-run a processing step unless its source data has been changed.
+
+If you want the details of what each stage does, they all have a README.md of
+their own which you can look at to find out more. You can also see the
+[Run the processing stages](#run-the-processing-stages) section of this
+document.
+
+If you want to create a map of your own, the rest of this readme will describe
+the process you could follow to reproduce the dataset and map I have published
+above.
 
 ## Requirements
 
@@ -168,10 +185,10 @@ refreshed from the source db.
 | --- | --- |
 | [03 - Review inputs](03_review-inputs/README.md) | Sanitizes and prepares user reviews. |
 | [04 - Review segmentation](04_review-segmentation/README.md) | Segments reviews into shorter snippets for paging. |
-| [05 - Paging](05_paging/README.md) | Packs review inputs into pages for embedding. |
+| [05 - Paging](05_paging/README.md) | Packs inputs into pages for embedding. |
 | [06 - Embeddings](06_embedding/README.md) | Embeds review pages and store descriptions. |
-| [07 - Aggregation](07_aggregation/README.md) | Builds game-level representations from review vectors. |
-| [08 - Map export](08_map-export/README.md) | Turns review vectors into 2d coordinates, and exports the final static map artifact. |
+| [07 - Aggregation](07_aggregation/README.md) | Builds game-level representations from multiple review and store page vectors. |
+| [08 - Map export](08_map-export/README.md) | Turns aggregated vectors into 2d coordinates, and exports the final static map artifact. |
 | [12 - Plotly map](12_plotly-map/README.md) | Contains the static HTML, CSS, and JS resources required to display the 2D map and load various datasets. |
 
 Refer to each stage's README document for additional details about how to run that stage and what it does and how it does that.
