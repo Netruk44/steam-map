@@ -24,13 +24,10 @@ Expect this stage to take **less than an hour**.
 
 ## Setup
 
-<!-- Path update after the stage rename: replace `05_review-paging` with
-`05_paging` in the examples below. -->
-
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh
-05_review-paging/setup.sh --online
+05_paging/setup.sh --online
 ```
 
 ## Creating the Pages
@@ -43,7 +40,7 @@ template and deleting that source's vectors. Compatible existing store vectors
 are adopted automatically. -->
 
 <!-- Suggested documentation: To customize the text surrounding each review
-page, edit `05_review-paging/review-template.txt` and keep one `{content}`
+page, edit `05_paging/review-template.txt` and keep one `{content}`
 placeholder. Stage 05 offers to use the edited template or keep the one already
 recorded in the database. A second prompt shows how many review vectors a switch
 will delete. Non-interactive runs keep the recorded template. The original file
@@ -52,7 +49,7 @@ template switch, run embedding and pooling as usual. Page bodies, segmentation,
 and store-description embeddings are preserved. -->
 
 ```sh
-05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
+05_paging/.venv/bin/python 05_paging/run.py --db "$DB" --workers 2
 ```
 
 2 workers performed best on an M5 Ultra Mac Studio. Higher workers may perform
@@ -75,8 +72,8 @@ better on a weaker CPU with over 2 cores.
 # Pack deterministic snippet pages
 
 ```sh
-05_review-paging/.venv/bin/python 05_review-paging/run.py --db FILE --workers 2
-05_review-paging/.venv/bin/python 05_review-paging/prune_vectors.py --db FILE
+05_paging/.venv/bin/python 05_paging/run.py --db FILE --workers 2
+05_paging/.venv/bin/python 05_paging/prune_vectors.py --db FILE
 ```
 
 Packing retains the existing shuffle seed 0, soft 512-token target, source membership
@@ -94,7 +91,7 @@ Only tokenizer/config downloads are required; use `tools/prepare_model.py --db F
 ## Setup and storage
 
 Run from the repository root with this stage's own `.venv/bin/python`.
-Run `./05_review-paging/setup.sh --online` to set up this stage.
+Run `./05_paging/setup.sh --online` to set up this stage.
 For a new `.venv`, `uv` selects CPython 3.9.6 and downloads it if needed.
 An existing `.venv` is reused. Omit `--online` for offline setup;
 `--cache-dir` and `--wheel-dir` can point to prepared package caches.

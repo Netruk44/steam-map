@@ -19,7 +19,7 @@ Expect this stage to take approximately **3 weeks**.
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh
-06_embeddingdataset/setup.sh --online
+06_embedding/setup.sh --online
 ```
 
 ### Model Preparation
@@ -27,13 +27,13 @@ Follow the default setup guidance: run the provided setup shell script.
 Use this to download the embedding model before running:
 
 ```sh
-06_embeddingdataset/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
+06_embedding/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
 ```
 
 ## Running the Embedding
 <!-- Suggested update: Run stage 05 before both commands. For store descriptions
-alone, use `05_review-paging/run.py --db "$DB" --source store`, then
-`embed_store.py`, then `07_review-aggregation/run.py --db "$DB" --source store`.
+alone, use `05_paging/run.py --db "$DB" --source store`, then
+`embed_store.py`, then `07_aggregation/run.py --db "$DB" --source store`.
 Store paging and pooling are independent of review segmentation. -->
 
 Embedding consists of two steps: store page embedding and review embedding.
@@ -41,13 +41,13 @@ Embedding consists of two steps: store page embedding and review embedding.
 ### Store Page Embedding
 
 ```sh
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 ```
 
 ### Review Embedding
 
 ```sh
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --memory-gib 64 --worker-recycle-gib 32
+06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db "$DB" --batch-size 2 --memory-gib 64 --worker-recycle-gib 32
 ```
 > *(Arguments optimized for the M5 Ultra Studio)*
 
@@ -92,7 +92,7 @@ worker when the worker starts to use too much memory.
 # Embed available page inputs
 
 ```sh
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db FILE --batch-size 2 --memory-gib 24
+06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db FILE --batch-size 2 --memory-gib 24
 ```
 
 The frozen Qwen3-Embedding-4B recipe uses float32 weights, last-real-token pooling,
@@ -113,7 +113,7 @@ The map exporter can also use store-only and combined store/review vectors.
 Generate the store component with a separate incremental command in this environment:
 
 ```sh
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py \
+06_embedding/.venv/bin/python 06_embedding/embed_store.py \
   --db FILE --batch-size 2 --memory-gib 24
 ```
 
@@ -146,7 +146,7 @@ freshness by export, so stale inputs are omitted until regenerated. Then use sta
 ## Setup and storage
 
 Run from the repository root with this stage's own `.venv/bin/python`.
-Run `./06_embeddingdataset/setup.sh --online` to set up this stage.
+Run `./06_embedding/setup.sh --online` to set up this stage.
 For a new `.venv`, `uv` selects CPython 3.9.6 and downloads it if needed.
 An existing `.venv` is reused. Omit `--online` for offline setup;
 `--cache-dir` and `--wheel-dir` can point to prepared package caches.

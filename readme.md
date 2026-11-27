@@ -135,8 +135,8 @@ time to start downloading those.
 > - `embedding`: Qwen/Qwen3-Embedding-4B
 > 
 > ```sh
-> ./06_embeddingdataset/setup.sh --online
-> 06_embeddingdataset/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
+> ./06_embedding/setup.sh --online
+> 06_embedding/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
 > ```
 
 #### Models Required for Stage 03
@@ -168,9 +168,9 @@ refreshed from the source db.
 | --- | --- |
 | [03 - Review inputs](03_review-inputs/README.md) | Sanitizes and prepares user reviews. |
 | [04 - Review segmentation](04_review-segmentation/README.md) | Segments reviews into shorter snippets for paging. |
-| [05 - Review paging](05_review-paging/README.md) | Packs review inputs into pages for embedding. |
-| [06 - Embeddings](06_embeddingdataset/README.md) | Embeds review pages and store descriptions. |
-| [07 - Review aggregation](07_review-aggregation/README.md) | Builds game-level representations from review vectors. |
+| [05 - Paging](05_paging/README.md) | Packs review inputs into pages for embedding. |
+| [06 - Embeddings](06_embedding/README.md) | Embeds review pages and store descriptions. |
+| [07 - Aggregation](07_aggregation/README.md) | Builds game-level representations from review vectors. |
 | [08 - Map export](08_map-export/README.md) | Turns review vectors into 2d coordinates, and exports the final static map artifact. |
 | [12 - Plotly map](12_plotly-map/README.md) | Contains the static HTML, CSS, and JS resources required to display the 2D map and load various datasets. |
 
@@ -206,11 +206,11 @@ flowchart LR
 01[01_gamedataset]--Store Definitions-->02[02_gametags]
 01--User Reviews-->03[03_review-inputs]
 03--User Reviews-->04[04_review-segmentation]
-04--User Reviews-->05[05_review-paging]
-05--User Reviews-->06[06_embeddingdataset]
+04--User Reviews-->05[05_paging]
+05--User Reviews-->06[06_embedding]
 02--Store Definitions-->05
 05--Store Definitions-->06
-06--User Reviews-->07[07_review-aggregation]
+06--User Reviews-->07[07_aggregation]
 06--Store Definitions-->07
 07--User Reviews-->08[08_map-export]
 07--Store Definitions-->08
@@ -232,10 +232,10 @@ python3 tools/refresh_source.py --db "$DB"
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
 04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 5 --batch-size 4
 04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
-05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
-07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB"
+05_paging/.venv/bin/python 05_paging/run.py --db "$DB" --workers 2
+06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+07_aggregation/.venv/bin/python 07_aggregation/run.py --db "$DB"
 08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output "$MAP_OUTPUT" --neighbors 500 --repulsion 8 --deployment-bundle deploy.tar.gz --settings 08_map-export/settings.json --datasets reviews combined
 
 python3 tools/status.py --db "$DB"
@@ -292,10 +292,10 @@ DB=datasets/2026-mid-refresh/source.db
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
 04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 2 --batch-size 2
 04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
-05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
-06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
-07_review-aggregation/.venv/bin/python 07_review-aggregation/run.py --db "$DB"
+05_paging/.venv/bin/python 05_paging/run.py --db "$DB" --workers 2
+06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+07_aggregation/.venv/bin/python 07_aggregation/run.py --db "$DB"
 08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output datasets/2026-mid-refresh/map-settings --seeds 0 1 2 --neighbors 500 --repulsion 8 --deployment-bundle deploy.tar.gz --settings 08_map-export/settings.json --datasets reviews combined
 python3 tools/status.py --db "$DB"
 ```
@@ -360,8 +360,8 @@ retain the tested package versions. See each stage README before recreating its
 environment; preparation policies also pin Python Unicode/zlib identities.
 
 ```sh
-./06_embeddingdataset/setup.sh --python /path/to/compatible/python --online
-06_embeddingdataset/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
+./06_embedding/setup.sh --python /path/to/compatible/python --online
+06_embedding/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
 # Preparation/paging need only the embedding tokenizer/config:
 03_review-inputs/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding --tokenizer-only
 ```

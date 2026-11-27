@@ -25,8 +25,7 @@ Follow the default setup guidance: run the provided setup shell script.
 ### Model Preparation
 
 This stage does not need any preparation if the machine will be/has been
-prepared for [Step 06](../06_embeddingdataset/README.md#setup).
-<!-- Path update after the stage rename: ../06_embedding/README.md#setup -->
+prepared for [Step 06](../06_embedding/README.md#setup).
 
 If you are running this stage on a separate machine, you can download the
 only required tokenizer for the model using this command:
