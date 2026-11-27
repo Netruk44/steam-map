@@ -3,6 +3,8 @@
 This stage queries Steam for the user-assigned tags associated with each game
 in the store.
 
+Expect this stage to take about **1 week** to complete.
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.

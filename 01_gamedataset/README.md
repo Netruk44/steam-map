@@ -5,6 +5,8 @@ This stage queries the Steam Store APIs for information about the current list
 of games for sale, and their store metadata (containing information such as:
 price, description, supported platforms, store screenshot URLs).
 
+Expect this stage to take approximately **1 month** to complete. (Yes, really.)
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.

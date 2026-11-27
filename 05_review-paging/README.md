@@ -19,6 +19,8 @@ This stage also performs cleanup of stale embeddings when pages change as a
 result of changes in previous stages. When a page embedding references a page
 which is no longer active, it gets removed as part of this step.
 
+Expect this stage to take **less than an hour**.
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.
@@ -28,6 +30,15 @@ Follow the default setup guidance: run the provided setup shell script.
 ```
 
 ## Creating the Pages
+
+<!-- Suggested documentation: To customize the text surrounding each review
+page, edit `05_review-paging/review-template.txt` and keep one `{content}`
+placeholder. Stage 05 offers to use the edited template or keep the one already
+recorded in the database. A second prompt shows how many review vectors a switch
+will delete. Non-interactive runs keep the recorded template. The original file
+matches existing vectors, so no rebuild is needed unless you change it. After a
+template switch, run embedding and pooling as usual. Page bodies, segmentation,
+and store-description embeddings are preserved. -->
 
 ```sh
 05_review-paging/.venv/bin/python 05_review-paging/run.py --db "$DB" --workers 2

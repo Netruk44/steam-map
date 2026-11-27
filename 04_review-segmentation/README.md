@@ -11,12 +11,33 @@ related statements together as much as possible.
 >
 > **CUDA support is not tested!**
 
+Expect this stage to take approximately **2 weeks**.
+- Processing time of this stage depends on the strength of the GPU used.
+- This time estimate comes from a M5 Ultra Mac Studio 30 CPU Core/64 GPU Cores.
+- You might expect a similar amount of time taken using an RTX 3090 (as an
+  example only).
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh
 04_review-segmentation/setup.sh --online
+```
+
+### Model Preparation
+
+Use this to download the models before running:
+
+```sh
+04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model moe
+```
+
+You can also optionally download the `27b` model (see 
+[Optional Second Pass - Qwen3.8-27B](#optional-second-pass---qwen38-27b) for
+more details):
+```sh
+04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model 27b
 ```
 
 ## Running the Segmentation

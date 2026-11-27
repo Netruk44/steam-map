@@ -1,4 +1,83 @@
 
+# Embedding
+
+This stage takes text and runs it through the embedding model to produce
+vectors to be used for downstream processing (e.g. the map).
+
+Expect this stage to take approximately **3 weeks**.
+- Processing time of this stage depends on the strength of the GPU used.
+- This time estimate comes from a M5 Ultra Mac Studio 30 CPU Core/64 GPU Cores.
+- You might expect a similar amount of time taken using an RTX 3090 (untested 
+  and unverified).
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+01_gamedataset/setup.sh --online
+```
+
+### Model Preparation
+
+Use this to download the embedding model before running:
+
+```sh
+06_embeddingdataset/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
+```
+
+## Running the Embedding
+
+Embedding consists of two steps: store page embedding and review embedding.
+
+### Store Page Embedding
+
+```sh
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+```
+
+### Review Embedding
+
+```sh
+06_embeddingdataset/.venv/bin/python 06_embeddingdataset/embed_reviews.py --db "$DB" --batch-size 2 --memory-gib 64 --worker-recycle-gib 32
+```
+> *(Arguments optimized for the M5 Ultra Studio)*
+
+### Useful Arguments
+
+Both stages use similar arguments, so this table works for either step.
+
+|Argument | Purpose |
+|---------|---------|
+|`--device <mps/cuda/cpu>` | (Default: `mps`) Choose which device the embedding should be run on. |
+|`--memory-gib <NUM>` | (Default: 72, `mps` only) Limits the amount of memory that can be allocated by PyTorch. Does not affect CPU/CUDA devices. |
+|`--batch-size <1/2/4/8/16/32>` | (Default: 1) Maximum number of inputs per model call. Will be automatically reduced if a specific batch would exceed `--max-batch-tokens`. |
+|`--max-batch-tokens <NUM>` | (Default: 8192) A soft limit on the number of tokens allowed in a batch sent to the device. If a batch would exceed this count, the batch size will be reduced down until it fits. A single review which exceeds this limit but fits into the model's context limit will be processed by itself. |
+|`--lookahead <NUM>` | (Default: 128) How many inputs the runner considers at once when grouping text by similar lengths. Must be at least the batch size. |
+|`--worker-recycle-gib <NUM>` | (Default: 32 or 75% of `--memory-gib`, whichever is lower, `isolated` inference process only) Restarts the embedding worker before its next batch if its reported driver memory reaches this threshold. |
+
+#### Miscellaneous Arguments
+|Argument | Purpose |
+|---------|---------|
+|`--inference-process <auto/isolated/in-process>`| (Default: `auto`, uses `isolated` for `mps` devices, and `in-process` for `cpu` and `cuda` devices) Determines where the model is run. `isolated` workers are eligible to be restarted (for memory leak related problems) |
+|`--worker-max-batches <NUM>` | (Default: 2000) Restarts the worker after this many model calls. `0` disables the restart. |
+|`--worker-timeout-seconds <NUM>` | (Default: 600) How long the main process waits for the isolated worker to initialize or respond to a batch. |
+
+## Implementation Details
+### Embedding Process
+<!-- TODO: Explain how reviews/store descriptions are presented to the embedding model -->
+
+### Memory Leak
+On an `mps` device, it was observed that memory usage was increasing over time
+on a long embedding run. After a brief investigation, it didn't seem like there
+were any stale references being retained which might be causing this issue.
+
+To work around the problem, the `--worker-recycle-gib` and
+`--worker-max-batches` arguments were added to automatically restart the `mps`
+worker when the worker starts to use too much memory.
+
+<!-- TODO: Remove everything after this point -->
+--------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 

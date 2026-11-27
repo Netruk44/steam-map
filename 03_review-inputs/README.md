@@ -12,12 +12,26 @@ near each other.
 The goal of this step is to fix this issue by attempting to remove the most
 problematic noise from the review set.
 
+Expect this stage to take **less than one hour** at most.
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh
 03_review-inputs/setup.sh --online
+```
+
+### Model Preparation
+
+This stage does not need any preparation if the machine will be/has been
+prepared for [Step 06](../06_embeddingdataset/README.md#setup).
+
+If you are running this stage on a separate machine, you can download the
+only required tokenizer for the model using this command:
+
+```sh
+04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model embedding
 ```
 
 ## Running the Preparation
