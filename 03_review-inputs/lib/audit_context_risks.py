@@ -9,7 +9,7 @@ import sys
 import unicodedata
 from tqdm import tqdm
 from common import connect,digest,file_sha,meta,save
-from shared.embedding_contract import tokenizer_model
+from shared.embedding_contract import review_template, tokenizer_model
 
 
 def audit(run,panel,output):
@@ -20,12 +20,13 @@ def audit(run,panel,output):
     from llm_constraints import candidates
     rows=[]
     with connect(run,readonly=True) as db:
+        template = review_template(db, recipe)
         for item in tqdm(items,desc='Audit context-risk sources',smoothing=0):
             r=db.execute('SELECT r.*,g.label FROM reviews r JOIN games g USING(appid) WHERE r.id=?',(item['id'],)).fetchone()
             if r is None or digest(r['text'])!=item['text_sha256']:
                 raise ValueError('Stale/unknown panel source: '+item['id'])
             text=r['text'];points=[0,*[c['offset'] for c in candidates(text,'punctuation-lines')],len(text)]
-            lengths=[model.count_document_tokens(recipe['template_text'].replace('{content}',text[a:b])) for a,b in zip(points,points[1:])]
+            lengths=[model.count_document_tokens(template.replace('{content}',text[a:b])) for a,b in zip(points,points[1:])]
             cats=collections.Counter(unicodedata.category(ch)[0] for ch in text)
             rows.append({**item,'text':text,'label':r['label'],'source_characters':len(text),
                 'maximum_atomic_input_tokens':max(lengths),'unavoidable_over_context':max(lengths)>model.max_length,

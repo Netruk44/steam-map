@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from tqdm import tqdm
 from common import connect, digest, dumps, meta, primary_tables, put, stage, writer, Progress
-from shared.embedding_contract import tokenizer_model
+from shared.embedding_contract import review_template, tokenizer_model
 
 
 def preflight(run, include_quarantined=False):
@@ -13,6 +13,7 @@ def preflight(run, include_quarantined=False):
     name = 'preflight_all' if include_quarantined else 'preflight'
     with writer(run, 'preflight'), connect(run) as db, stage(db, run, name):
         model, recipe = tokenizer_model(run)
+        template = review_template(db, recipe)
         sys.path.insert(0, str(run / 'assets/vendor'))
         from llm_constraints import candidates
         table = 'reviews' if include_quarantined else primary_tables(db)[0]
@@ -28,7 +29,7 @@ def preflight(run, include_quarantined=False):
                 if digest(r['text']) != r['sha']:
                     raise ValueError('Source checksum differs: ' + r['id'])
                 tokens = len(model.tokenize_content(r['text']))
-                full = model.count_document_tokens(recipe['template_text'].replace('{content}', r['text']))
+                full = model.count_document_tokens(template.replace('{content}', r['text']))
                 stats['maximum_whole_input_tokens'] = max(stats['maximum_whole_input_tokens'], full)
                 if full > model.max_length or tokens == 0:
                     possible = len(candidates(r['text'], 'punctuation-lines'))

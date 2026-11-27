@@ -11,6 +11,7 @@ from common import connect, digest, meta, pin, put, stage, writer, Progress, che
 from shared.embedding_contract import tokenizer_model
 from page_embedding import padded_length, PageBatchEncoder, execution_record
 from embedding_process import IsolatedPageEncoder
+from shared.embedding_contract import review_template
 
 
 def load_encoder(run, device, memory_gib):
@@ -37,8 +38,8 @@ def embed_pages(db, run, encode=None, *, encode_batch=None, batch_size=1,
         raise ValueError('Positive batch/token limits and lookahead >= batch size required')
     if encode_batch is None and batch_size != 1:
         raise ValueError('Batched embedding requires an explicit batch encoder')
-    template = json.loads((run / 'assets/config/embedding.json').read_text())['template_text']
-    context = json.loads((run / 'assets/config/embedding.json').read_text())['model']['max_length']
+    recipe = json.loads((run / 'assets/config/embedding.json').read_text())
+    template, context = review_template(db, recipe), recipe['model']['max_length']
     total = db.execute('SELECT COUNT(DISTINCT document_sha) FROM pages').fetchone()[0]
     done = db.execute('SELECT COUNT(*) FROM vectors v WHERE EXISTS(SELECT 1 FROM pages p WHERE p.document_sha=v.document_sha)').fetchone()[0]
     progress = Progress(run, 'embedding')
@@ -140,8 +141,9 @@ def run(args):
             with stage(db, run, 'embedding'):
                 print('No packed page inputs currently available')
             return
-        config = {'version': 1, 'device': device, 'packing': meta(db, 'packing_config'),
-                  'recipe': json.loads((run / 'assets/config/embedding.json').read_text())}
+        recipe = json.loads((run / 'assets/config/embedding.json').read_text())
+        recipe['template_text'] = review_template(db, recipe)
+        config = {'version': 1, 'device': device, 'packing': meta(db, 'packing_config'), 'recipe': recipe}
         pin(db, 'embedding_config', config)
         if not db.execute('SELECT 1 FROM pages p LEFT JOIN vectors v USING(document_sha) WHERE v.document_sha IS NULL LIMIT 1').fetchone():
             with stage(db, run, 'embedding'):

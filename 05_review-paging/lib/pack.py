@@ -14,14 +14,16 @@ from packing_workers import TokenCounts, read_sources, prepare_game, prepare_fro
 from prune_vectors import cleanup as cleanup_vectors
 
 
-from shared.embedding_contract import tokenizer_model
+from shared.embedding_contract import review_template, tokenizer_model
+from page_template import select_template
 
 
 def pack_games(db, run, model, target, seed, *, workers=1, token_batch_size=128):
     if not 1 <= workers <= 8 or token_batch_size < 1:
         raise ValueError('Workers must be 1–8 and tokenizer batch size positive')
     sys.path.insert(0, str(run / 'assets/vendor'))
-    template = json.loads((run / 'assets/config/embedding.json').read_text())['template_text']
+    recipe = json.loads((run / 'assets/config/embedding.json').read_text())
+    template = review_template(db, recipe)
     apps = [r[0] for r in db.execute("SELECT DISTINCT r.appid FROM primary_reviews r JOIN segments s ON s.review_id=r.id WHERE s.outcome IN ('accepted','unresolved') ORDER BY r.appid")]
     packed = {r[0] for r in db.execute('SELECT appid FROM packed_games')}
     pending = iter(app for app in apps if app not in packed)
@@ -98,6 +100,8 @@ def run(args):
     with writer(run, 'packing'), connect(run) as db:
         config = {'version': 1, 'ordering': 'shuffle', 'seed': args.seed, 'target_tokens': args.target}
         pin(db, 'packing_config', config)
+        recipe = json.loads((run / 'assets/config/embedding.json').read_text())
+        select_template(db, run, recipe, tokenizer_factory=lambda: tokenizer_model(run)[0])
         put(db, 'packing_input', {'source_revision': meta(db, 'source_revision'), 'quarantine_revision': meta(db, 'quarantine_revision', 0),
             'compression_policy_sha256':(meta(db,'compression_policy') or {}).get('sha'),
             'token_density_policy_sha256':(meta(db,'token_density_policy') or {}).get('sha'),

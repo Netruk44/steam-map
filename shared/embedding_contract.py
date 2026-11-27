@@ -2,6 +2,18 @@
 import json
 import sys
 
+
+def review_template(db, recipe):
+    """Use the paging selection, or the existing recipe on older datasets."""
+    from shared.pipeline.common import meta
+
+    recorded = meta(db, 'review_page_template')
+    if recorded is not None:
+        return recorded
+    embedding = meta(db, 'embedding_config')
+    return embedding['recipe']['template_text'] if embedding else recipe['template_text']
+
+
 def tokenizer_model(run):
     sys.path.insert(0, str(run / 'assets/vendor'))
     from qwen3_model import Qwen3Model
