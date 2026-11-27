@@ -1,4 +1,38 @@
 
+# Pooling
+
+This stage combines all of the separate pages of reviews and store descriptions
+into a single vector representation (for each, one for reviews and one for
+store descriptions).
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+07_aggregation/setup.sh --online
+```
+
+## Running the Pooling
+
+```sh
+07_aggregation/.venv/bin/python 07_aggregation/run.py --db "$DB"
+```
+
+## Useful Arguments
+
+By default, this stage performs all its work automatically. No additional
+arguments are necessary.
+
+### Miscellaneous Arguments
+
+|Argument | Purpose |
+|---------|---------|
+| `--source <both,reviews,store>` | (Default: `both`) Choose what to embed |
+| `--work-dir <DIR>` | The working directory for processing. (Default: Next to the database in a hidden `.work` directory.) |
+
+<!-- TODO: Remove everything after this point -->
+---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 

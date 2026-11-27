@@ -53,6 +53,7 @@ better on a weaker CPU with over 2 cores.
 |---------|---------|
 |`--source <both/reviews/store>` | (Default: `both`) Limit updating pages to either store descriptions or user reviews. |
 |`--seed <NUM>` | Use the specified seed for shuffling review snippets. |
+| `--work-dir <DIR>` | The working directory for processing. (Default: Next to the database in a hidden `.work` directory.) |
 
 ## Implementation Details
 

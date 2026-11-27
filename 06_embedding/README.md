@@ -63,6 +63,7 @@ Both stages use similar arguments, so this table works for either step.
 |`--inference-process <auto/isolated/in-process>`| (Default: `auto`, uses `isolated` for `mps` devices, and `in-process` for `cpu` and `cuda` devices) Determines where the model is run. `isolated` workers are eligible to be restarted (for memory leak related problems) |
 |`--worker-max-batches <NUM>` | (Default: 2000) Restarts the worker after this many model calls. `0` disables the restart. |
 |`--worker-timeout-seconds <NUM>` | (Default: 600) How long the main process waits for the isolated worker to initialize or respond to a batch. |
+| `--work-dir <DIR>` | The working directory for processing. (Default: Next to the database in a hidden `.work` directory.) |
 
 ## Implementation Details
 

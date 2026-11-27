@@ -46,7 +46,7 @@ above.
 > been verified on that platform. **CUDA implementations have not yet been tested.**
 
 **Python 3 with `uv`**: The setup scripts use `uv` to install pinned 
-dependencies. Each stage has its own `.venv.` and uses a specific Python
+dependencies. Each stage has its own `.venv` and uses a specific Python
 interpreter. Check each stage's README for compatibility information.
 
 **A Steam API Key**: Steam is increasingly locking down their public APIs
@@ -108,6 +108,13 @@ python3 tools/refresh_source.py --db "$DB" --source-db "$SOURCE"
 This will update the working database with all new and modified data from the
 source.
 
+At this point the working database is ready to start processing.
+
+If you're following along and in the middle of your first-time data fetch, you
+probably won't have very much data to process at all at this point. You may
+want to wait until more data comes in and do another refresh before starting
+your first processing cycle.
+
 #### Starting a Refresh
 
 In the future, you can refresh the working database from its original source by
@@ -119,10 +126,6 @@ DB=datasets/my-db/working.db
 
 python3 tools/refresh_source.py --db "$DB"
 ```
-
-At this point the working database is ready to start processing. If you're
-doing a first-time data fetch, you will probably need to wait a while before
-there's much data to process.
 
 ### Download required models
 
