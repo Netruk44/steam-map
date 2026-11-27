@@ -190,8 +190,9 @@ There are two separate categories of data fetched from Steam:
 These are the downstream stages which will need to be re-run after a data
 refresh:
 
+<!-- TODO: Update for store description pipeline unification -->
 > **Store Definitions and Descriptions pipeline**:  
-> 01 -> 02 -> 06 -> 08
+> 01 -> 02 -> 05 -> 06 -> 07 -> 08
 > - Stage 01 using arguments `--update-type details`
 > - Stage 06 using script `embed_store.py`
 
@@ -207,10 +208,12 @@ flowchart LR
 03--User Reviews-->04[04_review-segmentation]
 04--User Reviews-->05[05_review-paging]
 05--User Reviews-->06[06_embeddingdataset]
-02--Store Definitions-->06
+02--Store Definitions-->05
+05--Store Definitions-->06
 06--User Reviews-->07[07_review-aggregation]
-06--Store Definitions-->08[08_map-export]
-07--User Reviews-->08
+06--Store Definitions-->07
+07--User Reviews-->08[08_map-export]
+07--Store Definitions-->08
 ```
 
 ### Example refresh cycle

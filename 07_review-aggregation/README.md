@@ -9,9 +9,10 @@
 07_review-aggregation/.venv/bin/python 07_review-aggregation/neighbors.py --db FILE --help
 ```
 
-Pooling retains source-token weighting and normalization. It produces profiles from
-currently embedded pages and records partial coverage; it does not require full
-corpus completion. Compatible profiles survive reruns. Neighbor queries use the
+Pooling creates separate review and store-description profiles from currently
+embedded pages. Use `--source reviews` or `--source store` to pool only one;
+the default is both. Multipage profiles weight each page by its content token
+count and record partial coverage. Compatible profiles survive reruns. Neighbor queries use the
 original vector space and the same confirmed-game/content eligibility policy.
 No model weights are required. The local environment uses Python 3.12.15 / NumPy 2.2.6.
 

@@ -3,6 +3,22 @@ import json
 import sys
 
 
+PAGE_BANKS = {
+    'reviews': ('pages', 'vectors', 'profiles', 'profile_inputs', ''),
+    'store': ('store_pages', 'store_page_vectors', 'store_profiles', 'store_profile_inputs', 'store_page_'),
+}
+
+
+def page_recipe(db, recipe, source):
+    from shared.pipeline.common import meta
+    from shared.store_embeddings import TEMPLATE
+
+    template = (review_template(db, recipe) if source == 'reviews'
+                else meta(db, 'store_page_template', TEMPLATE))
+    return {**recipe, 'template_text': template}
+
+
+
 def review_template(db, recipe):
     """Use the paging selection, or the existing recipe on older datasets."""
     from shared.pipeline.common import meta

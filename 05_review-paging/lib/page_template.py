@@ -12,8 +12,8 @@ from shared.tokenization import TokenCounts
 TEMPLATE_PATH = REPO / '05_review-paging' / 'review-template.txt'
 
 
-def choose_local(path, local, stored, count):
-    print(f'{path} differs from the recorded review-page template '
+def choose_local(path, local, stored, count, *, source='review'):
+    print(f'{path} differs from the recorded {source}-page template '
           f'({digest(stored)[:12]} → {digest(local)[:12]}).', file=sys.stderr)
     if not sys.stdin.isatty():
         print('No interactive input; continuing with the recorded template.', file=sys.stderr)
@@ -25,7 +25,7 @@ def choose_local(path, local, stored, count):
 
     try:
         return confirm('Use the local template instead of the recorded template?') and confirm(
-            f'This will remove {count:,} review page vectors and invalidate pooled review profiles. Continue?')
+            f'This will remove {count:,} {source} page vectors and invalidate pooled {source} profiles. Continue?')
     except EOFError:
         return False
 

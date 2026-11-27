@@ -1,5 +1,6 @@
 
 # Review Snippet Pages
+<!-- TODO: Update for store description unification -->
 
 This stage creates pages of text that get fed into the embedding model. It
 consumes the suggested splits from stage 04 to create a collection of (roughly)
@@ -30,6 +31,13 @@ Follow the default setup guidance: run the provided setup shell script.
 ```
 
 ## Creating the Pages
+<!-- Suggested update: Stage 05 now prepares both review and store pages by
+default. Use `--source store` or `--source reviews` to run just one. Store
+descriptions that fit remain whole; longer ones split within the model context,
+preferably at paragraph or sentence boundaries. `review-template.txt` and
+`store-template.txt` are editable. Stage 05 asks before switching a recorded
+template and deleting that source's vectors. Compatible existing store vectors
+are adopted automatically. -->
 
 <!-- Suggested documentation: To customize the text surrounding each review
 page, edit `05_review-paging/review-template.txt` and keep one `{content}`

@@ -40,7 +40,7 @@ def main(argv=None):
     argv=list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] in SCRIPTS and any(flag in argv[1:] for flag in ['--help','-h']):
         stage_help(argv[0]);return
-    parser=argparse.ArgumentParser(description=__doc__)
+    parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument('stage',choices=['init','refresh-source']+list(SCRIPTS))
     parser.add_argument('--db',type=Path,required=True,help='Explicit writable processing DB, never the upstream')
     parser.add_argument('--work-dir',type=Path)

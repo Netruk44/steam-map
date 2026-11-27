@@ -19,7 +19,8 @@ from .schema import RAW_SCHEMA, SCHEMA, triggers
 TABLES = ('meta games reviews attempts segments resolved packed_games pages vectors profiles profile_inputs '
           'source_imports review_history input_policies review_input_checks review_input_transforms '
           'review_input_allow review_compression_checks review_token_density_checks quarantine_batches '
-          'review_quarantine primary_reviews primary_segments store_vectors').split()
+          'review_quarantine primary_reviews primary_segments store_vectors store_pages store_page_sources '
+          'store_page_vectors store_profiles store_profile_inputs').split()
 # These two are compatibility views, not separately refreshed source copies.
 NAMES = {name: 'rp_' + name for name in TABLES}
 NAMES.update({name:'rp_'+name for name in ['pages_app','pages_doc','segment_outcome','history_review']})

@@ -1,17 +1,11 @@
 #!/usr/bin/env python3
-"""Embed current store descriptions, independently of review-page completion."""
-import argparse
+"""Embed prepared store pages; retain the legacy whole-description API for replay."""
 from contextlib import ExitStack
-import json
-from pathlib import Path
 
 import numpy as np
 from tqdm import tqdm
-from common import (GAME_PREDICATE, Progress, check_vectors, connect, digest,
-                    meta, pin, put, stage, writer)
-from shared.embedding_contract import tokenizer_model
-from shared.store_embeddings import (TEMPLATE, current_store, description_text,
-                                     ensure_store_schema, recipe_sha)
+from common import GAME_PREDICATE, Progress, check_vectors, digest, meta, put
+from shared.store_embeddings import current_store, description_text, recipe_sha
 
 
 def embed_descriptions(db, run, config, *, tokenizer_factory, encoder_factory,
@@ -109,59 +103,6 @@ def embed_descriptions(db, run, config, *, tokenizer_factory, encoder_factory,
     return counts
 
 
-def run(args):
-    from embed import load_encoder
-    from embedding_process import IsolatedPageEncoder
-    from contextlib import contextmanager
-    run = args.run.resolve()
-    with writer(run, 'store-embedding'), connect(run) as db:
-        ensure_store_schema(db)
-        recipe = json.loads((run / 'assets/config/embedding.json').read_text())
-        recipe['template_text'] = TEMPLATE
-        config = {'version': 1, 'device': args.device,
-                  'source': 'detailed_description, then about_the_game, then short_description; HTML text; whitespace normalized',
-                  'recipe': recipe}
-        with stage(db, run, 'store-embedding'):
-            pin(db, 'store_embedding_config', config)
-            @contextmanager
-            def encoder_factory():
-                isolated = args.inference_process == 'isolated' or (args.inference_process == 'auto' and args.device == 'mps')
-                if isolated:
-                    recycle = args.worker_recycle_gib or min(32., args.memory_gib * .75)
-                    with IsolatedPageEncoder(run, args.device, args.memory_gib, recycle,
-                            args.worker_max_batches, args.worker_timeout_seconds,
-                            event_path=run/'store-embedding-worker-events.jsonl') as encoder:
-                        pin(db, 'store_embedding_runtime', encoder.runtime)
-                        yield encoder
-                else:
-                    model, encoder = load_encoder(run, args.device, args.memory_gib)
-                    pin(db, 'store_embedding_runtime', model.get_provenance())
-                    yield encoder
-            counts = embed_descriptions(db, run, config,
-                tokenizer_factory=lambda: tokenizer_model(run)[0], encoder_factory=encoder_factory,
-                batch_size=args.batch_size, max_batch_tokens=args.max_batch_tokens, lookahead=args.lookahead)
-            put(db, 'store_embedding_counts', counts)
-            print(json.dumps(counts, sort_keys=True))
-
-
 if __name__ == '__main__':
-    import math
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--run', type=Path, required=True)
-    p.add_argument('--device', choices=['mps', 'cuda', 'cpu'], default='mps')
-    p.add_argument('--memory-gib', type=float, default=72)
-    p.add_argument('--batch-size', type=int, default=1)
-    p.add_argument('--max-batch-tokens', type=int, default=8192)
-    p.add_argument('--lookahead', type=int, default=128)
-    p.add_argument('--inference-process', choices=['auto', 'isolated', 'in-process'], default='auto')
-    p.add_argument('--worker-recycle-gib', type=float)
-    p.add_argument('--worker-max-batches', type=int, default=2000)
-    p.add_argument('--worker-timeout-seconds', type=float, default=600)
-    a = p.parse_args()
-    if (not math.isfinite(a.memory_gib) or a.memory_gib <= 0 or a.batch_size < 1
-            or a.lookahead < a.batch_size or a.max_batch_tokens < 1 or a.worker_max_batches < 0
-            or not math.isfinite(a.worker_timeout_seconds) or a.worker_timeout_seconds <= 0
-            or (a.worker_recycle_gib is not None and (not math.isfinite(a.worker_recycle_gib)
-                or not 0 < a.worker_recycle_gib < a.memory_gib))):
-        p.error('Invalid batch, memory, timeout or recycling limits')
-    run(a)
+    from embed import main
+    main('store')

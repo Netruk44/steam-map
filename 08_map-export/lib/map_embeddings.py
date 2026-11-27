@@ -8,7 +8,7 @@ import re
 import numpy as np
 from tqdm import tqdm
 from common import GAME_PREDICATE, check_vectors, digest, dumps, meta, table_exists
-from shared.store_embeddings import current_store
+from shared.store_embeddings import current_store, description_text
 
 
 REVIEW_ONLY = {'id': 'reviews', 'label': 'Review pages', 'review_weight': 1., 'store_weight': 0.}
@@ -71,21 +71,32 @@ def combine(review, store, definition):
 
 def snapshot_profiles(db, definition, output, fallback_dimension=0, metadata=None):
     """Stream float32 rows to disk; never hold an N x D bank in Python memory."""
-    store_config = meta(db, 'store_embedding_config')
+    legacy_config = meta(db, 'store_embedding_config')
+    paged_config = meta(db, 'store_page_embedding_config')
+    store_config = paged_config or legacy_config
     review_config = meta(db, 'embedding_config')
-    use_store = definition['store_weight'] > 0 and table_exists(db, 'store_vectors') and store_config is not None
+    use_paged = definition['store_weight'] > 0 and paged_config is not None and table_exists(db, 'store_profiles')
+    use_legacy = (definition['store_weight'] > 0 and legacy_config is not None and table_exists(db, 'store_vectors')
+                  and (paged_config is None or (paged_config['recipe'], paged_config['device']) ==
+                       (legacy_config['recipe'], legacy_config['device'])))
+    use_store = use_paged or use_legacy
     if use_store and definition['review_weight'] > 0 and review_config is not None:
         if store_config['recipe']['model'] != review_config['recipe']['model']:
             raise ValueError('Store and review embeddings use incompatible model recipes')
     joins = 'LEFT JOIN profiles p USING(appid)'
     columns = 'p.dimension,p.vector,p.sha'
-    if use_store:
+    if use_paged:
+        joins += ' LEFT JOIN store_profiles sp USING(appid) LEFT JOIN store_page_sources ss USING(appid)'
+        columns += ',sp.appid AS paged_appid,ss.source_sha AS paged_source_sha,sp.dimension AS paged_dimension,sp.vector AS paged_vector,sp.sha AS paged_sha'
+    if use_legacy:
         joins += ' LEFT JOIN store_vectors s USING(appid)'
         columns += ',s.appid AS store_appid,s.source_sha,s.document_sha,s.text,s.input_tokens,s.recipe_sha,s.dimension AS store_dimension,s.vector AS store_vector,s.sha AS store_sha'
     candidates = []
     if definition['review_weight'] > 0:
         candidates.append('p.appid IS NOT NULL')
-    if use_store:
+    if use_paged:
+        candidates.append('sp.appid IS NOT NULL')
+    if use_legacy:
         candidates.append('s.appid IS NOT NULL')
     query = f'SELECT g.*, {columns} FROM games g {joins} WHERE ({" OR ".join(candidates) or "0"}) AND {GAME_PREDICATE} ORDER BY g.appid'
     ids, shared = [], {}
@@ -100,14 +111,20 @@ def snapshot_profiles(db, definition, output, fallback_dimension=0, metadata=Non
                 review = store = None
                 if definition['review_weight'] > 0 and row['vector'] is not None:
                     review = check_vectors(row['vector'], row['dimension'], row['sha'])
-                if use_store and row['store_appid'] is not None:
-                    if current_store(row, row['details'], store_config):
+                had_store = False
+                if use_paged and row['paged_appid'] is not None:
+                    had_store = True
+                    if digest(description_text(row['details'])) == row['paged_source_sha']:
+                        store = check_vectors(row['paged_vector'], row['paged_dimension'], row['paged_sha'])
+                if store is None and use_legacy and row['store_appid'] is not None:
+                    had_store = True
+                    if current_store(row, row['details'], legacy_config):
                         if (digest(row['text']) != row['source_sha'] or
-                                digest(store_config['recipe']['template_text'].replace('{content}', row['text'])) != row['document_sha']):
+                                digest(legacy_config['recipe']['template_text'].replace('{content}', row['text'])) != row['document_sha']):
                             raise ValueError('Store input checksum mismatch')
                         store = check_vectors(row['store_vector'], row['store_dimension'], row['store_sha'])
-                    else:
-                        counts['stale_store'] += 1
+                if had_store and store is None:
+                    counts['stale_store'] += 1
                 value = combine(review, store, definition)
                 if value is None:
                     continue

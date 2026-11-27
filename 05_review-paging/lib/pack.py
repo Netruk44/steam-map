@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Freeze deterministic within-game snippet-shuffle pages; tokenizer only."""
+"""Prepare review and store pages for embedding; tokenizer only."""
 import argparse
 import json
 from pathlib import Path
@@ -98,10 +98,27 @@ def run(args):
     if not 1 <= workers <= 8 or token_batch_size < 1:
         raise ValueError("Workers must be 1–8 and tokenizer batch size positive")
     with writer(run, 'packing'), connect(run) as db:
+        source = getattr(args, 'source', 'reviews')
+        recipe = json.loads((run / 'assets/config/embedding.json').read_text())
+        model_and_recipe = None
+        def model_factory():
+            nonlocal model_and_recipe
+            if model_and_recipe is None:
+                model_and_recipe = tokenizer_model(run)
+            return model_and_recipe[0]
+
+        if source in ('both', 'store'):
+            from store_paging import pack_store
+            with stage(db, run, 'store_packing'):
+                counts = pack_store(db, run, recipe, model_factory)
+                put(db, 'store_packing_counts', counts)
+        if source == 'store':
+            if not getattr(args, 'keep_unused_vectors', False):
+                cleanup_vectors(run, db, sources=('store',))
+            return
         config = {'version': 1, 'ordering': 'shuffle', 'seed': args.seed, 'target_tokens': args.target}
         pin(db, 'packing_config', config)
-        recipe = json.loads((run / 'assets/config/embedding.json').read_text())
-        select_template(db, run, recipe, tokenizer_factory=lambda: tokenizer_model(run)[0])
+        select_template(db, run, recipe, tokenizer_factory=model_factory)
         put(db, 'packing_input', {'source_revision': meta(db, 'source_revision'), 'quarantine_revision': meta(db, 'quarantine_revision', 0),
             'compression_policy_sha256':(meta(db,'compression_policy') or {}).get('sha'),
             'token_density_policy_sha256':(meta(db,'token_density_policy') or {}).get('sha'),
@@ -112,10 +129,10 @@ def run(args):
             with stage(db, run, 'packing'):
                 print('No new segmented reviews to pack in this invocation')
                 if not getattr(args, 'keep_unused_vectors', False):
-                    cleanup_vectors(run, db)
+                    cleanup_vectors(run, db, sources=('reviews', 'store') if source == 'both' else ('reviews',))
             return
         with stage(db, run, 'packing'):
-            model, recipe = tokenizer_model(run)
+            model = model_factory()
             pin(db, 'embedding_tokenizer', model.get_provenance())
             execution = {'workers': workers, 'token_batch_size': token_batch_size,
                 'runner_sha256': file_sha(Path(__file__)),
@@ -130,12 +147,13 @@ def run(args):
             put(db, 'packing_execution_totals', totals)
             db.commit()
             if not getattr(args, 'keep_unused_vectors', False):
-                cleanup_vectors(run, db)
+                cleanup_vectors(run, db, sources=('reviews', 'store') if source == 'both' else ('reviews',))
 
 
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
+    p.add_argument('--source', choices=['both', 'reviews', 'store'], default='both', help='Inputs to page (default: both)')
     p.add_argument('--target', type=int, choices=[512, 1024, 2048, 4096, 8192], default=512)
     p.add_argument('--seed', type=int, default=0)
     p.add_argument('--workers', type=int, choices=range(1, 9), default=1, help='CPU game preparation workers; one SQLite writer')

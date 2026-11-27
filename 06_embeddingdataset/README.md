@@ -1,5 +1,6 @@
 
 # Embedding
+<!-- TODO: Update for store description unification -->
 
 This stage takes text and runs it through the embedding model to produce
 vectors to be used for downstream processing (e.g. the map).
@@ -15,7 +16,7 @@ Expect this stage to take approximately **3 weeks**.
 Follow the default setup guidance: run the provided setup shell script.
 
 ```sh
-01_gamedataset/setup.sh --online
+06_embeddingdataset/setup.sh --online
 ```
 
 ### Model Preparation
@@ -27,6 +28,10 @@ Use this to download the embedding model before running:
 ```
 
 ## Running the Embedding
+<!-- Suggested update: Run stage 05 before both commands. For store descriptions
+alone, use `05_review-paging/run.py --db "$DB" --source store`, then
+`embed_store.py`, then `07_review-aggregation/run.py --db "$DB" --source store`.
+Store paging and pooling are independent of review segmentation. -->
 
 Embedding consists of two steps: store page embedding and review embedding.
 

@@ -20,6 +20,26 @@ def ensure_store_schema(db):
     db.execute(STORE_SCHEMA.replace('store_vectors', name, 1))
 
 
+def ensure_store_page_schema(db):
+    """Add independent page, vector and profile banks without rewriting legacy data."""
+    from shared.storage.database import Connection
+    prefix = 'rp_' if isinstance(db, Connection) else ''
+    schemas = {
+        'store_page_sources': 'appid INTEGER PRIMARY KEY, source_sha TEXT NOT NULL',
+        'store_pages': 'id TEXT PRIMARY KEY, appid INTEGER NOT NULL, number INTEGER NOT NULL, '
+                       'body TEXT NOT NULL, tokens INTEGER NOT NULL, input_tokens INTEGER NOT NULL, '
+                       'document_sha TEXT NOT NULL',
+        'store_page_vectors': 'document_sha TEXT PRIMARY KEY, dimension INTEGER NOT NULL, vector BLOB NOT NULL, sha TEXT NOT NULL',
+        'store_profiles': 'appid INTEGER PRIMARY KEY, dimension INTEGER NOT NULL, vector BLOB NOT NULL, sha TEXT NOT NULL',
+        'store_profile_inputs': 'appid INTEGER PRIMARY KEY, signature TEXT NOT NULL, embedded_pages INTEGER NOT NULL, '
+                                'total_pages INTEGER NOT NULL, source_tokens INTEGER NOT NULL',
+    }
+    for table, schema in schemas.items():
+        db.execute(f'CREATE TABLE IF NOT EXISTS "{prefix}{table}" ({schema})')
+    for column in ('appid', 'document_sha'):
+        db.execute(f'CREATE INDEX IF NOT EXISTS "{prefix}store_pages_{column}" ON "{prefix}store_pages" ({column})')
+
+
 class DescriptionParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)

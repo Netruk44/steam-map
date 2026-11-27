@@ -22,6 +22,15 @@ def status(run, output=None, limit=50):
             values['store_embedding'] = meta(db, 'store-embedding_status', 'not started')
             values['store_vectors_cached'] = db.execute('SELECT COUNT(*) FROM store_vectors').fetchone()[0]
             values['last_store_embedding'] = meta(db, 'store_embedding_counts')
+        if table_exists(db, 'store_pages'):
+            values.update(store_packing=meta(db, 'store_packing_status', 'not started'),
+                          store_embedding=meta(db, 'store-embedding_status', 'not started'),
+                          store_pooling=meta(db, 'store_pooling_status', 'not started'),
+                          last_store_packing=meta(db, 'store_packing_counts'),
+                          store_pages=db.execute('SELECT count(*) FROM store_pages').fetchone()[0],
+                          store_profiles=db.execute('SELECT count(*) FROM store_profiles').fetchone()[0],
+                          pending_store_inputs=db.execute('''SELECT count(DISTINCT p.document_sha) FROM store_pages p
+                            LEFT JOIN store_page_vectors v USING(document_sha) WHERE v.document_sha IS NULL''').fetchone()[0])
         values.update(source_revision=meta(db, 'source_revision'), quarantine_revision=meta(db,'quarantine_revision',0), last_source_sync=meta(db, 'source_sync_summary'), **counts)
         values.update(games=db.execute('SELECT COUNT(*) FROM games').fetchone()[0],
                       reviews=db.execute('SELECT COUNT(*) FROM reviews').fetchone()[0],
