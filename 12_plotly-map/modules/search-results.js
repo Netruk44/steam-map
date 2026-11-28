@@ -40,7 +40,7 @@ export function renderSearchResults({ reveal = true } = {}) {
     const label = State.labels[idx];
     const row = document.createElement("button");
     row.type = "button";
-    row.className = `search-result${absoluteIndex === activeIndex ? " active" : ""}`;
+    row.className = `button button-row search-result${absoluteIndex === activeIndex ? " active" : ""}`;
     row.setAttribute("role", "option");
     row.setAttribute("aria-selected", absoluteIndex === activeIndex ? "true" : "false");
     row.dataset.searchIndex = String(absoluteIndex);
@@ -66,6 +66,8 @@ function setSearchIndex(nextIndex, { select = false, recenter = false } = {}) {
     const target = results[clampedIndex];
     selectPointByIndex(target, { recenter });
     setSearchDropdownVisible(false);
+  } else {
+    searchResultsEl.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   }
 }
 
@@ -89,6 +91,9 @@ export function initSearchResults(elements) {
   searchBox.addEventListener("focus", () => {
     const hasResults = Array.isArray(State.searchResults) && State.searchResults.length > 0;
     if (hasResults || State.lastQuery.length >= 2) renderSearchResults();
+  });
+  searchBox.addEventListener("click", () => {
+    if (searchDropdown.hidden && State.lastQuery.length >= 2) renderSearchResults();
   });
   searchBox.addEventListener("keydown", (e) => {
     if (e.key === "ArrowDown") {
@@ -157,5 +162,11 @@ export function initSearchResults(elements) {
         setSearchDropdownVisible(false);
       }
     }, 120);
+  });
+  searchDropdown.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      searchBox.focus();
+      setSearchDropdownVisible(false);
+    }
   });
 }

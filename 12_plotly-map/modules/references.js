@@ -41,7 +41,8 @@ export function renderReferences() {
     const row = document.createElement("div");
     row.className = "reference-row";
     const jump = document.createElement("button");
-    jump.className = "reference-jump";
+    jump.type = "button";
+    jump.className = "button button-row reference-jump";
     jump.textContent = title;
     jump.disabled = index == null || State.datasetLoading || (!State.filters.keepPins && !isIndexVisible(index));
     jump.addEventListener("click", () => selectPointByIndex(index, { recenter: true }));
@@ -56,6 +57,7 @@ export function renderReferences() {
     const symbolLabel = document.createElement("label");
     symbolLabel.textContent = "Symbol ";
     const symbol = document.createElement("select");
+    symbol.className = "field";
     symbol.setAttribute("aria-label", `Symbol for ${title}`);
     for (const name of referenceSymbols) {
       const option = document.createElement("option");
@@ -70,11 +72,14 @@ export function renderReferences() {
     colorLabel.textContent = "Color ";
     const color = document.createElement("input");
     color.type = "color";
+    color.className = "field";
     color.value = pin.color;
     color.setAttribute("aria-label", `Color for ${title}`);
     color.addEventListener("change", () => { pin.color = color.value; commit({ render: false }); });
     colorLabel.append(color);
     const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-compact";
     remove.textContent = "Remove";
     remove.setAttribute("aria-label", `Remove pin ${title}`);
     remove.addEventListener("click", () => {

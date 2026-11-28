@@ -48,6 +48,8 @@ export function refreshFilters({ renderPlot = true } = {}) {
   $('filter-reviews-status').textContent = reviewsReady ? '' : 'Review metadata will be available when a dataset has loaded.';
   const addChip = (text, remove) => {
     const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button button-compact';
     button.textContent = `${text} ×`;
     button.setAttribute('aria-label', `Remove filter: ${text}`);
     button.addEventListener('click', remove);
@@ -106,6 +108,8 @@ function renderTagOptions() {
     row.append(name);
     for (const [key, other, label] of [['tags', 'excludedTags', 'Include'], ['excludedTags', 'tags', 'Exclude']]) {
       const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'button button-compact';
       button.textContent = label;
       button.setAttribute('aria-label', `${label} tag ${tag.name}`);
       button.setAttribute('aria-pressed', String(State.filters[key].includes(id)));
@@ -142,6 +146,7 @@ function renderReviewOptions() {
     ]) {
       const button = document.createElement('button');
       button.type = 'button';
+      button.className = 'button button-compact';
       button.textContent = action;
       button.setAttribute('aria-label', `${action} rating ${label}`);
       button.setAttribute('aria-pressed', String(State.filters[key].includes(id)));

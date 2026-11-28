@@ -169,8 +169,16 @@ openLinkBtn.addEventListener("click", () => {
 zoomInBtn.addEventListener("click", () => zoomPlot(0.7));
 zoomOutBtn.addEventListener("click", () => zoomPlot(1.3));
 
-aboutBtn.addEventListener("click", () => toggleAbout(true));
-closeAboutBtn.addEventListener("click", () => toggleAbout(false));
+function closeAbout() {
+  toggleAbout(false);
+  aboutBtn.focus();
+}
+
+aboutBtn.addEventListener("click", () => {
+  toggleAbout(true);
+  closeAboutBtn.focus();
+});
+closeAboutBtn.addEventListener("click", closeAbout);
 function selectAboutTab(selectedTab) {
   aboutTabs.forEach((tab) => {
     const selected = tab === selectedTab;
@@ -199,11 +207,11 @@ aboutTabs.forEach((tab, index) => {
 
 aboutOverlay.addEventListener("click", (e) => {
   if (e.target === aboutOverlay || e.target.classList.contains("about-backdrop")) {
-    toggleAbout(false);
+    closeAbout();
   }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && State.aboutOpen) toggleAbout(false);
+  if (e.key === "Escape" && State.aboutOpen) closeAbout();
 });
 
 async function loadDatasetControls() {
