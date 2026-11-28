@@ -8,6 +8,8 @@
   --surface-control: #192e3e;
   --surface-hover: #203b4f;
   --surface-accent: #22516b;
+  --gradient-panel: linear-gradient(155deg, rgba(102, 192, 244, 0.07), transparent 75%);
+  --gradient-button: linear-gradient(155deg, rgba(157, 213, 255, 0.12), transparent 85%);
   --glow: #66c0f4;
   --text: #d9e6f2;
   --muted: #a3b9ca;
@@ -53,6 +55,10 @@ body {
   box-shadow: var(--panel-shadow);
 }
 
+#controls, #selection-banner {
+  background-image: var(--gradient-panel);
+}
+
 .panel-title {
   margin: 0;
   font-size: var(--text-heading);
@@ -86,8 +92,12 @@ body {
 }
 
 .button-primary {
-  background: var(--surface-accent);
+  background-color: var(--surface-accent);
   border-color: var(--border-hover);
+}
+
+.button-primary, #controls > .button, .toolbar-actions > .button {
+  background-image: var(--gradient-button);
 }
 
 .field, .button-row {
@@ -100,10 +110,10 @@ body {
   border-color: var(--border-hover);
 }
 
-.button:hover:not(:disabled) { background: var(--surface-hover); }
+.button:hover:not(:disabled) { background-color: var(--surface-hover); }
 
 .button:where(:active, [aria-pressed="true"], [aria-expanded="true"]):not(:disabled) {
-  background: var(--surface-accent);
+  background-color: var(--surface-accent);
   border-color: var(--glow);
 }
 
