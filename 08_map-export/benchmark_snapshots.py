@@ -11,7 +11,7 @@ from types import SimpleNamespace
 sys.path[:0] = [str(Path(__file__).resolve().parent / 'lib'),
                 str(Path(__file__).resolve().parents[1] / 'shared/pipeline'),
                 str(Path(__file__).resolve().parents[1])]
-from export_map import prepare_batch_snapshots, projection_definition
+from export_map import prepare_batch_snapshots, projection_definition, snapshot_key
 from shared.storage.paths import validate_destination
 from shared.storage.runtime import bind
 
@@ -39,7 +39,7 @@ def main():
                     definition = projection_definition(child)
                     if 'id' not in run:
                         parser.error('All benchmark runs must have an id')
-                    key = (definition['review_weight'], definition['store_weight'])
+                    key = snapshot_key(definition)
                     if key in leaders:
                         continue
                     child.output = Path(directory) / definition['id']

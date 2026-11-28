@@ -29,6 +29,7 @@ class MapRepresentations(unittest.TestCase):
         from assemble_map import assemble
         args = self.seed()
         args.project_only = True
+        args.snapshot_method = 'threaded'
         args.repulsion = 4.
         args.map_workers = 3
         args.threads_per_map = args.neighbor_threads = None
@@ -125,6 +126,76 @@ class MapRepresentations(unittest.TestCase):
                 prepare_batch_snapshots(leaders, 1, 'threaded')
         self.assertTrue(cancelled.is_set())
         self.assertFalse((args.output / 'profiles.tmp.npy').exists())
+
+    def test_min_dist_sweep_scans_and_hashes_one_profile_bank(self):
+        from export_map import file_sha, snapshot_profiles_many
+
+        args = self.seed()
+        args.project_only = True
+        args.repulsion = 4.
+        args.map_workers = 1
+        args.threads_per_map = args.neighbor_threads = None
+        args.settings.write_text(json.dumps({'version': 2, 'defaults': {
+            'review_weight': .8, 'store_weight': .2, 'require_both': True},
+            'runs': [{'id': 'tight', 'min_dist': .01}, {'id': 'spread', 'min_dist': .5}]}))
+        distances = []
+
+        def project(profiles, seeds, *, min_dist, **kwargs):
+            distances.append(min_dist)
+            for seed in seeds:
+                yield seed, np.full((len(np.load(profiles)), 2), min_dist), {}
+
+        with patch('export_map.perspectives', side_effect=project), \
+                patch('export_map.snapshot_profiles_many', wraps=snapshot_profiles_many) as scan, \
+                patch('export_map.file_sha', wraps=file_sha) as hashes:
+            export(args)
+        self.assertEqual(scan.call_count, 1)
+        self.assertEqual(len(scan.call_args.args[1]), 1)
+        self.assertEqual(sum(call.args[0].name == 'profiles.npy' for call in hashes.call_args_list), 1)
+        self.assertEqual(distances, [.01, .5])
+        first, second = (args.output / name for name in ('tight', 'spread'))
+        for path in ('profiles.npy', 'data/shared.json', 'data/filters/manifest.json', 'excluded-games.json'):
+            self.assertEqual((first / path).read_bytes(), (second / path).read_bytes())
+        self.assertNotEqual((first / 'profiles.npy').stat().st_ino, (second / 'profiles.npy').stat().st_ino)
+
+    def test_single_pass_checks_sources_once_and_shares_metadata_by_membership(self):
+        from export_map import app_detail, build_filters
+        from map_embeddings import check_vectors
+
+        args = self.seed()
+        args.project_only = True
+        args.repulsion = 4.
+        args.map_workers = 1
+        args.threads_per_map = args.neighbor_threads = None
+        runs = [
+            {'id': 'review', 'review_weight': 1, 'store_weight': 0},
+            {'id': 'store', 'review_weight': 0, 'store_weight': 1},
+            {'id': 'mixed', 'review_weight': 1, 'store_weight': 1, 'require_both': False},
+            {'id': 'strict', 'review_weight': 1, 'store_weight': 1},
+            {'id': 'strict-store-heavy', 'review_weight': 1, 'store_weight': 3},
+        ]
+        args.settings.write_text(json.dumps({'version': 2, 'defaults': {'require_both': True}, 'runs': runs}))
+        def project(profiles, seeds, **kwargs):
+            for seed in seeds:
+                yield seed, np.zeros((len(np.load(profiles)), 2)), {}
+        with patch('export_map.perspectives', side_effect=project), \
+                patch('map_embeddings.check_vectors', wraps=check_vectors) as validate, \
+                patch('export_map.app_detail', wraps=app_detail) as details, \
+                patch('export_map.build_filters', wraps=build_filters) as filters:
+            export(args)
+        self.assertEqual(validate.call_count, 5)  # Three review vectors, two current store vectors.
+        self.assertEqual(filters.call_count, 4)
+        self.assertEqual(details.call_count, 10)
+        expected = {'review': [1, 2, 6], 'store': [1, 3], 'mixed': [1, 2, 3, 6],
+                    'strict': [1], 'strict-store-heavy': [1]}
+        for name, membership in expected.items():
+            data = args.output / name / 'data'
+            self.assertEqual(json.loads((data / 'map-seed-0.json').read_text())['appids'], membership)
+        for name in ('shared.json', 'filters/manifest.json', '1/1/1.json'):
+            self.assertEqual((args.output / 'strict/data' / name).read_bytes(),
+                             (args.output / 'strict-store-heavy/data' / name).read_bytes())
+        self.assertFalse(np.array_equal(np.load(args.output / 'strict/profiles.npy'),
+                                        np.load(args.output / 'strict-store-heavy/profiles.npy')))
 
     def test_project_bundles_and_assemble_without_loading_projection(self):
         from assemble_map import assemble

@@ -24,17 +24,14 @@ This step converts the vectors produced by step 07 into a set of 2-dimensional
 points which can be plotted onto a graph. This step uses
 [UMAP](https://umap-learn.readthedocs.io/en/latest/) to do the projection.
 
-<!-- Suggested note: A JSON batch prepares all distinct weight snapshots before
-running projections in config order. It uses two snapshot threads by default;
-set snapshot_workers at the top level of the JSON (or use --snapshot-workers)
-to tune this. Projections with the same weights share a snapshot, but each gets
-its own bundle files. A new batch reads the current database again. -->
-
-<!-- Suggested note: Use --snapshot-method single-pass (or set
-snapshot_method at the top level of the batch JSON) to generate all distinct
-weight banks in one database read transaction. To compare it with threaded
-preparation without running UMAP, use benchmark_snapshots.py --db FILE
---settings FILE. -->
+<!-- Suggested note: JSON batches default to single-pass preparation. Each
+source vector is checked once in one database read transaction. Runs with the
+same game membership reuse the metadata and filter work while keeping separate
+bundle files. UMAP runs in config order. Set snapshot_method to threaded (or
+pass --snapshot-method threaded) to use independent snapshot workers instead.
+For mixed projections, require_both: true in defaults or a run excludes games
+without both current vectors. The equivalent CLI flag is --require-both.
+Review-only and store-only projections are unaffected. -->
 
 You can run this step multiple times with different settings each time in order
 to produce different sets of embeddings, then join them together into a single

@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "defaults": {
+    "seeds": [0,1,2],
+    "neighbors": 500,
+    "require_both": true,
+    "repulsion": 4,
+    "review_weight": 0.8,
+    "store_weight": 0.2
+  },
+  "runs": [
+    {
+      "id": "mindist-0-01",
+      "label": "Min Dist 0.01",
+      "min_dist": 0.01
+    },
+    {
+      "id": "mindist-0-02",
+      "label": "Min Dist 0.02",
+      "min_dist": 0.02
+    },
+    {
+      "id": "mindist-0-05",
+      "label": "Min Dist 0.05",
+      "min_dist": 0.05
+    },
+    {
+      "id": "mindist-0-10",
+      "label": "Min Dist 0.10",
+      "min_dist": 0.10
+    },
+    {
+      "id": "mindist-0-25",
+      "label": "Min Dist 0.25",
+      "min_dist": 0.25
+    },
+    {
+      "id": "mindist-0-50",
+      "label": "Min Dist 0.50",
+      "min_dist": 0.5
+    }
+  ]
+}

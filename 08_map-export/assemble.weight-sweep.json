@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "default": "sweep1-weight-1-9-0",
+  "bundles": [
+    {
+      "id": "sweep0",
+      "path": "../datasets/map-bundles/2026/sweeps/weight-review"
+    },
+    {
+      "id": "sweep1",
+      "path": "../datasets/map-bundles/2026/sweeps/weight-1-9"
+    },
+    {
+      "id": "sweep2",
+      "path": "../datasets/map-bundles/2026/sweeps/weight-2-8"
+    },
+    {
+      "id": "sweep3",
+      "path": "../datasets/map-bundles/2026/sweeps/weight-3-7"
+    },
+    {
+      "id": "sweep5",
+      "path": "../datasets/map-bundles/2026/sweeps/weight-5-5"
+    },
+    {
+      "id": "sweep9",
+      "path": "../datasets/map-bundles/2026/sweeps/weight-store"
+    }
+  ]
+}

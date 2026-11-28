@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "snapshot_method": "single-pass",
   "snapshot_workers": 2,
   "defaults": {
     "review_weight": 1.0,
@@ -30,6 +31,7 @@
       "description": "A review-heavy map with a higher repulsion setting for comparison.",
       "review_weight": 0.75,
       "store_weight": 0.25,
+      "require_both": true,
       "seeds": [2],
       "neighbors": 250,
       "min_dist": 0.05,

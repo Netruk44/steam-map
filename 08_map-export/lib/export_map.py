@@ -5,12 +5,15 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
 from contextlib import ExitStack, closing, nullcontext
+import ctypes
 import importlib.metadata
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tarfile
 import tempfile
 from threading import Event
@@ -21,7 +24,7 @@ from tqdm import tqdm
 from common import (REPO, GAME_PREDICATE, GAME_TYPE_PREDICATE, BANNED_CONTENT_PREDICATE,
     BANNED_CONTENT_DESCRIPTORS, connect, digest, dumps, file_sha, meta, population, primary_tables, save, writer, check_vectors, ProgressFile, table_exists)
 from map_projection import execution_options, perspectives
-from map_embeddings import REVIEW_ONLY, load_settings, snapshot_profiles, snapshot_profiles_many
+from map_embeddings import REVIEW_ONLY, load_settings, membership_policy, snapshot_profiles, snapshot_profiles_many
 
 
 VIEWER_FILES = ('index.html', 'index.js', 'index.css')
@@ -202,17 +205,49 @@ def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single
             db.set_progress_handler(stop.is_set, 10000)
         db.execute('BEGIN')
         timings = [dict(metadata_files_written=0, metadata_files_reused=0) for _ in jobs]
-        targets = [(definition, output, fallback, metadata_writer(directory, stats))
-                   for (definition, output, directory, fallback), stats in zip(jobs, timings)]
+        owners = {}
+        targets = []
+        for (definition, output, directory, fallback), stats in zip(jobs, timings):
+            policy = membership_policy(definition)
+            callback = None
+            if policy not in owners:
+                owners[policy] = output
+                callback = metadata_writer(directory, stats)
+            targets.append((definition, output, fallback, callback))
         if single_pass or stop is not None:
             snapshots = snapshot_profiles_many(db, targets, check_cancel)
         else:
             snapshots = [snapshot_profiles(db, *targets[0])]
-        return [finish_snapshot(db, definition, output, metadata_output, snapshot, stats, check_cancel)
-                for (definition, output, _, _), snapshot, stats in zip(jobs, snapshots, timings)]
+
+        population_stats = population(db)
+        metadata_sources = {}
+        exclusions = {}
+        results = []
+        for (definition, output, _, _), snapshot, stats in zip(jobs, snapshots, timings):
+            policy = membership_policy(definition)
+            members = tuple(snapshot['appids'])
+            if members in metadata_sources:
+                source, shared = metadata_sources[members]
+                snapshot['shared'] = shared
+            else:
+                source = None
+                metadata_sources[members] = (output, snapshot['shared'])
+            if owners[policy] != output:
+                copy_snapshot_metadata(owners[policy], output, snapshot['appids'],
+                                       filters=False, check_cancel=check_cancel)
+            if source is not None and metadata_output is None:
+                copy_snapshot_filters(source, output, check_cancel)
+            if owners[policy] != output or source is not None:
+                stats['metadata_snapshot_reused'] = True
+            results.append(finish_snapshot(db, definition, output, metadata_output, snapshot, stats,
+                                           check_cancel, population_stats, reuse_shared=source is not None,
+                                           excluded=exclusions.get(policy)))
+            exclusions[policy] = results[-1][-1][1]
+        return results
 
 
-def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, check_cancel):
+def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, check_cancel,
+                    population_stats, *, reuse_shared=False, excluded=None):
     check_cancel()
     shared = snapshot['shared']
     provenance = {}
@@ -220,10 +255,10 @@ def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, 
     provenance['quarantine_revision'] = meta(db,'quarantine_revision',0)
     provenance['embedding_recipes'] = snapshot['recipes']
     provenance['embedding_coverage'] = snapshot['coverage']
-    provenance['source_population'] = population(db)
+    provenance['source_population'] = population_stats
     provenance['pipeline_status_at_export'] = {name: meta(db, name + '_status', 'not started')
         for name in ['source_sync', 'segmentation', 'resolve', 'packing', 'embedding', 'pooling']}
-    if table_exists(db,'profile_inputs'):
+    if not reuse_shared and table_exists(db,'profile_inputs'):
         for row in db.execute('SELECT appid,embedded_pages,total_pages,source_tokens FROM profile_inputs'):
             if str(row[0]) in shared:
                 shared[str(row[0])].update(embedded_pages=row[1], total_pages=row[2], embedded_source_tokens=row[3])
@@ -231,8 +266,14 @@ def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, 
     packing = meta(db, 'packing_config', {'target_tokens': 512})
     # Build the lazy filter categories from this export's frozen eligible
     # metadata, never by reopening a remembered upstream database.
-    if metadata_output is None:
+    if metadata_output is None and not reuse_shared:
         build_filters(output / 'data', shared_path=output / 'data/shared.snapshot.json', check_cancel=check_cancel)
+    if excluded is None:
+        excluded = projection_exclusions(db, definition, shared)
+    return snapshot, provenance, timings, (packing, excluded)
+
+
+def projection_exclusions(db, definition, shared):
     primary, _ = primary_tables(db)
     exclusion_query = f"""SELECT g.appid,g.label,CASE
         WHEN COALESCE(json_extract(g.details,'$.type'),'')='' THEN 'app type not yet available'
@@ -251,25 +292,60 @@ def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, 
         excluded = [{'appid': r[0], 'label': r[1], 'reason': r[2]} for r in db.execute(exclusion_query)]
     else:
         excluded = [{'appid': r['appid'], 'label': r['label'], 'reason':
-            'excluded app type or content descriptors' if not r['eligible'] else 'no current embedding for selected representation'}
+            'excluded app type or content descriptors' if not r['eligible'] else
+            ('requires current review and store embeddings' if membership_policy(definition) == 'both'
+             else 'no current embedding for selected representation')}
             for r in db.execute(f'SELECT g.appid,g.label,({GAME_PREDICATE}) AS eligible FROM games g ORDER BY g.appid')
             if str(r['appid']) not in shared]
 
-    return snapshot, provenance, timings, (packing, excluded)
+    return excluded
 
-def copy_projection_inputs(source, output, appids):
-    def copy(relative):
-        target = output / relative
-        temporary = target.with_suffix(target.suffix + '.snapshot.tmp')
-        shutil.copyfile(source / relative, temporary)
+
+def _clonefile():
+    if sys.platform != 'darwin':
+        return None
+    clone = getattr(ctypes.CDLL(None), 'clonefile', None)
+    if clone is not None:
+        clone.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int)
+        clone.restype = ctypes.c_int
+    return clone
+
+
+CLONE_FILE = _clonefile()
+
+
+def copy_snapshot_file(source, target):
+    temporary = target.with_suffix(target.suffix + '.snapshot.tmp')
+    try:
+        temporary.unlink(missing_ok=True)
+        if CLONE_FILE is None or CLONE_FILE(os.fsencode(source), os.fsencode(temporary), 0) != 0:
+            shutil.copyfile(source, temporary)
         temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
 
+
+def snapshot_file_copier(source, output, check_cancel):
+    def copy(relative):
+        check_cancel()
+        copy_snapshot_file(source / relative, output / relative)
+    return copy
+
+
+def copy_snapshot_metadata(source, output, appids, *, filters=True, check_cancel=lambda: None):
+    copy = snapshot_file_copier(source, output, check_cancel)
     # A later rerun replaces these files independently in each bundle.
     for app in appids:
         app = str(app)
         relative = Path('data', app[0], app[:2], app + '.json')
         (output / relative).parent.mkdir(parents=True, exist_ok=True)
         copy(relative)
+    if filters:
+        copy_snapshot_filters(source, output, check_cancel)
+
+
+def copy_snapshot_filters(source, output, check_cancel):
+    copy = snapshot_file_copier(source, output, check_cancel)
     filters = Path('data/filters')
     (output / filters).mkdir(exist_ok=True)
     index = json.loads((source / filters / 'manifest.json').read_text())
@@ -279,7 +355,11 @@ def copy_projection_inputs(source, output, appids):
             if (source / relative).is_file():
                 copy(relative)
     copy(filters / 'manifest.json')
-    shutil.copyfile(source / 'profiles.npy', output / 'profiles.tmp.npy')
+
+
+def copy_projection_inputs(source, output, appids):
+    copy_snapshot_metadata(source, output, appids)
+    copy_snapshot_file(source / 'profiles.npy', output / 'profiles.tmp.npy')
 
 
 def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None, prepared=None):
@@ -293,7 +373,10 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
     repulsion=getattr(args,'repulsion',4.)
     if not np.isfinite(repulsion) or repulsion<=0:raise ValueError('Repulsion must be finite and positive')
     options=execution_options(args,len(args.seeds))
-    if progress:progress.update({**progress.latest,'phase':'snapshotting profiles',**options})
+    if progress:
+        phase = 'snapshotting profiles' if prepared is None else (
+            'publishing prepared snapshot' if prepared[0] == output else 'copying shared snapshot files')
+        progress.update({**progress.latest, 'phase': phase, **options}, force=True)
     manifest_path = output / 'export.json'
     previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     if previous is not None and 'identity' not in previous:
@@ -355,10 +438,11 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
     save(manifest_path, previous)
     (output / 'profiles.tmp.npy').replace(profile_path)
     if reused and appids:
-        save(data / 'shared.json', shared)
+        copy_snapshot_file(source / 'data/shared.json', data / 'shared.json')
+        copy_snapshot_file(source / 'excluded-games.json', output / 'excluded-games.json')
     else:
         (data / 'shared.snapshot.json').replace(data / 'shared.json')
-    save(output / 'excluded-games.json', excluded)
+        save(output / 'excluded-games.json', excluded)
     entries = []
     timings['snapshot_metadata_seconds']=time.perf_counter()-started
     for seed in args.seeds:
@@ -372,6 +456,10 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
                         'file': './data/' + filename, 'notes': f'Review weight {definition["review_weight"]:g}; store-description weight {definition["store_weight"]:g}. Components are unit-normalized before mixing. Games with only one requested component use that component. Review snippets use shuffled {packing["target_tokens"]}-token pages and source-token-weighted pooling. UMAP 0.6 parallel Adam; {identity["n_neighbors"]} neighbors; repulsion {repulsion:g}. Coordinates are a projection, not original cosine distance.'})
         if 'description' in definition:
             entries[-1]['description'] = definition['description']
+        if definition.get('require_both'):
+            entries[-1]['notes'] = entries[-1]['notes'].replace(
+                'Games with only one requested component use that component.',
+                'Only games with both current embeddings are included.')
     pending=[seed for seed in args.seeds if str(seed) not in previous['maps']]
     options=execution_options(args,len(pending))
     if progress:progress.update({**progress.latest,'completed':len(args.seeds)-len(pending),'total':len(args.seeds),**options})
@@ -402,7 +490,13 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
     if metadata_output is None and not getattr(args, 'project_only', False):
         bundle_viewer(output, entries, getattr(args, 'index_html', None))
     save(output / 'manifest-entries.json', entries)
-    previous.update(status='complete', profiles_file_sha256=file_sha(profile_path),
+    if 'profiles_file_sha256' not in snapshot or not appids:
+        profile_sha = file_sha(profile_path)
+        if appids:
+            snapshot['profiles_file_sha256'] = profile_sha
+    else:
+        profile_sha = snapshot['profiles_file_sha256']
+    previous.update(status='complete', profiles_file_sha256=profile_sha,
                     excluded_games=len(excluded), manifest_entries=entries,
                     note='Uses the existing Plotly app contract. Serve this directory over HTTP; the inherited Plotly CDN and images require network access.')
     save(manifest_path, previous)
@@ -470,7 +564,7 @@ def export_collection(args, settings, progress):
 
 PROJECTION_OPTIONS = {
     'id', 'label', 'title', 'description', 'review_weight', 'store_weight', 'seeds', 'neighbors', 'repulsion',
-    'min_dist', 'epochs', 'map_workers', 'threads_per_map', 'neighbor_threads',
+    'min_dist', 'epochs', 'map_workers', 'threads_per_map', 'neighbor_threads', 'require_both',
 }
 
 
@@ -493,6 +587,11 @@ def projection_definition(args):
         if not isinstance(description, str) or not description.strip():
             raise ValueError('Projection description must be a nonempty string')
         definition['description'] = description
+    require_both = getattr(args, 'require_both', False)
+    if type(require_both) is not bool:
+        raise ValueError('require_both must be a boolean')
+    if require_both and all(weights):
+        definition['require_both'] = True
     name, label = definition['id'], definition['label']
     if not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}', name):
         raise ValueError('Projection IDs must use lowercase letters, digits and hyphens')
@@ -519,6 +618,10 @@ def validate_projection(args):
             raise ValueError(f'Invalid {key}')
         if (key == 'min_dist' and not 0 <= value <= 1) or (key == 'repulsion' and value <= 0):
             raise ValueError(f'Invalid {key}')
+
+
+def snapshot_key(definition):
+    return definition['review_weight'], definition['store_weight'], membership_policy(definition)
 
 
 def prepare_batch_snapshots(leaders, workers, method):
@@ -599,7 +702,7 @@ def projection_batch(args, settings):
     if selected is not None and (len(set(selected)) != len(selected) or not set(selected) <= children.keys()):
         raise ValueError('Selected projection IDs must be unique and present in the settings')
     chosen = [child for name, child in children.items() if selected is None or name in selected]
-    keys = [(child.review_weight, child.store_weight) for child in chosen]
+    keys = [snapshot_key(projection_definition(child)) for child in chosen]
     workers = settings.get('snapshot_workers', getattr(args, 'snapshot_workers', 2))
     if type(workers) is not int or workers < 1:
         raise ValueError('snapshot_workers must be a positive integer')
@@ -607,7 +710,7 @@ def projection_batch(args, settings):
     for key, child in zip(keys, chosen):
         leaders.setdefault(key, child)
 
-    method = settings.get('snapshot_method', getattr(args, 'snapshot_method', 'threaded'))
+    method = settings.get('snapshot_method', getattr(args, 'snapshot_method', 'single-pass'))
     if method not in ('threaded', 'single-pass'):
         raise ValueError('snapshot_method must be threaded or single-pass')
 
@@ -624,6 +727,8 @@ def projection_batch(args, settings):
                 reporter.update({'status': 'running', 'phase': 'preparing batch snapshots'}, force=True)
                 (child.output / 'coordinate-bundle.json').unlink(missing_ok=True)
             if leaders:
+                print(f'Preparing {len(leaders)} unique input snapshot(s) for {len(chosen)} projection run(s)',
+                      flush=True)
                 prepared = prepare_batch_snapshots(leaders, workers, method)
                 for child, key in zip(chosen, keys):
                     print(f'Projecting {child.id} → {child.output}', flush=True)
@@ -694,13 +799,15 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--snapshot-method', choices=['threaded', 'single-pass'], default='threaded', help='How to prepare version 2 batch snapshots')
+    p.add_argument('--snapshot-method', choices=['threaded', 'single-pass'], default='single-pass', help='How to prepare version 2 batch snapshots')
     p.add_argument('--snapshot-workers', type=int, default=2, help='Concurrent snapshot builders for version 2 batches')
     p.add_argument('--project-only', action='store_true', help='Write coordinates and metadata without a viewer')
     p.add_argument('--settings', type=Path, help='Projection batch JSON (version 2) or legacy collection settings (version 1)')
     p.add_argument('--id', help='Map ID prefix for a single run (default based on weights)')
     p.add_argument('--title', '--label', dest='title', help='Map display title for a single run (default based on weights)')
     p.add_argument('--description', help='Text shown in the viewer dataset settings')
+    p.add_argument('--require-both', action=argparse.BooleanOptionalAction, default=False,
+                   help='For mixed weights, include only games with both current embeddings')
     p.add_argument('--review-weight', type=float, default=0.5, help='Relative weight of pooled review embeddings')
     p.add_argument('--store-weight', type=float, default=0.5, help='Relative weight of pooled store embeddings')
     p.add_argument('--datasets', nargs='+', help='Only export these IDs from --settings')

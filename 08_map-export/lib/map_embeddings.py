@@ -70,6 +70,14 @@ def combine(review, store, definition):
     return (vector / norm).astype('<f4')
 
 
+def membership_policy(definition):
+    if not definition['store_weight']:
+        return 'review'
+    if not definition['review_weight']:
+        return 'store'
+    return 'both' if definition.get('require_both') else 'either'
+
+
 def snapshot_profiles(db, definition, output, fallback_dimension=0, metadata=None):
     return snapshot_profiles_many(db, [(definition, output, fallback_dimension, metadata)])[0]
 
@@ -108,6 +116,7 @@ def snapshot_profiles_many(db, targets, check_cancel=lambda: None):
     query = f'SELECT g.*, {columns} FROM games g {joins} WHERE ({" OR ".join(candidates) or "0"}) AND {GAME_PREDICATE} ORDER BY g.appid'
     states = [dict(appids=[], shared={}, coverage=dict(review_only=0, store_only=0, both=0, stale_store=0),
                    dimension=None, identity=hashlib.sha256()) for _ in targets]
+    policies = [membership_policy(definition) for definition, *_ in targets]
     raw_paths = [output / 'profiles.raw.tmp' for _, output, *_ in targets]
     try:
         with ExitStack() as stack:
@@ -133,11 +142,13 @@ def snapshot_profiles_many(db, targets, check_cancel=lambda: None):
                 app = row['appid']
                 app_key = str(app)
                 summary = {'label': row['label'], 'total_reviews': row['total_reviews'], 'review_score': row['review_score']}
-                for (definition, _, _, metadata), state, stream in zip(targets, states, streams):
+                for (definition, _, _, metadata), state, stream, policy in zip(targets, states, streams, policies):
                     review_part = review if definition['review_weight'] else None
                     store_part = store if definition['store_weight'] else None
                     if definition['store_weight'] and had_store and store is None:
                         state['coverage']['stale_store'] += 1
+                    if policy == 'both' and (review_part is None or store_part is None):
+                        continue
                     value = combine(review_part, store_part, definition)
                     if value is None:
                         continue

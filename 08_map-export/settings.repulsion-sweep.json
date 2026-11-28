@@ -4,6 +4,7 @@
     "seeds": [0,1,2],
     "neighbors": 500,
     "repulsion": 8,
+    "require_both": true,
     "review_weight": 0.7,
     "store_weight": 0.3
   },
