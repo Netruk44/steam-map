@@ -1,4 +1,5 @@
 """Reusable map representations and bounded snapshots of current embeddings."""
+from contextlib import ExitStack
 import hashlib
 import json
 import math
@@ -70,17 +71,23 @@ def combine(review, store, definition):
 
 
 def snapshot_profiles(db, definition, output, fallback_dimension=0, metadata=None):
-    """Stream float32 rows to disk; never hold an N x D bank in Python memory."""
+    return snapshot_profiles_many(db, [(definition, output, fallback_dimension, metadata)])[0]
+
+
+def snapshot_profiles_many(db, targets, check_cancel=lambda: None):
+    """Read each component once and stream all requested profile banks."""
+    wants_review = any(definition['review_weight'] > 0 for definition, *_ in targets)
+    wants_store = any(definition['store_weight'] > 0 for definition, *_ in targets)
     legacy_config = meta(db, 'store_embedding_config')
     paged_config = meta(db, 'store_page_embedding_config')
     store_config = paged_config or legacy_config
     review_config = meta(db, 'embedding_config')
-    use_paged = definition['store_weight'] > 0 and paged_config is not None and table_exists(db, 'store_profiles')
-    use_legacy = (definition['store_weight'] > 0 and legacy_config is not None and table_exists(db, 'store_vectors')
+    use_paged = wants_store and paged_config is not None and table_exists(db, 'store_profiles')
+    use_legacy = (wants_store and legacy_config is not None and table_exists(db, 'store_vectors')
                   and (paged_config is None or (paged_config['recipe'], paged_config['device']) ==
                        (legacy_config['recipe'], legacy_config['device'])))
     use_store = use_paged or use_legacy
-    if use_store and definition['review_weight'] > 0 and review_config is not None:
+    if use_store and any(d['review_weight'] and d['store_weight'] for d, *_ in targets) and review_config is not None:
         if store_config['recipe']['model'] != review_config['recipe']['model']:
             raise ValueError('Store and review embeddings use incompatible model recipes')
     joins = 'LEFT JOIN profiles p USING(appid)'
@@ -92,24 +99,24 @@ def snapshot_profiles(db, definition, output, fallback_dimension=0, metadata=Non
         joins += ' LEFT JOIN store_vectors s USING(appid)'
         columns += ',s.appid AS store_appid,s.source_sha,s.document_sha,s.text,s.input_tokens,s.recipe_sha,s.dimension AS store_dimension,s.vector AS store_vector,s.sha AS store_sha'
     candidates = []
-    if definition['review_weight'] > 0:
+    if wants_review:
         candidates.append('p.appid IS NOT NULL')
     if use_paged:
         candidates.append('sp.appid IS NOT NULL')
     if use_legacy:
         candidates.append('s.appid IS NOT NULL')
     query = f'SELECT g.*, {columns} FROM games g {joins} WHERE ({" OR ".join(candidates) or "0"}) AND {GAME_PREDICATE} ORDER BY g.appid'
-    ids, shared = [], {}
-    counts = dict(review_only=0, store_only=0, both=0, stale_store=0)
-    dimension = None
-    identity = hashlib.sha256()
-    raw = output / 'profiles.raw.tmp'
-    temporary = output / 'profiles.tmp.npy'
+    states = [dict(appids=[], shared={}, coverage=dict(review_only=0, store_only=0, both=0, stale_store=0),
+                   dimension=None, identity=hashlib.sha256()) for _ in targets]
+    raw_paths = [output / 'profiles.raw.tmp' for _, output, *_ in targets]
     try:
-        with raw.open('wb') as stream:
-            for row in tqdm(db.execute(query), desc=f'Snapshot {definition["id"]}', smoothing=0):
+        with ExitStack() as stack:
+            streams = [stack.enter_context(path.open('wb')) for path in raw_paths]
+            label = targets[0][0]['id'] if len(targets) == 1 else f'{len(targets)} weight settings'
+            for row in tqdm(db.execute(query), desc=f'Snapshot {label}', smoothing=0):
+                check_cancel()
                 review = store = None
-                if definition['review_weight'] > 0 and row['vector'] is not None:
+                if wants_review and row['vector'] is not None:
                     review = check_vectors(row['vector'], row['dimension'], row['sha'])
                 had_store = False
                 if use_paged and row['paged_appid'] is not None:
@@ -123,40 +130,51 @@ def snapshot_profiles(db, definition, output, fallback_dimension=0, metadata=Non
                                 digest(legacy_config['recipe']['template_text'].replace('{content}', row['text'])) != row['document_sha']):
                             raise ValueError('Store input checksum mismatch')
                         store = check_vectors(row['store_vector'], row['store_dimension'], row['store_sha'])
-                if had_store and store is None:
-                    counts['stale_store'] += 1
-                value = combine(review, store, definition)
-                if value is None:
-                    continue
-                if dimension is None:
-                    dimension = len(value)
-                if len(value) != dimension:
-                    raise ValueError('Map embedding dimension changed within a dataset')
-                blob = np.asarray(value, dtype='<f4').tobytes()
-                stream.write(blob)
                 app = row['appid']
-                ids.append(app)
-                identity.update(dumps([app, digest(blob)]).encode())
-                kind = 'both' if review is not None and store is not None else ('review_only' if review is not None else 'store_only')
-                counts[kind] += 1
-                shared[str(app)] = {'label': row['label'], 'total_reviews': row['total_reviews'], 'review_score': row['review_score']}
-                if metadata is not None:
-                    metadata(app, row['details'])
-        dimension = dimension or fallback_dimension
-        values = np.lib.format.open_memmap(temporary, mode='w+', dtype='float32', shape=(len(ids), dimension))
-        if ids:
-            source = np.memmap(raw, mode='r', dtype='<f4', shape=(len(ids), dimension))
-            for start in range(0, len(ids), 1024):
-                values[start:start+1024] = source[start:start+1024]
-            del source
-        values.flush()
-        del values
+                app_key = str(app)
+                summary = {'label': row['label'], 'total_reviews': row['total_reviews'], 'review_score': row['review_score']}
+                for (definition, _, _, metadata), state, stream in zip(targets, states, streams):
+                    review_part = review if definition['review_weight'] else None
+                    store_part = store if definition['store_weight'] else None
+                    if definition['store_weight'] and had_store and store is None:
+                        state['coverage']['stale_store'] += 1
+                    value = combine(review_part, store_part, definition)
+                    if value is None:
+                        continue
+                    if state['dimension'] is None:
+                        state['dimension'] = len(value)
+                    if len(value) != state['dimension']:
+                        raise ValueError('Map embedding dimension changed within a dataset')
+                    blob = np.asarray(value, dtype='<f4').tobytes()
+                    stream.write(blob)
+                    state['appids'].append(app)
+                    state['identity'].update(dumps([app, digest(blob)]).encode())
+                    kind = 'both' if review_part is not None and store_part is not None else ('review_only' if review_part is not None else 'store_only')
+                    state['coverage'][kind] += 1
+                    state['shared'][app_key] = summary.copy()
+                    if metadata is not None:
+                        metadata(app, row['details'])
+        for (definition, output, fallback, _), raw, state in zip(targets, raw_paths, states):
+            check_cancel()
+            size = len(state['appids'])
+            dimension = state['dimension'] = state['dimension'] or fallback
+            values = np.lib.format.open_memmap(output / 'profiles.tmp.npy', mode='w+', dtype='<f4', shape=(size, dimension))
+            if size:
+                source = np.memmap(raw, mode='r', dtype='<f4', shape=(size, dimension))
+                for start in range(0, size, 1024):
+                    check_cancel()
+                    values[start:start+1024] = source[start:start+1024]
+                del source
+            values.flush()
+            del values
+            raw.unlink()
+            state['profiles_sha256'] = state.pop('identity').hexdigest()
+            state['recipes'] = {}
+            if definition['review_weight'] > 0:
+                state['recipes']['review'] = review_config
+            if definition['store_weight'] > 0:
+                state['recipes']['store'] = store_config
+        return states
     finally:
-        raw.unlink(missing_ok=True)
-    recipes = {}
-    if definition['review_weight'] > 0:
-        recipes['review'] = review_config
-    if definition['store_weight'] > 0:
-        recipes['store'] = store_config
-    return {'appids': ids, 'shared': shared, 'dimension': dimension,
-            'profiles_sha256': identity.hexdigest(), 'coverage': counts, 'recipes': recipes}
+        for raw in raw_paths:
+            raw.unlink(missing_ok=True)

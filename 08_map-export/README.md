@@ -1,4 +1,111 @@
 
+# Plotly Map Export
+
+This stage consumes the aggregates produced by step 07 and the static HTML
+resources contained in step 12, then produces the final deployable HTML bundle
+which can be deployed on any static web host.
+
+## Setup
+
+Follow the default setup guidance: run the provided setup shell script.
+
+```sh
+08_map-export/setup.sh --online
+```
+
+## Creating the Map
+
+The map creation process is broken down into two steps: Vector Projection and
+Map Assembly.
+
+### Vector Projection
+
+This step converts the vectors produced by step 07 into a set of 2-dimensional
+points which can be plotted onto a graph. This step uses
+[UMAP](https://umap-learn.readthedocs.io/en/latest/) to do the projection.
+
+<!-- Suggested note: A JSON batch prepares all distinct weight snapshots before
+running projections in config order. It uses two snapshot threads by default;
+set snapshot_workers at the top level of the JSON (or use --snapshot-workers)
+to tune this. Projections with the same weights share a snapshot, but each gets
+its own bundle files. A new batch reads the current database again. -->
+
+<!-- Suggested note: Use --snapshot-method single-pass (or set
+snapshot_method at the top level of the batch JSON) to generate all distinct
+weight banks in one database read transaction. To compare it with threaded
+preparation without running UMAP, use benchmark_snapshots.py --db FILE
+--settings FILE. -->
+
+You can run this step multiple times with different settings each time in order
+to produce different sets of embeddings, then join them together into a single
+final product in the next step.
+
+This is an example of a single run you might perform:
+
+```sh
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026/mixed_30_70 --id mixed_30_70 --label "30% store / 70% reviews" --store-weight 0.3 --review-weight 0.7 --neighbors 500 --repulsion 8
+```
+
+This will produce a single set of 2D coordinates in the specified `--output`
+directory.
+
+#### Reusable Configurations
+
+The file `settings.json` contains reusable definitions that can be used to
+(re-)make a specific set of coordinates using the same arguments.
+
+`defaults` defines the settings which apply to all runs, and each individual
+run defines the settings which apply to it. For a complete example of which
+settings are supported, see [settings.zoo.json](./settings.zoo.json) for a
+contrived example which details all supported options and how they can be used.
+
+<!-- Suggested addition: Set title and description on a projection run to name
+it in Settings and explain it to viewers. Assembly carries both through by
+default. The generated selector appends the seed and game count to the title.
+For a single run, use --title and --description. -->
+
+To create a set of output directories from a JSON file, use this command:
+
+```sh
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026 --settings 08_map-export/settings.json
+```
+
+Each `id` in the json file will result in one set of 2D coordinates in the
+output directory. Each run will be placed in a subdirectory based off its `id`.
+
+If you only want to create a subset of the defined runs, you can use the
+`--datasets` argument:
+
+```sh
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026 --settings 08_map-export/settings.json --datasets review store
+```
+
+#### Useful Arguments for Projection Step
+
+|Argument | Purpose |
+|---------|---------|
+| `--neighbors <NUM>` | (Default: `10`) UMAP parameter for `n_neighbors`. See [UMAP Documentation (n_neighbors)](https://umap-learn.readthedocs.io/en/latest/parameters.html#n-neighbors) for more details. |
+| `--min-dist <NUM>` | (Default: `0.01`) UMAP parameter for `min_dist`. See [UMAP Documentation (min_dist)](https://umap-learn.readthedocs.io/en/latest/parameters.html#min-dist) for more details. |
+| `--repulsion <NUM>` | (Default: `4`) UMAP parameter for `repulsion_strength`. See [UMAP Documentation (Turning up the repulsion)](https://umap-learn.readthedocs.io/en/latest/large_datasets.html#turning-up-the-repulsion) for more details. |
+| `--epochs <NUM>` | (Default: `500`) UMAP parameter for `n_epochs`. Controls the number of steps used when processing the point positions. |
+| `--seeds <NUM/[NUMS]>` | (Default: `[0]`) The seed(s) to use when creating the 2D points for a run. UMAP is not a very stable algorithm, each seed can produce a drastically different output. Multiple seeds allow you to see which points stay clustered while using the same settings. |
+| `--map-workers <NUM>` | (Default: `3`) The number of simultaneous UMAP projections run, useful when using multiple seeds on a single run. |
+| `--review-weight <NUM>` | (Default: `0.5`) How strongly to weight the combined review embedding when combining with the store embedding. |
+| `--store-weight <NUM>` | (Default: `0.5`) How strongly to weight the store embedding when combining with the review embedding. |
+
+### Map Assembly
+
+This step takes multiple 2D coordinate outputs and combines them along with the
+stage 12 map content into a single compressed artifact which can be deployed to
+a static file host.
+
+```sh
+python3 08_map-export/assemble.py --config 08_map-export/historical-map.example.json \
+  --output datasets/2026-mid-refresh/map-history
+```
+
+<!-- TODO: Remove everything after this point -->
+--------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 

@@ -1,23 +1,28 @@
 {
-  "version": 1,
-  "datasets": [
+  "version": 2,
+  "defaults": {
+    "seeds": [42],
+    "neighbors": 500,
+    "repulsion": 8
+  },
+  "runs": [
     {
       "id": "reviews",
-      "label": "Review pages",
-      "review_weight": 1.0,
-      "store_weight": 0.0
+      "label": "Review Text Only",
+      "review_weight": 1,
+      "store_weight": 0
     },
     {
       "id": "store",
-      "label": "Store descriptions",
-      "review_weight": 0.0,
-      "store_weight": 1.0
+      "label": "Store Description Only",
+      "review_weight": 0,
+      "store_weight": 1
     },
     {
       "id": "combined",
-      "label": "Store + reviews (50/50)",
-      "review_weight": 0.5,
-      "store_weight": 0.5
+      "label": "Store + reviews (30/70)",
+      "review_weight": 0.3,
+      "store_weight": 0.7
     }
   ]
 }

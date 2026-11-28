@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "default": "sweep8-repulsion-8-0",
+  "bundles": [
+    {
+      "id": "sweep1",
+      "path": "../datasets/map-bundles/2026/sweeps/repulsion-1"
+    },
+    {
+      "id": "sweep2",
+      "path": "../datasets/map-bundles/2026/sweeps/repulsion-2"
+    },
+    {
+      "id": "sweep4",
+      "path": "../datasets/map-bundles/2026/sweeps/repulsion-4"
+    },
+    {
+      "id": "sweep8",
+      "path": "../datasets/map-bundles/2026/sweeps/repulsion-8"
+    }
+  ]
+}

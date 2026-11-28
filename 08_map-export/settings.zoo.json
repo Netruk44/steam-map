@@ -1,0 +1,43 @@
+{
+  "version": 2,
+  "snapshot_workers": 2,
+  "defaults": {
+    "review_weight": 1.0,
+    "store_weight": 0.0,
+    "seeds": [0, 1],
+    "neighbors": 100,
+    "min_dist": 0.01,
+    "epochs": 500,
+    "repulsion": 4.0,
+    "map_workers": 2,
+    "threads_per_map": null,
+    "neighbor_threads": null
+  },
+  "runs": [
+    {
+      "id": "using-defaults",
+      "label": "Uses all shared defaults"
+    },
+    {
+      "id": "store-only",
+      "label": "A simple example overriding weights",
+      "review_weight": 0.0,
+      "store_weight": 1.0
+    },
+    {
+      "id": "multiple-changes",
+      "title": "Store and review comparison",
+      "description": "A review-heavy map with a higher repulsion setting for comparison.",
+      "review_weight": 0.75,
+      "store_weight": 0.25,
+      "seeds": [2],
+      "neighbors": 250,
+      "min_dist": 0.05,
+      "epochs": 300,
+      "repulsion": 8.0,
+      "map_workers": 1,
+      "threads_per_map": 1,
+      "neighbor_threads": 1
+    }
+  ]
+}

@@ -144,7 +144,7 @@ function initDatasetControls() {
   datasetSelectEl.replaceChildren(...datasetManifest.map(entry => new Option(entry.label, entry.id)));
   datasetSelectEl.addEventListener("change", () => {
     const selected = datasetManifest.find((d) => d.id === datasetSelectEl.value);
-    datasetNotesEl.textContent = selected?.notes || "";
+    datasetNotesEl.textContent = selected?.description || selected?.notes || "";
     setDatasetError("");
   });
   datasetLoadBtn.addEventListener("click", () => loadDataset(datasetSelectEl.value));
@@ -153,7 +153,7 @@ function initDatasetControls() {
   if (initial) {
     datasetSelectEl.value = initial;
     const selected = datasetManifest.find((d) => d.id === initial);
-    datasetNotesEl.textContent = selected?.notes || "";
+    datasetNotesEl.textContent = selected?.description || selected?.notes || "";
     loadDataset(initial);
   } else {
     datasetNotesEl.textContent = "No datasets available.";

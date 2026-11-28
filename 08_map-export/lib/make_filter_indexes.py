@@ -47,8 +47,8 @@ def build_indexes(records):
     }
 
 
-def exported_records(directory):
-    shared = json.loads((directory / 'shared.json').read_text())
+def exported_records(directory, *, shared_path=None):
+    shared = json.loads((shared_path or directory / 'shared.json').read_text())
     for appid in sorted(shared, key=int):
         path = directory / appid[0] / appid[:2] / (appid + '.json')
         if path.exists():
@@ -68,7 +68,7 @@ def database_records(path):
             yield appid, data
 
 
-def write_indexes(indexes, output):
+def write_indexes(indexes, output, *, check_cancel=lambda: None):
     output=validate_destination(output)
     output.mkdir(parents=True, exist_ok=True)
     manifest = {'version': 1, 'categories': {}}
@@ -77,6 +77,7 @@ def write_indexes(indexes, output):
     except ImportError:
         brotli = None
     for kind, payload in indexes.items():
+        check_cancel()
         raw = json.dumps(payload, separators=(',', ':'), ensure_ascii=False).encode()
         filename = f'filter-{kind}.{hashlib.sha256(raw).hexdigest()[:12]}.json'
         def publish(path,data):
@@ -89,12 +90,14 @@ def write_indexes(indexes, output):
         publish(output / (filename + '.gz'),compressed)
         sizes = {'raw': len(raw), 'gzip': len(compressed)}
         if brotli:
+            check_cancel()
             br = brotli.compress(raw, quality=9)
             publish(output / (filename + '.br'),br)
             sizes['brotli'] = len(br)
         manifest['categories'][kind] = {'url': filename, 'bytes': sizes}
         print(f'{kind}: {sizes}')
     # Write last so the manifest only points to completed files.
+    check_cancel()
     publish(output / 'manifest.json',json.dumps(manifest,separators=(',',':')).encode())
     return manifest
 

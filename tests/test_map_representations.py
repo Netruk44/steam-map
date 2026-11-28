@@ -6,6 +6,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import tarfile
+from threading import Barrier, Event, get_ident
 import unittest
 from unittest.mock import patch
 
@@ -23,6 +24,107 @@ from shared.store_embeddings import TEMPLATE, description_text, ensure_store_sch
 class MapRepresentations(unittest.TestCase):
     setUp = fixtures.DirectPipelineTests.setUp
     tearDown = fixtures.DirectPipelineTests.tearDown
+
+    def test_projection_batch_matches_standalone_bundle(self):
+        from assemble_map import assemble
+        args = self.seed()
+        args.project_only = True
+        args.repulsion = 4.
+        args.map_workers = 3
+        args.threads_per_map = args.neighbor_threads = None
+        args.settings.write_text(json.dumps({'version': 2, 'defaults': {'seeds': [3], 'neighbors': 8},
+            'runs': [{'id': 'mixed', 'title': 'Mixed', 'description': 'A 3:1 blend.',
+                      'review_weight': 3, 'store_weight': 1},
+                     {'id': 'store', 'review_weight': 0, 'store_weight': 1, 'seeds': [4]},
+                     {'id': 'mixed-wide', 'review_weight': 3, 'store_weight': 1,
+                      'seeds': [5], 'repulsion': 8}]}))
+        def project(profiles, seeds, **kwargs):
+            if profiles.parent != self.root / 'single':
+                self.assertCountEqual(captured, ['mixed', 'store'])
+                self.assertEqual(get_ident(), main_thread)
+                projected.append(profiles.parent.name)
+            for seed in seeds:
+                yield seed, np.full((len(np.load(profiles)), 2), seed), {}
+        from export_map import snapshot_profiles_many
+        barrier = Barrier(2, timeout=10)
+        captured, projected = [], []
+        main_thread = get_ident()
+
+        def snapshot(db, targets, *options):
+            output = targets[0][1]
+            if output.parent == args.output.resolve():
+                barrier.wait()
+            result = snapshot_profiles_many(db, targets, *options)
+            if output.parent == args.output.resolve():
+                captured.append(output.name)
+            return result
+
+        with patch('export_map.perspectives', side_effect=project), \
+                patch('export_map.snapshot_profiles_many', side_effect=snapshot) as capture:
+            export(args)
+            self.assertEqual(capture.call_count, 2)
+            self.assertEqual(projected, ['mixed', 'store', 'mixed-wide'])
+            single = argparse.Namespace(**{**vars(args), 'settings': None, 'output': self.root / 'single',
+                'id': 'mixed', 'title': 'Mixed', 'description': 'A 3:1 blend.',
+                'review_weight': 3., 'store_weight': 1.,
+                'seeds': [3], 'neighbors': 8})
+            export(single)
+        first_output = args.output
+        args.output = self.root / 'single-pass'
+        args.snapshot_method = 'single-pass'
+        with patch('export_map.perspectives', side_effect=lambda profiles, seeds, **kw: (
+                (seed, np.full((len(np.load(profiles)), 2), seed), {}) for seed in seeds)):
+            export(args)
+        for name, seed in [('mixed', 3), ('store', 4), ('mixed-wide', 5)]:
+            for file in ('profiles.npy', 'data/shared.json', f'data/map-seed-{seed}.json',
+                         'excluded-games.json', 'data/filters/manifest.json'):
+                self.assertEqual((args.output / name / file).read_bytes(),
+                                 (first_output / name / file).read_bytes(), (name, file))
+        args.output = first_output
+        batch = args.output / 'mixed'
+        reused = args.output / 'mixed-wide'
+        self.assertTrue(json.loads((reused / 'export-timings.json').read_text())['snapshot_reused'])
+        self.assertEqual(json.loads((reused / 'export.json').read_text())['projection_config']['repulsion_strength'], 8)
+        for file in ('profiles.npy', 'data/shared.json', 'data/filters/manifest.json', 'data/1/1/1.json'):
+            self.assertEqual((batch / file).read_bytes(), (reused / file).read_bytes())
+        for file in ('coordinate-bundle.json', 'profiles.npy', 'data/shared.json', 'data/map-seed-3.json'):
+            self.assertEqual((batch / file).read_bytes(), (single.output / file).read_bytes())
+        self.assertTrue((args.output / 'store/data/map-seed-4.json').exists())
+        config = self.root / 'site.json'
+        config.write_text(json.dumps({'version': 1, 'bundles': [
+            {'id': 'mixed', 'path': str(batch)}, {'id': 'wide', 'path': str(reused)},
+            {'id': 'store', 'path': str(args.output / 'store')}]}))
+        assemble(config, self.root / 'site')
+        entries = {entry['id']: entry for entry in json.loads((self.root / 'site/datasets.json').read_text())['datasets']}
+        self.assertTrue(entries['mixed-mixed-3']['label'].startswith('Mixed · seed 3'))
+        self.assertEqual(entries['mixed-mixed-3']['description'], 'A 3:1 blend.')
+        self.assertNotIn('description', entries['store-store-4'])
+        self.assertIn('Review weight', entries['store-store-4']['notes'])
+
+    def test_snapshot_interrupt_cancels_workers_and_cleans_pending_files(self):
+        from export_map import prepare_batch_snapshots
+        args = self.seed()
+        args.output.mkdir()
+        leaders = {(1, 0): args}
+        started, cancelled = Event(), Event()
+
+        def capture(run, jobs, *, stop, **options):
+            (args.output / 'profiles.tmp.npy').touch()
+            started.set()
+            if stop.wait(timeout=5):
+                cancelled.set()
+            raise InterruptedError('worker stopped')
+
+        def interrupt(futures):
+            self.assertTrue(started.wait(timeout=5))
+            raise KeyboardInterrupt()
+
+        with patch('export_map.capture_snapshot_group', side_effect=capture), \
+                patch('export_map.as_completed', side_effect=interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                prepare_batch_snapshots(leaders, 1, 'threaded')
+        self.assertTrue(cancelled.is_set())
+        self.assertFalse((args.output / 'profiles.tmp.npy').exists())
 
     def test_project_bundles_and_assemble_without_loading_projection(self):
         from assemble_map import assemble
@@ -85,7 +187,7 @@ class MapRepresentations(unittest.TestCase):
                          text, 20, recipe_sha(self.config), 3, vector, digest(vector)))
             db.commit()
         self.settings = self.root / 'settings.json'
-        self.settings.write_bytes((ROOT / '08_map-export/settings.json').read_bytes())
+        self.settings.write_bytes((ROOT / '08_map-export/legacy-settings.json').read_bytes())
         return argparse.Namespace(run=self.work, output=self.root/'map', settings=self.settings,
             seeds=[0, 1], neighbors=10, min_dist=.01, epochs=10)
 

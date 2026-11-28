@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "defaults": {
+    "seeds": [0,1,2],
+    "neighbors": 500,
+    "repulsion": 4
+  },
+  "runs": [
+    {
+      "id": "weight-review",
+      "label": "Weight 0%/100% - review",
+      "review_weight": 1.0,
+      "store_weight": 0.0
+    },
+    {
+      "id": "weight-1-9",
+      "label": "Weight 10%/90%",
+      "review_weight": 0.9,
+      "store_weight": 0.1
+    },
+    {
+      "id": "weight-2-8",
+      "label": "Weight 20%/80%",
+      "review_weight": 0.8,
+      "store_weight": 0.2
+    },
+    {
+      "id": "weight-3-7",
+      "label": "Weight 30%/70%",
+      "review_weight": 0.7,
+      "store_weight": 0.3
+    },
+    {
+      "id": "weight-5-5",
+      "label": "Weight 50%/50%",
+      "review_weight": 0.5,
+      "store_weight": 0.5
+    },
+    {
+      "id": "weight-store",
+      "label": "Weight 100%/0% - store",
+      "review_weight": 0.0,
+      "store_weight": 1.0
+    }
+  ]
+}

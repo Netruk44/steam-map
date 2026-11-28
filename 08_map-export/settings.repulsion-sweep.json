@@ -1,0 +1,32 @@
+{
+  "version": 2,
+  "defaults": {
+    "seeds": [0,1,2],
+    "neighbors": 500,
+    "repulsion": 8,
+    "review_weight": 0.7,
+    "store_weight": 0.3
+  },
+  "runs": [
+    {
+      "id": "repulsion-1",
+      "label": "Repulsion 1",
+      "repulsion": 1
+    },
+    {
+      "id": "repulsion-2",
+      "label": "Repulsion 2",
+      "repulsion": 2
+    },
+    {
+      "id": "repulsion-4",
+      "label": "Repulsion 4",
+      "repulsion": 4
+    },
+    {
+      "id": "repulsion-8",
+      "label": "Repulsion 8",
+      "repulsion": 8
+    }
+  ]
+}

@@ -55,6 +55,11 @@ def coordinates(path):
 
 
 def load_bundle(root):
+    progress_path = root / 'export-progress.json'
+    if progress_path.is_file():
+        progress = read(progress_path)
+        if progress.get('phase') in {'preparing batch snapshots', 'projection batch'} and progress.get('status') != 'complete':
+            raise ValueError(f'Projection batch did not finish this bundle: {root}')
     if (root / 'coordinate-bundle.json').is_file():
         manifest = read(root / 'coordinate-bundle.json')
         if manifest.get('version') != 1:
@@ -136,6 +141,8 @@ def populate(config, parent, stage, html, output, archive, stack):
             shutil.copyfile(source, target)
             entries.append({'id': site_id, 'label': row['label'] if label is None else label,
                             'file': './' + url, 'dataRoot': './' + data_url, 'notes': row.get('notes', '')})
+            if 'description' in row:
+                entries[-1]['description'] = row['description']
         for metadata, (data_url, ids) in snapshots.items():
             copy_metadata(metadata, stage / data_url, ids)
     default = config.get('default', entries[0]['id'] if entries else None)

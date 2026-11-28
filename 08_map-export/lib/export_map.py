@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Project pooled profiles and bundle a copy of the existing Plotly application."""
 import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from contextvars import copy_context
+from contextlib import ExitStack, closing, nullcontext
 import importlib.metadata
 import json
+import math
 from pathlib import Path
 import re
 import shutil
 import tarfile
 import tempfile
+from threading import Event
 import time
 from types import SimpleNamespace
 import numpy as np
@@ -15,7 +21,7 @@ from tqdm import tqdm
 from common import (REPO, GAME_PREDICATE, GAME_TYPE_PREDICATE, BANNED_CONTENT_PREDICATE,
     BANNED_CONTENT_DESCRIPTORS, connect, digest, dumps, file_sha, meta, population, primary_tables, save, writer, check_vectors, ProgressFile, table_exists)
 from map_projection import execution_options, perspectives
-from map_embeddings import REVIEW_ONLY, load_settings, snapshot_profiles
+from map_embeddings import REVIEW_ONLY, load_settings, snapshot_profiles, snapshot_profiles_many
 
 
 VIEWER_FILES = ('index.html', 'index.js', 'index.css')
@@ -135,12 +141,16 @@ def bundle_viewer(output, entries, index_html=None):
     (output / 'modules/config.js').write_text(config)
 
 
-def build_filters(data):
+def build_filters(data, *, shared_path=None, check_cancel=lambda: None):
     from importlib import util as import_util
     builder_path=Path(__file__).with_name('make_filter_indexes.py')
     spec=import_util.spec_from_file_location('map_filter_builder',builder_path)
     builder=import_util.module_from_spec(spec);spec.loader.exec_module(builder)
-    builder.write_indexes(builder.build_indexes(builder.exported_records(data)),data/'filters')
+    def records():
+        for record in builder.exported_records(data, shared_path=shared_path):
+            check_cancel()
+            yield record
+    builder.write_indexes(builder.build_indexes(records()), data/'filters', check_cancel=check_cancel)
 
 
 def claim_output(args, output):
@@ -164,7 +174,115 @@ def claim_output(args, output):
     save(marker, owner)
 
 
-def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None):
+def capture_projection_inputs(args, definition, output, metadata_data, metadata_output, fallback_dimension):
+    return capture_snapshot_group(args.run, [(definition, output, metadata_data, fallback_dimension)],
+                                  metadata_output=metadata_output)[0]
+
+
+def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single_pass=False):
+    def check_cancel():
+        if stop is not None and stop.is_set():
+            raise InterruptedError('Snapshot cancelled')
+
+    def metadata_writer(directory, timings):
+        directories = set()
+        def write(app, details):
+            check_cancel()
+            app = str(app)
+            dest = directory / app[0] / app[:2]
+            if dest not in directories:
+                dest.mkdir(parents=True, exist_ok=True)
+                directories.add(dest)
+            changed = save_metadata(dest / (app + '.json'), app_detail(int(app), json.loads(details)))
+            timings['metadata_files_written' if changed else 'metadata_files_reused'] += 1
+        return write
+
+    with closing(connect(run, readonly=True)) as db:
+        if stop is not None:
+            db.set_progress_handler(stop.is_set, 10000)
+        db.execute('BEGIN')
+        timings = [dict(metadata_files_written=0, metadata_files_reused=0) for _ in jobs]
+        targets = [(definition, output, fallback, metadata_writer(directory, stats))
+                   for (definition, output, directory, fallback), stats in zip(jobs, timings)]
+        if single_pass or stop is not None:
+            snapshots = snapshot_profiles_many(db, targets, check_cancel)
+        else:
+            snapshots = [snapshot_profiles(db, *targets[0])]
+        return [finish_snapshot(db, definition, output, metadata_output, snapshot, stats, check_cancel)
+                for (definition, output, _, _), snapshot, stats in zip(jobs, snapshots, timings)]
+
+
+def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, check_cancel):
+    check_cancel()
+    shared = snapshot['shared']
+    provenance = {}
+    provenance['source_revision'] = meta(db, 'source_revision')
+    provenance['quarantine_revision'] = meta(db,'quarantine_revision',0)
+    provenance['embedding_recipes'] = snapshot['recipes']
+    provenance['embedding_coverage'] = snapshot['coverage']
+    provenance['source_population'] = population(db)
+    provenance['pipeline_status_at_export'] = {name: meta(db, name + '_status', 'not started')
+        for name in ['source_sync', 'segmentation', 'resolve', 'packing', 'embedding', 'pooling']}
+    if table_exists(db,'profile_inputs'):
+        for row in db.execute('SELECT appid,embedded_pages,total_pages,source_tokens FROM profile_inputs'):
+            if str(row[0]) in shared:
+                shared[str(row[0])].update(embedded_pages=row[1], total_pages=row[2], embedded_source_tokens=row[3])
+    save(output / 'data' / 'shared.snapshot.json', shared)
+    packing = meta(db, 'packing_config', {'target_tokens': 512})
+    # Build the lazy filter categories from this export's frozen eligible
+    # metadata, never by reopening a remembered upstream database.
+    if metadata_output is None:
+        build_filters(output / 'data', shared_path=output / 'data/shared.snapshot.json', check_cancel=check_cancel)
+    primary, _ = primary_tables(db)
+    exclusion_query = f"""SELECT g.appid,g.label,CASE
+        WHEN COALESCE(json_extract(g.details,'$.type'),'')='' THEN 'app type not yet available'
+        WHEN NOT ({GAME_TYPE_PREDICATE}) THEN 'excluded app type: ' || json_extract(g.details,'$.type')
+        WHEN ({BANNED_CONTENT_PREDICATE}) THEN 'excluded content descriptors: 3/4'
+        WHEN NOT EXISTS(SELECT 1 FROM reviews r WHERE r.appid=g.appid) THEN 'no nonblank stored reviews'
+        WHEN NOT EXISTS(SELECT 1 FROM {primary} r WHERE r.appid=g.appid) THEN 'all stored reviews quarantined'
+        WHEN NOT EXISTS(SELECT 1 FROM pages p WHERE p.appid=g.appid) THEN 'no packed pages currently available'
+        WHEN NOT EXISTS(SELECT 1 FROM pages p JOIN vectors v ON v.document_sha=p.document_sha WHERE p.appid=g.appid)
+            THEN 'no embedded pages currently available'
+        ELSE 'not yet pooled' END
+        FROM games g WHERE COALESCE(json_extract(g.details,'$.type'),'')!='game'
+            OR ({BANNED_CONTENT_PREDICATE}) OR appid NOT IN (SELECT appid FROM profiles)
+        ORDER BY appid"""
+    if not definition['store_weight']:
+        excluded = [{'appid': r[0], 'label': r[1], 'reason': r[2]} for r in db.execute(exclusion_query)]
+    else:
+        excluded = [{'appid': r['appid'], 'label': r['label'], 'reason':
+            'excluded app type or content descriptors' if not r['eligible'] else 'no current embedding for selected representation'}
+            for r in db.execute(f'SELECT g.appid,g.label,({GAME_PREDICATE}) AS eligible FROM games g ORDER BY g.appid')
+            if str(r['appid']) not in shared]
+
+    return snapshot, provenance, timings, (packing, excluded)
+
+def copy_projection_inputs(source, output, appids):
+    def copy(relative):
+        target = output / relative
+        temporary = target.with_suffix(target.suffix + '.snapshot.tmp')
+        shutil.copyfile(source / relative, temporary)
+        temporary.replace(target)
+
+    # A later rerun replaces these files independently in each bundle.
+    for app in appids:
+        app = str(app)
+        relative = Path('data', app[0], app[:2], app + '.json')
+        (output / relative).parent.mkdir(parents=True, exist_ok=True)
+        copy(relative)
+    filters = Path('data/filters')
+    (output / filters).mkdir(exist_ok=True)
+    index = json.loads((source / filters / 'manifest.json').read_text())
+    for record in index['categories'].values():
+        for suffix in ('', '.gz', '.br'):
+            relative = filters / (record['url'] + suffix)
+            if (source / relative).is_file():
+                copy(relative)
+    copy(filters / 'manifest.json')
+    shutil.copyfile(source / 'profiles.npy', output / 'profiles.tmp.npy')
+
+
+def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None, prepared=None):
     started=time.perf_counter();timings={'maps':[]}
     output = args.output.resolve()
     claim_output(args, output)
@@ -176,98 +294,72 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
     if not np.isfinite(repulsion) or repulsion<=0:raise ValueError('Repulsion must be finite and positive')
     options=execution_options(args,len(args.seeds))
     if progress:progress.update({**progress.latest,'phase':'snapshotting profiles',**options})
-    with connect(args.run, readonly=True) as db:
-        db.execute('BEGIN')
-        manifest_path = output / 'export.json'
-        previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
-        if previous is not None and 'identity' not in previous:
-            raise ValueError('This is a settings collection; rerun with --settings or use a new output')
-        directories=set();written=0;metadata_count=0
-        def metadata(app, details):
-            nonlocal written, metadata_count
-            app = str(app)
-            dest = metadata_data / app[0] / app[:2]
-            if dest not in directories:
-                dest.mkdir(parents=True,exist_ok=True);directories.add(dest)
-            written += save_metadata(dest/(app+'.json'),app_detail(int(app),json.loads(details)))
-            metadata_count += 1
-        snapshot = snapshot_profiles(db, definition, output,
-            previous['identity']['dimension'] if previous else 0, metadata)
-        appids,shared,dim = snapshot['appids'],snapshot['shared'],snapshot['dimension']
-        n = len(appids)
-        if n == 0 and previous is None:
-            (output / 'profiles.tmp.npy').unlink(missing_ok=True)
-            print(f'No current embeddings available for {definition["id"]}; nothing to project in this invocation')
-            return {'shared': {}, 'entries': [], 'state': None}
-        profile_path = output / 'profiles.npy'
-        identity = {'version': 2, 'profiles_sha256': snapshot['profiles_sha256'], 'games': n, 'dimension': dim,
-                    'seeds': args.seeds, 'n_neighbors': max(0, min(args.neighbors, n - 1)), 'min_dist': args.min_dist,
-                    'n_epochs': args.epochs, 'metric': 'cosine', 'init': 'fixed' if n <= 2 else ('random' if n <= 4 else 'recursive'),
-                    'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
-                    'repulsion_strength':repulsion,
-                    'nearest_neighbors':'shared per invocation; PyNNDescent',
-                    'pca': None, 'app_eligibility': {'field': 'Steam app type', 'equals': 'game',
-                        'banned_content_descriptors': list(BANNED_CONTENT_DESCRIPTORS)},
-                    'implementation_sha256': file_sha(Path(__file__)),
-                    'software': {n: importlib.metadata.version(n) for n in ['numpy', 'scikit-learn', 'umap-learn']}}
-        config = {'version': 2, 'dimension': dim, 'seeds': args.seeds, 'neighbors': args.neighbors,
-                  'min_dist': args.min_dist, 'epochs': args.epochs, 'metric': 'cosine', 'pca': None,
-                  'init_policy': 'random for <=4 games, otherwise recursive', 'software': identity['software'],
-                  'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
-                  'repulsion_strength':repulsion,
-                  'nearest_neighbors':'shared per invocation; PyNNDescent'}
-        try:
-            previous = export_state(previous, identity, config, output)
-        except BaseException:
-            (output / 'profiles.tmp.npy').unlink()
-            raise
-        previous['source_revision'] = meta(db, 'source_revision')
-        previous['quarantine_revision'] = meta(db,'quarantine_revision',0)
-        previous['representation'] = definition
-        previous['embedding_recipes'] = snapshot['recipes']
-        previous['embedding_coverage'] = snapshot['coverage']
-        previous['source_population'] = population(db)
-        previous['pipeline_status_at_export'] = {name: meta(db, name + '_status', 'not started')
-            for name in ['source_sync', 'segmentation', 'resolve', 'packing', 'embedding', 'pooling']}
-        save(manifest_path, previous)
-        (output / 'profiles.tmp.npy').replace(profile_path)
-        if table_exists(db,'profile_inputs'):
-            for row in db.execute('SELECT appid,embedded_pages,total_pages,source_tokens FROM profile_inputs'):
-                if str(row[0]) in shared:
-                    shared[str(row[0])].update(embedded_pages=row[1], total_pages=row[2], embedded_source_tokens=row[3])
+    manifest_path = output / 'export.json'
+    previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
+    if previous is not None and 'identity' not in previous:
+        raise ValueError('This is a settings collection; rerun with --settings or use a new output')
+    fallback = previous['identity']['dimension'] if previous else 0
+    source = output
+    if prepared is None:
+        snapshot, provenance, snapshot_timings, metadata = capture_projection_inputs(
+            args, definition, output, metadata_data, metadata_output, fallback)
+    else:
+        source, elapsed, (snapshot, provenance, snapshot_timings, metadata) = prepared
+        timings['batch_snapshot_capture_seconds'] = elapsed
+    reused = source != output
+    if not reused:
+        timings.update(snapshot_timings)
+    timings['snapshot_reused'] = reused
+    appids, shared, dim = snapshot['appids'], snapshot['shared'], snapshot['dimension']
+    if not appids:
+        dim = fallback
+    n = len(appids)
+    if not n and previous is None:
+        (output / 'profiles.tmp.npy').unlink(missing_ok=True)
+        (data / 'shared.snapshot.json').unlink(missing_ok=True)
+        print(f'No current embeddings available for {definition["id"]}; nothing to project in this invocation')
+        return {'shared': {}, 'entries': [], 'state': None}
+    profile_path = output / 'profiles.npy'
+    identity = {'version': 2, 'profiles_sha256': snapshot['profiles_sha256'], 'games': n, 'dimension': dim,
+                'seeds': args.seeds, 'n_neighbors': max(0, min(args.neighbors, n - 1)), 'min_dist': args.min_dist,
+                'n_epochs': args.epochs, 'metric': 'cosine', 'init': 'fixed' if n <= 2 else ('random' if n <= 4 else 'recursive'),
+                'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
+                'repulsion_strength':repulsion,
+                'nearest_neighbors':'shared per invocation; PyNNDescent',
+                'pca': None, 'app_eligibility': {'field': 'Steam app type', 'equals': 'game',
+                    'banned_content_descriptors': list(BANNED_CONTENT_DESCRIPTORS)},
+                'implementation_sha256': file_sha(Path(__file__)),
+                'software': {n: importlib.metadata.version(n) for n in ['numpy', 'scikit-learn', 'umap-learn']}}
+    config = {'version': 2, 'dimension': dim, 'seeds': args.seeds, 'neighbors': args.neighbors,
+              'min_dist': args.min_dist, 'epochs': args.epochs, 'metric': 'cosine', 'pca': None,
+              'init_policy': 'random for <=4 games, otherwise recursive', 'software': identity['software'],
+              'compatibility_layout':False,'optimizer':'adam','neighbor_seed':42,
+              'repulsion_strength':repulsion,
+              'nearest_neighbors':'shared per invocation; PyNNDescent'}
+    try:
+        previous = export_state(previous, identity, config, output)
+    except BaseException:
+        (output / 'profiles.tmp.npy').unlink(missing_ok=True)
+        (data / 'shared.snapshot.json').unlink(missing_ok=True)
+        raise
+    if reused and appids:
+        copy_projection_inputs(source, output, appids)
+    elif not appids:
+        with (output / 'profiles.tmp.npy').open('wb') as stream:
+            np.save(stream, np.empty((0, dim), dtype='<f4'))
+        if reused:
+            save(data / 'shared.snapshot.json', {})
+            build_filters(data, shared_path=data / 'shared.snapshot.json')
+    packing, excluded = metadata
+    previous.update(provenance, representation=definition)
+    save(manifest_path, previous)
+    (output / 'profiles.tmp.npy').replace(profile_path)
+    if reused and appids:
         save(data / 'shared.json', shared)
-        entries = []
-        packing = meta(db, 'packing_config', {'target_tokens': 512})
-        timings.update(metadata_files_written=written,metadata_files_reused=metadata_count-written)
-        # Build the lazy filter categories from this export's frozen eligible
-        # metadata, never by reopening a remembered upstream database.
-        if metadata_output is None:
-            build_filters(data)
-        primary, _ = primary_tables(db)
-        exclusion_query = f"""SELECT g.appid,g.label,CASE
-            WHEN COALESCE(json_extract(g.details,'$.type'),'')='' THEN 'app type not yet available'
-            WHEN NOT ({GAME_TYPE_PREDICATE}) THEN 'excluded app type: ' || json_extract(g.details,'$.type')
-            WHEN ({BANNED_CONTENT_PREDICATE}) THEN 'excluded content descriptors: 3/4'
-            WHEN NOT EXISTS(SELECT 1 FROM reviews r WHERE r.appid=g.appid) THEN 'no nonblank stored reviews'
-            WHEN NOT EXISTS(SELECT 1 FROM {primary} r WHERE r.appid=g.appid) THEN 'all stored reviews quarantined'
-            WHEN NOT EXISTS(SELECT 1 FROM pages p WHERE p.appid=g.appid) THEN 'no packed pages currently available'
-            WHEN NOT EXISTS(SELECT 1 FROM pages p JOIN vectors v ON v.document_sha=p.document_sha WHERE p.appid=g.appid)
-                THEN 'no embedded pages currently available'
-            ELSE 'not yet pooled' END
-            FROM games g WHERE COALESCE(json_extract(g.details,'$.type'),'')!='game'
-                OR ({BANNED_CONTENT_PREDICATE}) OR appid NOT IN (SELECT appid FROM profiles)
-            ORDER BY appid"""
-        if definition == REVIEW_ONLY:
-            excluded = [{'appid': r[0], 'label': r[1], 'reason': r[2]} for r in db.execute(exclusion_query)]
-        else:
-            excluded = [{'appid': r['appid'], 'label': r['label'], 'reason':
-                'excluded app type or content descriptors' if not r['eligible'] else 'no current embedding for selected representation'}
-                for r in db.execute(f'SELECT g.appid,g.label,({GAME_PREDICATE}) AS eligible FROM games g ORDER BY g.appid')
-                if str(r['appid']) not in shared]
-        save(output / 'excluded-games.json', excluded)
-        # End the source read transaction before UMAP; a long projection must
-        # not pin the embedding/import WAL while other stages keep committing.
-    db.close()
+    else:
+        (data / 'shared.snapshot.json').replace(data / 'shared.json')
+    save(output / 'excluded-games.json', excluded)
+    entries = []
     timings['snapshot_metadata_seconds']=time.perf_counter()-started
     for seed in args.seeds:
         filename = f'map-seed-{seed}.json'
@@ -278,6 +370,8 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
                 raise ValueError('Completed projection changed')
         entries.append({'id': f'{definition["id"]}-{seed}', 'label': f'{definition["label"]} · seed {seed} [{n:,} games]',
                         'file': './data/' + filename, 'notes': f'Review weight {definition["review_weight"]:g}; store-description weight {definition["store_weight"]:g}. Components are unit-normalized before mixing. Games with only one requested component use that component. Review snippets use shuffled {packing["target_tokens"]}-token pages and source-token-weighted pooling. UMAP 0.6 parallel Adam; {identity["n_neighbors"]} neighbors; repulsion {repulsion:g}. Coordinates are a projection, not original cosine distance.'})
+        if 'description' in definition:
+            entries[-1]['description'] = definition['description']
     pending=[seed for seed in args.seeds if str(seed) not in previous['maps']]
     options=execution_options(args,len(pending))
     if progress:progress.update({**progress.latest,'completed':len(args.seeds)-len(pending),'total':len(args.seeds),**options})
@@ -374,11 +468,193 @@ def export_collection(args, settings, progress):
     return entries
 
 
-def export(args):
+PROJECTION_OPTIONS = {
+    'id', 'label', 'title', 'description', 'review_weight', 'store_weight', 'seeds', 'neighbors', 'repulsion',
+    'min_dist', 'epochs', 'map_workers', 'threads_per_map', 'neighbor_threads',
+}
+
+
+def projection_definition(args):
+    definition = {key: getattr(args, key, value) for key, value in REVIEW_ONLY.items()}
+    weights = [definition['review_weight'], definition['store_weight']]
+    if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0 for value in weights) or not any(weights):
+        raise ValueError('Projection weights must be finite and nonnegative, with at least one positive')
+    defaults = (('reviews', 'Review pages') if not weights[1] else
+                ('store', 'Store descriptions') if not weights[0] else
+                ('combined', 'Store + reviews'))
+    for key, fallback in zip(('id', 'label'), defaults):
+        if getattr(args, key, None) is None:
+            definition[key] = fallback
+    title = getattr(args, 'title', None)
+    if title is not None:
+        definition['label'] = title
+    description = getattr(args, 'description', None)
+    if description is not None:
+        if not isinstance(description, str) or not description.strip():
+            raise ValueError('Projection description must be a nonempty string')
+        definition['description'] = description
+    name, label = definition['id'], definition['label']
+    if not isinstance(name, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}', name):
+        raise ValueError('Projection IDs must use lowercase letters, digits and hyphens')
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError('Projection label must be a nonempty string')
+    return definition
+
+
+def validate_projection(args):
+    projection_definition(args)
+    seeds = args.seeds
+    if not isinstance(seeds, list) or not seeds or any(type(seed) is not int or seed < 0 for seed in seeds) or len(set(seeds)) != len(seeds):
+        raise ValueError('Seeds must be a nonempty list of unique nonnegative integers')
+    for key, minimum in [('neighbors', 2), ('epochs', 1), ('map_workers', 1),
+                         ('threads_per_map', 1), ('neighbor_threads', 1)]:
+        value = getattr(args, key)
+        if value is None and key in {'threads_per_map', 'neighbor_threads'}:
+            continue
+        if type(value) is not int or value < minimum:
+            raise ValueError(f'{key} must be an integer >= {minimum}')
+    for key in ('min_dist', 'repulsion'):
+        value = getattr(args, key)
+        if type(value) not in (int, float) or not math.isfinite(value):
+            raise ValueError(f'Invalid {key}')
+        if (key == 'min_dist' and not 0 <= value <= 1) or (key == 'repulsion' and value <= 0):
+            raise ValueError(f'Invalid {key}')
+
+
+def prepare_batch_snapshots(leaders, workers, method):
+    stop = Event()
+
+    def prepare(group):
+        if stop.is_set():
+            raise InterruptedError('Snapshot cancelled')
+        started = time.perf_counter()
+        jobs = []
+        for child in group:
+            data = child.output / 'data'
+            data.mkdir(exist_ok=True)
+            jobs.append((projection_definition(child), child.output, data, 0))
+        results = capture_snapshot_group(group[0].run, jobs, stop=stop, single_pass=method == 'single-pass')
+        elapsed = time.perf_counter() - started
+        return [(child.output, elapsed, result) for child, result in zip(group, results)]
+
+    try:
+        if method == 'single-pass':
+            return dict(zip(leaders, prepare(list(leaders.values()))))
+        pool = ThreadPoolExecutor(max_workers=min(workers, len(leaders)))
+        try:
+            futures = {}
+            for key, child in leaders.items():
+                futures[pool.submit(copy_context().run, prepare, [child])] = key
+            return {futures[future]: future.result()[0] for future in as_completed(futures)}
+        except BaseException:
+            stop.set()
+            raise
+        finally:
+            pool.shutdown(wait=True, cancel_futures=True)
+    except BaseException:
+        discard_pending_snapshots(leaders.values())
+        raise
+
+
+def discard_pending_snapshots(children):
+    for child in children:
+        for filename in ('profiles.tmp.npy', 'data/shared.snapshot.json'):
+            (child.output / filename).unlink(missing_ok=True)
+
+
+def projection_batch(args, settings):
+    from shared.storage.paths import validate_destination
+    from shared.storage.runtime import ACTIVE
+
+    if set(settings) - {'version', 'defaults', 'runs', 'snapshot_workers', 'snapshot_method'}:
+        raise ValueError('Unknown projection batch setting')
+    defaults = settings.get('defaults', {})
+    runs = settings.get('runs')
+    if not isinstance(defaults, dict) or defaults.keys() - (PROJECTION_OPTIONS - {'id', 'label', 'title'}):
+        raise ValueError('Invalid shared projection defaults')
+    if not isinstance(runs, list) or not runs:
+        raise ValueError('Projection settings require a nonempty runs list')
+    if not getattr(args, 'project_only', False):
+        raise ValueError('Use project.py for projection batches and assemble.py to build the viewer')
+    output = args.output.resolve()
+    if any((output / name).exists() for name in ('export.json', 'coordinate-bundle.json', '.review-map-export.json', '.map-assembly')):
+        raise ValueError('Use a batch output directory separate from existing bundles and sites')
+    children = {}
+    for run in runs:
+        if not isinstance(run, dict) or 'id' not in run or run.keys() - PROJECTION_OPTIONS:
+            raise ValueError('Each run must have an id and contain only supported projection options')
+        child = SimpleNamespace(**{**vars(args), **defaults, **run, 'settings': None, 'datasets': None})
+        validate_projection(child)
+        if child.id in children:
+            raise ValueError(f'Duplicate projection ID: {child.id}')
+        target = output / child.id
+        if target.is_symlink():
+            raise ValueError(f'Projection output cannot be a symlink: {target}')
+        active = ACTIVE.get()
+        child.output = validate_destination(target, upstream=active['db'] if active else None)
+        if active:
+            validate_destination(child.output, upstream=active['upstream'])
+        children[child.id] = child
+    selected = getattr(args, 'datasets', None)
+    if selected is not None and (len(set(selected)) != len(selected) or not set(selected) <= children.keys()):
+        raise ValueError('Selected projection IDs must be unique and present in the settings')
+    chosen = [child for name, child in children.items() if selected is None or name in selected]
+    keys = [(child.review_weight, child.store_weight) for child in chosen]
+    workers = settings.get('snapshot_workers', getattr(args, 'snapshot_workers', 2))
+    if type(workers) is not int or workers < 1:
+        raise ValueError('snapshot_workers must be a positive integer')
+    leaders = {}
+    for key, child in zip(keys, chosen):
+        leaders.setdefault(key, child)
+
+    method = settings.get('snapshot_method', getattr(args, 'snapshot_method', 'threaded'))
+    if method not in ('threaded', 'single-pass'):
+        raise ValueError('snapshot_method must be threaded or single-pass')
+
+    remaining = Counter(keys)
+    with ExitStack() as locks:
+        for child in chosen:
+            locks.enter_context(writer(child.output, 'export'))
+            claim_output(child, child.output)
+        progress = {}
+        try:
+            for child in chosen:
+                reporter = ProgressFile(child.output / 'export-progress.json')
+                progress[child.id] = reporter
+                reporter.update({'status': 'running', 'phase': 'preparing batch snapshots'}, force=True)
+                (child.output / 'coordinate-bundle.json').unlink(missing_ok=True)
+            if leaders:
+                prepared = prepare_batch_snapshots(leaders, workers, method)
+                for child, key in zip(chosen, keys):
+                    print(f'Projecting {child.id} → {child.output}', flush=True)
+                    export(child, prepared=prepared[key], output_locked=True)
+                    progress.pop(child.id)
+                    remaining[key] -= 1
+                    if not remaining[key]:
+                        del prepared[key]
+        except BaseException as error:
+            discard_pending_snapshots(leaders.values())
+            status = 'interrupted' if isinstance(error, KeyboardInterrupt) else 'failed'
+            for reporter in progress.values():
+                reporter.update({'status': status, 'phase': 'projection batch',
+                                 'error': f'{type(error).__name__}: {error}'}, force=True)
+            raise
+
+
+def export(args, *, prepared=None, output_locked=False):
     project_only = getattr(args, 'project_only', False)
     if project_only and (getattr(args, 'deployment_bundle', None) or getattr(args, 'index_html', None)):
         raise ValueError('Use assemble.py for HTML or deployment archives')
-    settings = load_settings(args.settings, getattr(args, 'datasets', None)) if getattr(args, 'settings', None) else None
+    settings = None
+    definition = projection_definition(args)
+    if getattr(args, 'settings', None):
+        raw = json.loads(args.settings.read_text())
+        if isinstance(raw, dict) and type(raw.get('version')) is int and raw['version'] == 2:
+            projection_batch(args, raw)
+            return
+        if definition != REVIEW_ONLY:
+            raise ValueError('Version 1 settings define their own representation weights and labels')
+        settings = load_settings(args.settings, getattr(args, 'datasets', None))
     if getattr(args, 'datasets', None) and settings is None:
         raise ValueError('--datasets requires --settings')
     if getattr(args, 'index_html', None) is not None and not args.index_html.is_file():
@@ -391,7 +667,7 @@ def export(args):
         if active:
             validate_destination(destination, upstream=active['db'])
             validate_destination(destination, upstream=active['upstream'])
-    with writer(args.output.resolve(), 'export'):
+    with (nullcontext() if output_locked else writer(args.output.resolve(), 'export')):
         progress=ProgressFile(args.output.resolve()/'export-progress.json')
         progress.update({'status':'running','phase':'starting'},force=True)
         try:
@@ -402,7 +678,7 @@ def export(args):
             if project_only:
                 (args.output / 'coordinate-bundle.json').unlink(missing_ok=True)
             if settings is None:
-                entries = _export(args, progress)['entries']
+                entries = _export(args, progress, definition=definition, prepared=prepared)['entries']
             else:
                 entries = export_collection(args, settings, progress)
             if project_only:
@@ -418,8 +694,15 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--snapshot-method', choices=['threaded', 'single-pass'], default='threaded', help='How to prepare version 2 batch snapshots')
+    p.add_argument('--snapshot-workers', type=int, default=2, help='Concurrent snapshot builders for version 2 batches')
     p.add_argument('--project-only', action='store_true', help='Write coordinates and metadata without a viewer')
-    p.add_argument('--settings', type=Path, help='Reusable JSON definitions; export all listed representations into one viewer')
+    p.add_argument('--settings', type=Path, help='Projection batch JSON (version 2) or legacy collection settings (version 1)')
+    p.add_argument('--id', help='Map ID prefix for a single run (default based on weights)')
+    p.add_argument('--title', '--label', dest='title', help='Map display title for a single run (default based on weights)')
+    p.add_argument('--description', help='Text shown in the viewer dataset settings')
+    p.add_argument('--review-weight', type=float, default=0.5, help='Relative weight of pooled review embeddings')
+    p.add_argument('--store-weight', type=float, default=0.5, help='Relative weight of pooled store embeddings')
     p.add_argument('--datasets', nargs='+', help='Only export these IDs from --settings')
     p.add_argument('--index-html', type=Path, help='Copy this HTML as index.html verbatim; default: 12_plotly-map/index.html')
     p.add_argument('--deployment-bundle', type=Path, metavar='FILE.tar.gz',
@@ -433,9 +716,8 @@ if __name__ == '__main__':
     p.add_argument('--neighbor-threads',type=int,help='Threads for the invocation-local shared neighbor search; default up to 24')
     p.add_argument('--repulsion',type=float,default=4.,help='UMAP repulsion strength; default 4 from the bounded layout-quality comparison')
     a = p.parse_args()
-    if a.neighbors < 2 or not 0 <= a.min_dist <= 1 or a.epochs < 1 or any(s < 0 for s in a.seeds) or len(set(a.seeds)) != len(a.seeds):
-        p.error('Invalid UMAP settings or duplicate seeds')
-    if a.map_workers<1 or any(v is not None and v<1 for v in [a.threads_per_map,a.neighbor_threads]):
-        p.error('Worker and thread counts must be positive')
-    if not np.isfinite(a.repulsion) or a.repulsion<=0:p.error('Repulsion must be finite and positive')
-    export(a)
+    try:
+        validate_projection(a)
+        export(a)
+    except ValueError as error:
+        p.error(str(error))
