@@ -1,33 +1,51 @@
 {
   "version": 1,
-  "default": "modern-combined-0",
-  "bundles": [
+  "default": "2026-modern-combined-0",
+  "sections": [
     {
-      "id": "modern",
-      "path": "../path/to/2026/combined-bundle"
+      "id": "2026",
+      "label": "2026",
+      "bundles": [
+        {
+          "id": "modern",
+          "path": "../path/to/2026/combined-bundle"
+        },
+        {
+          "id": "reviews",
+          "path": "../path/to/2026/review-only-bundle",
+          "maps": {
+            "reviews-0": "Reviews only · seed 0",
+            "reviews-2": null
+          }
+        }
+      ]
     },
     {
-      "id": "reviews",
-      "path": "../path/to/2026/review-only-bundle",
-      "maps": {
-        "reviews-0": "2026 · Reviews only · seed 0",
-        "reviews-2": null
-      }
+      "id": "2025",
+      "label": "2025",
+      "bundles": [
+        {
+          "id": "archive",
+          "path": "/path/to/imported/2025-bundle",
+          "maps": {
+            "tags": "Description + separate reviews",
+            "desconly": "Store descriptions only"
+          }
+        }
+      ]
     },
     {
-      "id": "comparison",
-      "path": "../path/to/repulsion-sweep/repulsion-4",
-      "maps": {
-        "repulsion-4-0": "Experiment · Repulsion 4 · seed 0"
-      }
-    },
-    {
-      "id": "archive",
-      "path": "/path/to/imported/2025-bundle",
-      "maps": {
-        "tags": "2025 · Description + separate reviews",
-        "desconly": "2025 · Store descriptions only"
-      }
+      "id": "experiments",
+      "label": "Experiments",
+      "bundles": [
+        {
+          "id": "comparison",
+          "path": "../path/to/repulsion-sweep/repulsion-4",
+          "maps": {
+            "repulsion-4-0": "Repulsion 4 · seed 0"
+          }
+        }
+      ]
     }
   ]
 }

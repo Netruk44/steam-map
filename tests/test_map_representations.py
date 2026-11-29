@@ -97,7 +97,8 @@ class MapRepresentations(unittest.TestCase):
             {'id': 'store', 'path': str(args.output / 'store')}]}))
         assemble(config, self.root / 'site')
         entries = {entry['id']: entry for entry in json.loads((self.root / 'site/datasets.json').read_text())['datasets']}
-        self.assertTrue(entries['mixed-mixed-3']['label'].startswith('Mixed · seed 3'))
+        self.assertEqual(entries['mixed-mixed-3']['label'], 'Mixed [4 games]')
+        self.assertEqual(entries['store-store-4']['label'], 'Store descriptions · seed 4 [2 games]')
         self.assertEqual(entries['mixed-mixed-3']['description'], 'A 3:1 blend.')
         self.assertNotIn('description', entries['store-store-4'])
         self.assertIn('Review weight', entries['store-store-4']['notes'])
@@ -215,8 +216,11 @@ class MapRepresentations(unittest.TestCase):
         self.assertNotEqual(maps['reviews-0']['data_root'], maps['combined-0']['data_root'])
         config = self.root / 'site.json'
         config.write_text(json.dumps({'version': 1, 'default': '2026-combined-0',
-            'bundles': [{'id': '2026', 'path': args.output.name,
-                         'maps': {'combined-0': 'Combined', 'reviews-0': 'Reviews'}}]}))
+            'sections': [{'id': 'new', 'label': '2026'}, {'id': 'old', 'label': '2025'}],
+            'bundles': [{'id': '2026', 'path': args.output.name, 'section': 'new',
+                         'maps': {'combined-0': 'Combined'}},
+                        {'id': '2025', 'path': args.output.name, 'section': 'old',
+                         'maps': {'reviews-0': 'Reviews [999 games]'}}]}))
         site = self.root / 'site'
         archive = self.root / 'site.tar.gz'
         valid_config = config.read_text()
@@ -230,17 +234,53 @@ class MapRepresentations(unittest.TestCase):
         self.assertFalse(site.exists())
         with patch('export_map.perspectives', side_effect=AssertionError('Unexpected projection')):
             assemble(config, site, archive=archive)
+            first_manifest = json.loads((site / 'datasets.json').read_text())
+            combined = site / first_manifest['datasets'][0]['dataRoot']
+            review = site / first_manifest['datasets'][1]['dataRoot']
+            unchanged = combined / '2/2/2.json'
+            changed = combined / '1/1/1.json'
+            missing = combined / '6/6/6.json'
+            previous_inode = unchanged.stat().st_ino
+            changed_inode = changed.stat().st_ino
+            missing.unlink()
+            source = args.output / maps['combined-0']['data_root'] / '1/1/1.json'
+            original = source.read_bytes()
+            updated = json.loads(original)
+            updated['price'] = 'Updated price'
+            source.write_text(json.dumps(updated))
             assemble(config, site)
+            self.assertEqual(unchanged.stat().st_ino, previous_inode)
+            self.assertNotEqual(changed.stat().st_ino, changed_inode)
+            self.assertEqual(changed.read_bytes(), source.read_bytes())
+            self.assertEqual((review / '1/1/1.json').read_bytes(), original)
+            self.assertTrue(missing.is_file())
         manifest = json.loads((site / 'datasets.json').read_text())
         self.assertEqual(manifest['default'], '2026-combined-0')
+        self.assertEqual([section['label'] for section in manifest['sections']], ['2026', '2025'])
+        self.assertEqual([entry['section'] for entry in manifest['datasets']], ['new', 'old'])
+        self.assertEqual([entry['label'] for entry in manifest['datasets']],
+                         ['Combined [4 games]', 'Reviews [3 games]'])
         for entry in manifest['datasets']:
-            map_id = entry['id'].removeprefix('2026-')
+            map_id = entry['id'].split('-', 1)[1]
             self.assertEqual((site / entry['file']).read_bytes(),
                              (args.output / maps[map_id]['file']).read_bytes())
             self.assertTrue((site / entry['dataRoot'] / 'filters/manifest.json').exists())
         with tarfile.open(archive) as tar:
             self.assertIn('datasets.json', tar.getnames())
             self.assertFalse(any(name.endswith('.npy') for name in tar.getnames()))
+        nested = json.loads(valid_config)
+        for section, bundle in zip(nested['sections'], nested.pop('bundles')):
+            bundle.pop('section')
+            bundle['id'] = 'maps'
+            section['bundles'] = [bundle]
+        nested['default'] = 'new-maps-combined-0'
+        config.write_text(json.dumps(nested))
+        assemble(config, site)
+        manifest = json.loads((site / 'datasets.json').read_text())
+        self.assertEqual(manifest['default'], 'new-maps-combined-0')
+        self.assertEqual([entry['id'] for entry in manifest['datasets']],
+                         ['new-maps-combined-0', 'old-maps-reviews-0'])
+        self.assertTrue(all(set(section) == {'id', 'label'} for section in manifest['sections']))
 
     def seed(self):
         recipe = json.loads((self.work / 'assets/config/embedding.json').read_text())

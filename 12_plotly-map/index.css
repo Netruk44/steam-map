@@ -571,6 +571,7 @@ body {
 
 .dataset-field label { font-weight: 600; }
 .dataset-field p { margin: 0; }
+.dataset-field[hidden] { display: none; }
 
 #dataset-notes, #dataset-status, #dataset-error {
   font-size: var(--text-small);

@@ -4,9 +4,11 @@ from contextlib import ExitStack
 import fcntl
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
+import stat
 import tarfile
 import tempfile
 
@@ -75,17 +77,40 @@ def load_bundle(root):
     return indexed
 
 
-def copy_metadata(root, target, ids):
+def stage_game_detail(source, target, previous):
+    """Reuse identical bytes from the published site without changing that site."""
+    if previous is not None:
+        try:
+            existing = previous.lstat()
+            if (stat.S_ISREG(existing.st_mode) and existing.st_size == source.stat().st_size
+                    and previous.read_bytes() == source.read_bytes()):
+                os.link(previous, target, follow_symlinks=False)
+                return True
+        except OSError:
+            pass
+    shutil.copyfile(source, target)
+    return False
+
+
+def copy_metadata(root, target, ids, previous=None):
     shared = read(within(root, 'shared.json'))
     if ids - shared.keys():
         raise ValueError(f'Missing shared metadata for {len(ids - shared.keys())} AppIDs in {root}')
     # Keep the full shared snapshot so switching perspectives within it preserves metadata.
     shutil.copyfile(root / 'shared.json', target / 'shared.json')
+    reused = 0
+    directories = {}
+    previous_root = previous.resolve() if previous is not None else None
     for appid in ids:
         relative = shard(appid)
         dest = target / relative
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(within(root, relative), dest)
+        if dest.parent not in directories:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            prior_dir = (previous / relative.parent).resolve() if previous is not None else None
+            directories[dest.parent] = prior_dir if prior_dir and previous_root in prior_dir.parents else None
+        prior_dir = directories[dest.parent]
+        reused += stage_game_detail(within(root, relative), dest,
+                                    prior_dir / relative.name if prior_dir is not None else None)
     filters = within(root, 'filters')
     catalog = read(within(filters, 'manifest.json'))
     if catalog.get('version') != 1:
@@ -101,21 +126,50 @@ def copy_metadata(root, target, ids):
             if not suffix or source.is_file():
                 shutil.copyfile(source, out / (name + suffix))
     write(out / 'manifest.json', catalog)
+    return reused
 
 
 def plan_assembly(config, parent, output, archive, stack):
     entries, seen, bundles = [], set(), set()
     sources, snapshots = [], {}
-    configured = config.get('bundles')
-    if not isinstance(configured, list) or not configured:
-        raise ValueError('Assembly config requires a nonempty bundles list')
-    for bundle in configured:
+    sections = config.get('sections', [])
+    if not isinstance(sections, list):
+        raise ValueError('Assembly sections must be a list of id/label objects')
+    section_ids = set()
+    nested = []
+    for section in sections:
+        if not isinstance(section, dict):
+            raise ValueError('Assembly sections must be id/label objects')
+        section_id = identifier(section.get('id'))
+        if section_id in section_ids:
+            raise ValueError(f'Duplicate section ID: {section_id}')
+        if not isinstance(section.get('label'), str) or not section['label'].strip():
+            raise ValueError(f'Section {section_id!r} requires a nonempty label')
+        section_ids.add(section_id)
+        if 'bundles' in section:
+            children = section['bundles']
+            if not isinstance(children, list) or not children:
+                raise ValueError(f'Section {section_id!r} requires a nonempty bundles list')
+            nested.extend((bundle, section_id) for bundle in children)
+    configured = config.get('bundles', [])
+    if not isinstance(configured, list):
+        raise ValueError('Assembly bundles must be a list')
+    if not nested and not configured:
+        raise ValueError('Define bundles at the top level or inside sections')
+    for bundle, enclosing_section in [*nested, *((bundle, None) for bundle in configured)]:
         if not isinstance(bundle, dict) or not isinstance(bundle.get('path'), str) or not bundle['path'].strip():
             raise ValueError('Each bundle requires an id and a nonempty path')
         bundle_id = identifier(bundle.get('id'))
+        if enclosing_section is not None:
+            if 'section' in bundle:
+                raise ValueError(f'Nested bundle {bundle_id!r} inherits its section; remove its section field')
+            bundle_id = f'{enclosing_section}-{bundle_id}'
         if bundle_id in bundles:
             raise ValueError(f'Duplicate bundle ID: {bundle_id}')
         bundles.add(bundle_id)
+        section = enclosing_section if enclosing_section is not None else bundle.get('section')
+        if section is not None and (not isinstance(section, str) or section not in section_ids):
+            raise ValueError(f'Bundle {bundle_id!r} references unknown section {section!r}')
         root = (parent / bundle['path']).resolve()
         if any(p and (p == root or p in root.parents or root in p.parents) for p in (output, archive)):
             raise ValueError('Bundle and output paths must be separate')
@@ -150,41 +204,53 @@ def plan_assembly(config, parent, output, archive, stack):
             sources.append((source, url, metadata, data_url))
             entries.append({'id': site_id, 'label': row['label'] if label is None else label,
                             'file': './' + url, 'dataRoot': './' + data_url, 'notes': row.get('notes', '')})
+            if section is not None:
+                entries[-1]['section'] = section
             if 'description' in row:
                 entries[-1]['description'] = row['description']
     if not entries:
         raise ValueError('No maps selected. Check the bundle manifests and maps selections.')
     default = config.get('default', entries[0]['id'])
     if not isinstance(default, str) or default not in seen:
-        raise ValueError(f'Unknown default {default!r}. Use <bundle-id>-<map-id> or omit default. '
+        raise ValueError(f'Unknown default {default!r}. Use <section-id>-<bundle-id>-<map-id> for nested bundles, '
+                         '<bundle-id>-<map-id> for top-level bundles, or omit default. '
                          f'Selected IDs: {", ".join(entry["id"] for entry in entries)}')
     for source, _, metadata, _ in sources:
         for required in (source, metadata / 'shared.json', metadata / 'filters/manifest.json'):
             if not required.is_file():
                 raise ValueError(f'Missing bundle input: {required}')
-    return entries, default, sources
+    return entries, default, sources, sections
 
 
-def populate(plan, stage, html):
-    entries, default, sources = plan
+def populate(plan, stage, html, previous_site=None):
+    entries, default, sources, sections = plan
     snapshots = {}
-    for source, url, metadata, data_url in sources:
+    for entry, (source, url, metadata, data_url) in zip(entries, sources):
         ids = snapshots.setdefault((metadata, data_url), set())
-        ids.update(coordinates(source))
+        map_ids = coordinates(source)
+        ids.update(map_ids)
+        label = re.sub(r'\s*\[[\d,]+ games?\]$', '', entry['label'])
+        count = len(map_ids)
+        entry['label'] = f'{label} [{count:,} {"game" if count == 1 else "games"}]'
         target = stage / url
         target.parent.mkdir(parents=True, exist_ok=True)
     for source, url, _, _ in sources:
         shutil.copyfile(source, stage / url)
     for (metadata, data_url), ids in snapshots.items():
-        print(f'Copying {len(ids):,} game details for {data_url}', flush=True)
-        copy_metadata(metadata, stage / data_url, ids)
+        print(f'Preparing {len(ids):,} game details for {data_url}', flush=True)
+        reused = copy_metadata(metadata, stage / data_url, ids,
+                               previous_site / data_url if previous_site is not None else None)
+        print(f'  Reused {reused:,}; copied {len(ids) - reused:,}', flush=True)
     for name in SERVING[:3]:
         shutil.copyfile(html if name == 'index.html' and html else VIEWER / name, stage / name)
     for name in ('modules', 'icons'):
         shutil.copytree(VIEWER / name, stage / name)
     with (stage / 'modules/config.js').open('a') as stream:
         stream.write('\nexport const datasetManifestUrl = "./datasets.json";\n')
-    write(stage / 'datasets.json', {'version': 1, 'default': default, 'datasets': entries})
+    manifest = {'version': 1, 'default': default, 'datasets': entries}
+    if sections:
+        manifest['sections'] = [{key: section[key] for key in ('id', 'label')} for section in sections]
+    write(stage / 'datasets.json', manifest)
     (stage / MARKER).touch()
 
 
@@ -219,7 +285,7 @@ def assemble(config_path, output, html=None, archive=None, *, check_only=False):
             raise ValueError('Deployment archive must be outside the site and separate from the HTML')
     with ExitStack() as stack:
         plan = plan_assembly(config, config_path.parent, output, archive, stack)
-        entries, default, _ = plan
+        entries, default, _, _ = plan
         print(f'Validated {len(entries)} maps; default: {default}', flush=True)
         if check_only:
             for entry in entries:
@@ -233,7 +299,7 @@ def assemble(config_path, output, html=None, archive=None, *, check_only=False):
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=output.parent, prefix='.map-build-')))
         stage = tmp / 'site'
         stage.mkdir()
-        populate(plan, stage, html)
+        populate(plan, stage, html, previous_site=output if (output / MARKER).is_file() else None)
         old = tmp / 'old'
         if output.exists():
             output.rename(old)

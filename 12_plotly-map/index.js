@@ -2,6 +2,7 @@ import * as viewerConfig from "./modules/config.js";
 const { config, datasetStorageKey, layout } = viewerConfig;
 let datasetManifest = viewerConfig.datasetManifest;
 let defaultDataset;
+let datasetSections = [];
 import { State } from "./modules/state.js";
 import { buildPlotTraces, initPlot, recomputeBaseStyles, wirePlotClickHandler, zoomPlot } from "./modules/plot.js";
 import { initTouchZoom, wirePlotTouchZoom } from "./modules/touch-zoom.js";
@@ -141,15 +142,37 @@ async function loadDataset(datasetId) {
 }
 
 function initDatasetControls() {
-  datasetSelectEl.replaceChildren(...datasetManifest.map(entry => new Option(entry.label, entry.id)));
-  datasetSelectEl.addEventListener("change", () => {
-    const selected = datasetManifest.find((d) => d.id === datasetSelectEl.value);
+  const saved = localStorage.getItem(datasetStorageKey);
+  const initial = datasetManifest.some(entry => entry.id === saved) ? saved : (defaultDataset || datasetManifest[0]?.id);
+  const sections = datasetSections.filter(section => datasetManifest.some(entry => entry.section === section.id));
+  if (sections.length && datasetManifest.some(entry => !entry.section)) {
+    sections.push({ id: "", label: "Other datasets" });
+  }
+  function updateNotes() {
+    const selected = datasetManifest.find(entry => entry.id === datasetSelectEl.value);
     datasetNotesEl.textContent = selected?.description || selected?.notes || "";
     setDatasetError("");
-  });
+  }
+  function showOptions(entries, selectedId) {
+    datasetSelectEl.replaceChildren(...entries.map(entry => new Option(entry.label, entry.id)));
+    if (entries.some(entry => entry.id === selectedId)) datasetSelectEl.value = selectedId;
+    updateNotes();
+  }
+  const sectionField = document.getElementById("dataset-section-field");
+  const select = document.getElementById("dataset-section-select");
+  if (sectionField && select && sections.length > 1) {
+    select.replaceChildren(...sections.map(section => new Option(section.label, section.id)));
+    select.value = datasetManifest.find(entry => entry.id === initial)?.section || "";
+    sectionField.hidden = false;
+    const showSection = selectedId => showOptions(datasetManifest.filter(
+      entry => (entry.section || "") === select.value), selectedId);
+    select.addEventListener("change", () => showSection(State.activeDatasetId));
+    showSection(initial);
+  } else {
+    showOptions(datasetManifest, initial);
+  }
+  datasetSelectEl.addEventListener("change", updateNotes);
   datasetLoadBtn.addEventListener("click", () => loadDataset(datasetSelectEl.value));
-  const saved = localStorage.getItem(datasetStorageKey);
-  const initial = datasetManifest.find((d) => d.id === saved) ? saved : (defaultDataset || datasetManifest[0]?.id);
   if (initial) {
     datasetSelectEl.value = initial;
     const selected = datasetManifest.find((d) => d.id === initial);
@@ -221,6 +244,7 @@ async function loadDatasetControls() {
       if (manifest.version !== 1 || !Array.isArray(manifest.datasets)) throw new Error("Invalid dataset manifest");
       datasetManifest = manifest.datasets;
       defaultDataset = manifest.default;
+      datasetSections = manifest.sections || [];
     }
     initDatasetControls();
   } catch (error) {

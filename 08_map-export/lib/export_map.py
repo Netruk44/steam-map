@@ -452,7 +452,7 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
         if old:
             if file_sha(path) != old['sha256']:
                 raise ValueError('Completed projection changed')
-        entries.append({'id': f'{definition["id"]}-{seed}', 'label': f'{definition["label"]} · seed {seed} [{n:,} games]',
+        entries.append({'id': f'{definition["id"]}-{seed}', 'label': definition.get('title') or f'{definition["label"]} · seed {seed} [{n:,} games]',
                         'file': './data/' + filename, 'notes': f'Review weight {definition["review_weight"]:g}; store-description weight {definition["store_weight"]:g}. Components are unit-normalized before mixing. Games with only one requested component use that component. Review snippets use shuffled {packing["target_tokens"]}-token pages and source-token-weighted pooling. UMAP 0.6 parallel Adam; {identity["n_neighbors"]} neighbors; repulsion {repulsion:g}. Coordinates are a projection, not original cosine distance.'})
         if 'description' in definition:
             entries[-1]['description'] = definition['description']
@@ -582,6 +582,7 @@ def projection_definition(args):
     title = getattr(args, 'title', None)
     if title is not None:
         definition['label'] = title
+        definition['title'] = title
     description = getattr(args, 'description', None)
     if description is not None:
         if not isinstance(description, str) or not description.strip():

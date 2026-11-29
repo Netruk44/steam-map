@@ -142,9 +142,13 @@
         <p id="about-intro">An experiment in Steam game discovery.</p>
         <div class="dataset-section" aria-label="Dataset selector">
           <h3>Settings</h3>
+          <p>Select from a number of different ways of looking at the same list of games on the Steam Store. Different datasets use different 'perspectives', so points which are close in one dataset may be distant in another.</p>
+          <div id="dataset-section-field" class="dataset-field" hidden>
+            <label for="dataset-section-select">Dataset Year</label>
+            <select id="dataset-section-select" class="field"></select>
+          </div>
           <div class="dataset-field">
             <label for="dataset-select">Choose dataset</label>
-            <p>Select from a number of different ways of looking at the same list of games on the Steam Store. Different datasets use different 'perspectives', so points which are close in one dataset may be distant in another.</p>
             <select id="dataset-select" class="field"></select>
           </div>
           <div id="dataset-notes"></div>
@@ -162,9 +166,10 @@
           </div>
           <div id="about-help-panel" class="about-tab-panel" role="tabpanel" aria-labelledby="about-help-tab" tabindex="0">
             <h3>What is this?</h3>
-            <p>This is an embedding-based map of games available in the Steam store (as of 2026-11-01), plotted in 2D so you can browse the Steam Store landscape. A game's point on the map scales in size with its review volume, and its color reflects overall review sentiment. The position comes from a learned embedding of the game's description and reviews. The dataset's description contains additional information, such as which embedding model was used and how the map was generated.</p>
-            <p>The full dataset contains more than 160,000 games and encompasses roughly 8 million individual reviews.</p>
-            <p>However, some datasets aren't always able to plot all of these games due to a variety of reasons (for example, they have no user reviews or no user-suggested tags).</p>
+            <p>This is an embedding-based map of games available in the Steam store, plotted in 2D so you can browse the Steam Store &quot;landscape&quot;.</p>
+            <p>The size of a game's point correlates to its review volume. The color reflects its overall review sentiment. And its position comes from a learned embedding of the game's description and reviews.</p>
+            <p>The full dataset contains more than 200,000 games and includes almost 11 million individual reviews.</p>
+            <p>However, not every dataset will be able to display all of these games at once. Games can be removed from the final map for a variety of reasons: (e.g.) no user reviews or the reviews it has are unusable, the game has no user-suggested tags, the store description is unusable, and so on.</p>
             <h3>What do I do?</h3>
             <p>Browse the map to see if there's any games out there you haven't heard of which are close to the games you already like playing.</p>
             <p>Use the search bar at the top of the screen to find a game by name, or use filters to find games with specific requirements.</p>

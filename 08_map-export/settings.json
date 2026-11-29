@@ -11,26 +11,26 @@
     {
       "id": "reviews",
       "label": "Review Text Only",
-      "title": "2026 - 100% Review Text",
-      "description": "TODO",
+      "title": "100% Review Text",
+      "description": "The position of each game comes from ONLY its user reviews.\n\nEmbedding model: Qwen3-Embedding-4B\nGame List Updated: 2026-11-01",
       "review_weight": 1,
       "store_weight": 0
     },
     {
       "id": "store",
       "label": "Store Description Only",
-      "title": "2026 - 100% Store Description",
-      "description": "TODO",
+      "title": "100% Store Description",
+      "description": "The position of each game comes from ONLY its store description.\n\nEmbedding model: Qwen3-Embedding-4B\nGame List Updated: 2026-11-01",
       "review_weight": 0,
       "store_weight": 1
     },
     {
       "id": "combined",
       "label": "Store + reviews (20/80)",
-      "title": "2026 - 20% Store / 80% Review",
-      "description": "TODO",
-      "review_weight": 0.2,
-      "store_weight": 0.8
+      "title": "20% Store / 80% Review",
+      "description": "The position of each game comes from a mix of its user reviews and its store description.\n\nEmbedding model: Qwen3-Embedding-4B\nGame List Updated: 2026-11-01",
+      "review_weight": 0.8,
+      "store_weight": 0.2
     }
   ]
 }
