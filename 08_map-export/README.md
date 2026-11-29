@@ -24,14 +24,6 @@ This step converts the vectors produced by step 07 into a set of 2-dimensional
 points which can be plotted onto a graph. This step uses
 [UMAP](https://umap-learn.readthedocs.io/en/latest/) to do the projection.
 
-<!-- Suggested note: Version 2 JSON batches prepare all runs in one database
-read transaction and check each source vector once. UMAP runs in config order.
-Older snapshot_method and snapshot_workers options still parse. Shared batches
-always prepare snapshots in one pass. For mixed projections, require_both: true
-in defaults or a run excludes games
-without both current vectors. The equivalent CLI flag is --require-both.
-Review-only and store-only projections are unaffected. -->
-
 You can run this step multiple times with different settings each time in order
 to produce different sets of embeddings, then join them together into a single
 final product in the next step.
@@ -55,33 +47,24 @@ run defines the settings which apply to it. For a complete example of which
 settings are supported, see [settings.zoo.json](./settings.zoo.json) for a
 contrived example which details all supported options and how they can be used.
 
-<!-- Suggested addition: Set title and description on a projection run to name
-it in Settings and explain it to viewers. Assembly carries both through by
-default. The generated selector appends the seed and game count to the title.
-For a single run, use --title and --description. -->
-
 To create a set of output directories from a JSON file, use this command:
 
 ```sh
 08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026 --settings 08_map-export/settings.json
 ```
 
-Each `id` in the json file will result in one set of 2D coordinates in the
-output directory. Each run will be placed in a subdirectory based off its `id`.
+Each `id` in the json file will result in one set of usable 2D coordinates in
+the output directory under `data/maps/<id>/map-seed-<seed>.json`. Export
+metadata is stored under `work/<id>/`.
 
-<!-- Suggested replacement for the output layout above:
-Use a fresh --output directory for the first shared batch. It contains one
-coordinate-bundle.json, with coordinates at data/maps/<id>/map-seed-<seed>.json.
-Game metadata, detail files and filters are shared under data/. Each coordinate
-file keeps its own game membership. Profile banks and resume checkpoints are
-under work/<id>/. In the assembly configuration, use one bundle whose path is the
-projection --output directory. Map selectors still use <id>-<seed>. Re-running
-with --datasets publishes only the selected runs in the root manifest. Existing
-standalone and older batch bundles can still be assembled using their old paths.
--->
+Each run of the `project.py` script using `--settings` will share a `data`
+directory across all configured runs, including filter data, game details, and
+associated metadata.
 
 If you only want to create a subset of the defined runs, you can use the
-`--datasets` argument:
+`--datasets` argument. Keep in mind that once you create an output directory
+with a certain subset of datasets, the selected subset cannot be changed.
+Modifications to the `--datasets` argument won't be used.
 
 ```sh
 08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026 --settings 08_map-export/settings.json --datasets review store
@@ -96,9 +79,12 @@ If you only want to create a subset of the defined runs, you can use the
 | `--repulsion <NUM>` | (Default: `4`) UMAP parameter for `repulsion_strength`. See [UMAP Documentation (Turning up the repulsion)](https://umap-learn.readthedocs.io/en/latest/large_datasets.html#turning-up-the-repulsion) for more details. |
 | `--epochs <NUM>` | (Default: `500`) UMAP parameter for `n_epochs`. Controls the number of steps used when processing the point positions. |
 | `--seeds <NUM/[NUMS]>` | (Default: `[0]`) The seed(s) to use when creating the 2D points for a run. UMAP is not a very stable algorithm, each seed can produce a drastically different output. Multiple seeds allow you to see which points stay clustered while using the same settings. |
-| `--map-workers <NUM>` | (Default: `3`) The number of simultaneous UMAP projections run, useful when using multiple seeds on a single run. |
+| `--map-workers <NUM>` | (Default: `3`) The number of simultaneous UMAP projections run, used when multiple seeds have are being built for a single run. |
 | `--review-weight <NUM>` | (Default: `0.5`) How strongly to weight the combined review embedding when combining with the store embedding. |
 | `--store-weight <NUM>` | (Default: `0.5`) How strongly to weight the store embedding when combining with the review embedding. |
+| `--require-both/--no-require-both` | (Default: `--no-require-both`) For mixed weights, whether to require a game to have to have both store and review vectors in order to be included. |
+| `--title/--label <TEXT>` | The name this run's output should have in the map settings screen. |
+| `--description <TEXT>` | The description this run's output should have in the map settings screen. |
 
 ### Map Assembly
 
