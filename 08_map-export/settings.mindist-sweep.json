@@ -30,9 +30,33 @@
       "min_dist": 0.10
     },
     {
+      "id": "mindist-0-10-repulsion8",
+      "label": "Min Dist 0.10",
+      "min_dist": 0.10,
+      "repulsion": 8
+    },
+    {
+      "id": "mindist-0-10-repulsion16",
+      "label": "Min Dist 0.10",
+      "min_dist": 0.10,
+      "repulsion": 16
+    },
+    {
       "id": "mindist-0-25",
       "label": "Min Dist 0.25",
       "min_dist": 0.25
+    },
+    {
+      "id": "mindist-0-25-repulsion8",
+      "label": "Min Dist 0.25",
+      "min_dist": 0.25,
+      "repulsion": 8
+    },
+    {
+      "id": "mindist-0-25-repulsion16",
+      "label": "Min Dist 0.25",
+      "min_dist": 0.25,
+      "repulsion": 16
     },
     {
       "id": "mindist-0-50",

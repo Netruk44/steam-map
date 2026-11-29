@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "default": "sweep001-mindist-0-01-0",
+  "bundles": [
+    {
+      "id": "sweep001",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-01"
+    },
+    {
+      "id": "sweep002",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-02"
+    },
+    {
+      "id": "sweep005",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-05"
+    },
+    {
+      "id": "sweep010",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-10"
+    },
+    {
+      "id": "sweep010-r8",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-10-repulsion8"
+    },
+    {
+      "id": "sweep010-r16",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-10-repulsion16"
+    },
+    {
+      "id": "sweep025",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-25"
+    },
+    {
+      "id": "sweep025-r8",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-25-repulsion8"
+    },
+    {
+      "id": "sweep025-r16",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-25-repulsion16"
+    },
+    {
+      "id": "sweep050",
+      "path": "../datasets/map-bundles/2026/sweeps/mindist-0-50"
+    }
+  ]
+}

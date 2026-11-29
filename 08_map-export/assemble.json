@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "default": "2026-combined-combined-42",
+  "bundles": [
+    {
+      "id": "2026-combined",
+      "path": "../datasets/map-bundles/2026/output/combined"
+    },
+    {
+      "id": "2026-store",
+      "path": "../datasets/map-bundles/2026/output/store"
+    },
+    {
+      "id": "2026-reviews",
+      "path": "../datasets/map-bundles/2026/output/reviews"
+    },
+    {
+      "id": "2025",
+      "path": "../datasets/map-bundles/2025",
+      "maps": {
+        "tags": "2025 - Combined - 70% Review - 30% Store - Separate review documents",
+        "reviewdoc": "2025 - Combined - 70% Review - 30% Store - Combined review documents",
+        "desconly": "2025 - 100% Store description",
+        "combined_reviews": "2025 - 100% Review - Combined documents",
+        "separate_reviews": "2025 - 100% Review - Separate documents"
+      }
+    }
+  ]
+}

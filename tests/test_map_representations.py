@@ -219,6 +219,15 @@ class MapRepresentations(unittest.TestCase):
                          'maps': {'combined-0': 'Combined', 'reviews-0': 'Reviews'}}]}))
         site = self.root / 'site'
         archive = self.root / 'site.tar.gz'
+        valid_config = config.read_text()
+        config.write_text(valid_config.replace('2026-combined-0', 'combined-0'))
+        with patch('assemble_map.coordinates', side_effect=AssertionError('Validation must precede data reads')):
+            with self.assertRaisesRegex(ValueError, 'Unknown default.*2026-combined-0'):
+                assemble(config, site)
+            self.assertFalse(site.exists())
+            config.write_text(valid_config)
+            assemble(config, site, check_only=True)
+        self.assertFalse(site.exists())
         with patch('export_map.perspectives', side_effect=AssertionError('Unexpected projection')):
             assemble(config, site, archive=archive)
             assemble(config, site)

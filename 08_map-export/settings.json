@@ -3,26 +3,34 @@
   "defaults": {
     "seeds": [42],
     "neighbors": 500,
-    "repulsion": 8
+    "repulsion": 8,
+    "min_dist": 0.1,
+    "require_both": true
   },
   "runs": [
     {
       "id": "reviews",
       "label": "Review Text Only",
+      "title": "2026 - 100% Review Text",
+      "description": "TODO",
       "review_weight": 1,
       "store_weight": 0
     },
     {
       "id": "store",
       "label": "Store Description Only",
+      "title": "2026 - 100% Store Description",
+      "description": "TODO",
       "review_weight": 0,
       "store_weight": 1
     },
     {
       "id": "combined",
-      "label": "Store + reviews (30/70)",
-      "review_weight": 0.3,
-      "store_weight": 0.7
+      "label": "Store + reviews (20/80)",
+      "title": "2026 - 20% Store / 80% Review",
+      "description": "TODO",
+      "review_weight": 0.2,
+      "store_weight": 0.8
     }
   ]
 }
