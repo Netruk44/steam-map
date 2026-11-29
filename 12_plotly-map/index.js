@@ -127,7 +127,9 @@ async function loadDataset(datasetId) {
     }
     State.activeDatasetId = manifestEntry.id;
     renderReferences();
-    setDatasetStatus(`Currently using: ${manifestEntry.label}`);
+    const sectionLabel = datasetSections.find((section) => section.id === manifestEntry.section)?.label;
+    const activeLabel = sectionLabel ? `${sectionLabel} | ${manifestEntry.label}` : manifestEntry.label;
+    setDatasetStatus(`Currently using: ${activeLabel}`);
     localStorage.setItem(datasetStorageKey, State.activeDatasetId);
   } catch (err) {
     console.error(err);

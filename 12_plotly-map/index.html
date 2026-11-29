@@ -142,7 +142,7 @@
         <p id="about-intro">An experiment in Steam game discovery.</p>
         <div class="dataset-section" aria-label="Dataset selector">
           <h3>Settings</h3>
-          <p>Select from a number of different ways of looking at the same list of games on the Steam Store. Different datasets use different 'perspectives', so points which are close in one dataset may be distant in another.</p>
+          <p>Select from a number of different ways of looking at the same list of games on the Steam Store. Each one has a different 'perspective', so points which are close in one dataset may be distant in another.</p>
           <div id="dataset-section-field" class="dataset-field" hidden>
             <label for="dataset-section-select">Dataset Year</label>
             <select id="dataset-section-select" class="field"></select>
@@ -197,19 +197,19 @@
             <p>This stage applies some heuristics (guesses) to the reviews to trim the ones which aren't going to be comprehensible to the embedding model.</p>
             <p>Think of things like: pictures made of emojis, someone pasting their crash dump into their review, inserting a PNG image as raw text into your review, the number '69' 8,000 times in a row.</p>
             <h4>Review segmentation (new for 2026!)</h4>
-            <p>Once we have reviews we're reasonably sure the model can interpret, they are first broken down into smaller chunks. This is done so that they can be mixed together and combined into 'pages' of reviews that the embedding model sees all at once.</p>
+            <p>Once we have reviews we're reasonably sure the model can interpret, they are first broken down into smaller chunks. This is done so that they can be shuffled together and combined into short 'pages' that the embedding model sees all at once.</p>
             <p>This is done because it turns out that the amount of text that an embedding model sees at one time has an unreasonably large effect on the resulting embedding value it provides.</p>
-            <p>By blending up user reviews and pasting them onto similarly-sized pages, this effect is removed from the resulting embeddings, and the embedding becomes more meaningful in future comparisons against other games.</p>
-            <p>This segmentation is done by using a separate (locally-running) LLM using constrained decoding to have it produce 'natural' breaking points in reviews.</p>
+            <p>By blending up user reviews and pasting them onto similarly-sized pages, this effect is removed from the resulting embeddings, and the embedding becomes more useful for our desired comparison against other games.</p>
+            <p>This segmentation is done by using a separate (locally-running) LLM using constrained decoding to have it produce more natural breaking points than splitting on arbitrary sentence-like boundaries. This approach was chosen mostly for 'fun'.</p>
             <h4>Review embedding</h4>
-            <p>These similarly-sized pages are then processed by the embedding model. For 2026, this model hasn't changed. It's still "qwen3-embedding-4b".</p>
+            <p>These similarly-sized pages are then processed by the embedding model. For 2026, this model hasn't changed. It's still "<a href="https://huggingface.co/Qwen/Qwen3-Embedding-4B">qwen3-embedding-4b</a>".</p>
             <p>This model was originally chosen for its broadly similar result benchmarks compared to it's larger sibling "qwen3-embedding-8b". By being half the size, that means I can process reviews twice as fast.</p>
             <p>In 2025, this embedding was done at home using my RTX 3090. However, in September of 2026 that GPU turned on for its last time. It is now no longer functional, right when buying new hardware is more expensive than it has ever been. RIP.
             <p>In 2026, this embedding is now being done locally on my (new) M5 Mac Studio. I decided that if I was going to need to spend thousands to replace a 3090, I might as well spend a few thousand more to seriously upgrade the rest of my workstation. All of the processing (including the segmenting LLM) was run locally on this machine for 2026.</p>
             <h4>Review pooling</h4>
             <p>This embedding process leaves us with lots of individual pages embeddings for a game. This step combines them all into one singular representation for the game for usage when plotting it on the map.</p>
             <p>During the combination, weighting is applied to each page's embeddings based on the length of the original review that produced the page. Again, this is to help reduce the weight that long reviews tended to have on the final embeddings.</p>
-            <p>Standard mean pooling is used to combine the weighted page embeddings. This leaves us with one final N-dimensional embedding (something like 2048-4096 dimensions) that represents the game. But we can't plot that on a 2D screen. It needs to be reduced down to 2 dimensions.</p>
+            <p>Standard mean pooling is used to combine the weighted page embeddings. This leaves us with one final N-dimensional embedding (something like 4096 dimensions) that represents the game. But we can't plot that on a 2D screen. It needs to be reduced down to 2 dimensions.</p>
             <p>In 2025, this was done using PCA followed by UMAP to reduce embedding dimensions down to 2D. In 2026, the initial PCA process wasn't necessary anymore, so it's just UMAP.</p>
             <h4>Plotly map display</h4>
             <p>Once the final points have been generated, the final data JSON payload gets generated which is read by this map's Javascript and inserted into a Plotly graph.</p>
@@ -218,7 +218,7 @@
             <p>Additional code was layered on top of Plotly's default graph code to handle mobile touch inputs and zooming.</p>
           </div>
           <div id="about-changes-panel" class="about-tab-panel" role="tabpanel" aria-labelledby="about-changes-tab" tabindex="0" hidden>
-            <h3>2026-11-15</h3>
+            <h3>2026-11-30</h3>
             <ul>
               <li>Added Filters and Pins to the map.</li>
               <li>Improved data processing pipeline for better game placement.</li>
