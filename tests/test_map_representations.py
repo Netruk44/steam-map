@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import sys
 import tarfile
-from threading import Barrier, Event, get_ident
+from threading import Event, get_ident
 import unittest
 from unittest.mock import patch
 
@@ -41,68 +41,99 @@ class MapRepresentations(unittest.TestCase):
                      {'id': 'mixed-wide', 'review_weight': 3, 'store_weight': 1,
                       'seeds': [5], 'repulsion': 8}]}))
         def project(profiles, seeds, **kwargs):
-            if profiles.parent != self.root / 'single':
+            if profiles.parent != (self.root / 'single').resolve():
                 self.assertCountEqual(captured, ['mixed', 'store'])
                 self.assertEqual(get_ident(), main_thread)
                 projected.append(profiles.parent.name)
             for seed in seeds:
                 yield seed, np.full((len(np.load(profiles)), 2), seed), {}
         from export_map import snapshot_profiles_many
-        barrier = Barrier(2, timeout=10)
         captured, projected = [], []
         main_thread = get_ident()
 
         def snapshot(db, targets, *options):
-            output = targets[0][1]
-            if output.parent == args.output.resolve():
-                barrier.wait()
-            result = snapshot_profiles_many(db, targets, *options)
-            if output.parent == args.output.resolve():
-                captured.append(output.name)
-            return result
+            if targets[0][1].parent == args.output.resolve() / 'work':
+                captured.extend(output.name for _, output, *_ in targets)
+            return snapshot_profiles_many(db, targets, *options)
 
         with patch('export_map.perspectives', side_effect=project), \
                 patch('export_map.snapshot_profiles_many', side_effect=snapshot) as capture:
             export(args)
-            self.assertEqual(capture.call_count, 2)
+            self.assertEqual(capture.call_count, 1)
             self.assertEqual(projected, ['mixed', 'store', 'mixed-wide'])
             single = argparse.Namespace(**{**vars(args), 'settings': None, 'output': self.root / 'single',
                 'id': 'mixed', 'title': 'Mixed', 'description': description,
                 'review_weight': 3., 'store_weight': 1.,
                 'seeds': [3], 'neighbors': 8})
             export(single)
-        first_output = args.output
-        args.output = self.root / 'single-pass'
-        args.snapshot_method = 'single-pass'
-        with patch('export_map.perspectives', side_effect=lambda profiles, seeds, **kw: (
-                (seed, np.full((len(np.load(profiles)), 2), seed), {}) for seed in seeds)):
-            export(args)
-        for name, seed in [('mixed', 3), ('store', 4), ('mixed-wide', 5)]:
-            for file in ('profiles.npy', 'data/shared.json', f'data/map-seed-{seed}.json',
-                         'excluded-games.json', 'data/filters/manifest.json'):
-                self.assertEqual((args.output / name / file).read_bytes(),
-                                 (first_output / name / file).read_bytes(), (name, file))
-        args.output = first_output
-        batch = args.output / 'mixed'
-        reused = args.output / 'mixed-wide'
+
+        root = args.output
+        batch = root / 'work/mixed'
+        reused = root / 'work/mixed-wide'
         self.assertTrue(json.loads((reused / 'export-timings.json').read_text())['snapshot_reused'])
         self.assertEqual(json.loads((reused / 'export.json').read_text())['projection_config']['repulsion_strength'], 8)
-        for file in ('profiles.npy', 'data/shared.json', 'data/filters/manifest.json', 'data/1/1/1.json'):
-            self.assertEqual((batch / file).read_bytes(), (reused / file).read_bytes())
-        for file in ('coordinate-bundle.json', 'profiles.npy', 'data/shared.json', 'data/map-seed-3.json'):
-            self.assertEqual((batch / file).read_bytes(), (single.output / file).read_bytes())
-        self.assertTrue((args.output / 'store/data/map-seed-4.json').exists())
+        self.assertEqual((batch / 'profiles.npy').read_bytes(), (reused / 'profiles.npy').read_bytes())
+        self.assertEqual((batch / 'profiles.npy').read_bytes(), (single.output / 'profiles.npy').read_bytes())
+        self.assertFalse((batch / 'data').exists())
+        self.assertEqual(list(root.rglob('coordinate-bundle.json')), [root / 'coordinate-bundle.json'])
+        for shared in ('shared.json', 'filters/manifest.json', '1/1/1.json'):
+            self.assertEqual((root / 'data' / shared).read_bytes(), (single.output / 'data' / shared).read_bytes())
+        manifest = json.loads((root / 'coordinate-bundle.json').read_text())
+        self.assertEqual([row['id'] for row in manifest['maps']], ['mixed-3', 'store-4', 'mixed-wide-5'])
+        for row in manifest['maps']:
+            self.assertEqual(row['data_root'], 'data')
+            self.assertTrue((root / row['file']).is_file())
+        self.assertEqual((root / manifest['maps'][0]['file']).read_bytes(),
+                         (single.output / 'data/map-seed-3.json').read_bytes())
+
         config = self.root / 'site.json'
-        config.write_text(json.dumps({'version': 1, 'bundles': [
-            {'id': 'mixed', 'path': str(batch)}, {'id': 'wide', 'path': str(reused)},
-            {'id': 'store', 'path': str(args.output / 'store')}]}))
+        config.write_text(json.dumps({'version': 1, 'bundles': [{'id': '2026', 'path': str(root)}]}))
         assemble(config, self.root / 'site')
         entries = {entry['id']: entry for entry in json.loads((self.root / 'site/datasets.json').read_text())['datasets']}
-        self.assertEqual(entries['mixed-mixed-3']['label'], 'Mixed [4 games]')
-        self.assertEqual(entries['store-store-4']['label'], 'Store descriptions · seed 4 [2 games]')
-        self.assertEqual(entries['mixed-mixed-3']['description'], description)
-        self.assertNotIn('description', entries['store-store-4'])
-        self.assertIn('Review weight', entries['store-store-4']['notes'])
+        self.assertEqual(entries['2026-mixed-3']['label'], 'Mixed [4 games]')
+        self.assertEqual(entries['2026-store-4']['label'], 'Store descriptions · seed 4 [2 games]')
+        self.assertEqual(entries['2026-mixed-3']['description'], description)
+        self.assertNotIn('description', entries['2026-store-4'])
+        self.assertIn('Review weight', entries['2026-store-4']['notes'])
+        self.assertEqual(len({row['dataRoot'] for row in entries.values()}), 1)
+
+    def test_batch_resumes_and_only_publishes_selected_runs(self):
+        args = self.seed()
+        args.project_only = True
+        args.repulsion = 4.
+        args.map_workers = 1
+        args.threads_per_map = args.neighbor_threads = None
+        args.settings.write_text(json.dumps({'version': 2,
+            'runs': [{'id': 'first', 'seeds': [1]}, {'id': 'second', 'seeds': [2]}]}))
+
+        def project(profiles, seeds, **kwargs):
+            for seed in seeds:
+                if seed == 2:
+                    raise KeyboardInterrupt()
+                yield seed, np.zeros((len(np.load(profiles)), 2)), {}
+
+        with patch('export_map.perspectives', side_effect=project):
+            with self.assertRaises(KeyboardInterrupt):
+                export(args)
+        root = args.output
+        self.assertEqual(json.loads((root / 'export-progress.json').read_text())['status'], 'interrupted')
+        self.assertFalse((root / 'coordinate-bundle.json').exists())
+        first = root / 'data/maps/first/map-seed-1.json'
+        original = first.stat().st_mtime_ns
+        with patch('export_map.perspectives', side_effect=lambda profiles, seeds, **kwargs: (
+                (seed, np.zeros((len(np.load(profiles)), 2)), {}) for seed in seeds)) as resume:
+            export(args)
+        self.assertEqual([call.args[1] for call in resume.call_args_list], [[], [2]])
+        manifest = json.loads((root / 'coordinate-bundle.json').read_text())
+        self.assertEqual([row['id'] for row in manifest['maps']], ['first-1', 'second-2'])
+
+        args.datasets = ['first']
+        with patch('export_map.perspectives', side_effect=project) as resume:
+            export(args)
+        self.assertEqual(resume.call_args.args[1], [])
+        self.assertEqual(first.stat().st_mtime_ns, original)
+        manifest = json.loads((root / 'coordinate-bundle.json').read_text())
+        self.assertEqual([row['id'] for row in manifest['maps']], ['first-1'])
 
     def test_snapshot_interrupt_cancels_workers_and_cleans_pending_files(self):
         from export_map import prepare_batch_snapshots
@@ -155,12 +186,12 @@ class MapRepresentations(unittest.TestCase):
         self.assertEqual(len(scan.call_args.args[1]), 1)
         self.assertEqual(sum(call.args[0].name == 'profiles.npy' for call in hashes.call_args_list), 1)
         self.assertEqual(distances, [.01, .5])
-        first, second = (args.output / name for name in ('tight', 'spread'))
-        for path in ('profiles.npy', 'data/shared.json', 'data/filters/manifest.json', 'excluded-games.json'):
+        first, second = (args.output / 'work' / name for name in ('tight', 'spread'))
+        for path in ('profiles.npy', 'excluded-games.json'):
             self.assertEqual((first / path).read_bytes(), (second / path).read_bytes())
         self.assertNotEqual((first / 'profiles.npy').stat().st_ino, (second / 'profiles.npy').stat().st_ino)
 
-    def test_single_pass_checks_sources_once_and_shares_metadata_by_membership(self):
+    def test_batch_checks_sources_once_and_shares_metadata_across_memberships(self):
         from export_map import app_detail, build_filters
         from map_embeddings import check_vectors
 
@@ -186,18 +217,17 @@ class MapRepresentations(unittest.TestCase):
                 patch('export_map.build_filters', wraps=build_filters) as filters:
             export(args)
         self.assertEqual(validate.call_count, 5)  # Three review vectors, two current store vectors.
-        self.assertEqual(filters.call_count, 4)
-        self.assertEqual(details.call_count, 10)
+        self.assertEqual(filters.call_count, 1)
+        self.assertEqual(details.call_count, 4)
         expected = {'review': [1, 2, 6], 'store': [1, 3], 'mixed': [1, 2, 3, 6],
                     'strict': [1], 'strict-store-heavy': [1]}
         for name, membership in expected.items():
-            data = args.output / name / 'data'
+            data = args.output / 'data/maps' / name
             self.assertEqual(json.loads((data / 'map-seed-0.json').read_text())['appids'], membership)
-        for name in ('shared.json', 'filters/manifest.json', '1/1/1.json'):
-            self.assertEqual((args.output / 'strict/data' / name).read_bytes(),
-                             (args.output / 'strict-store-heavy/data' / name).read_bytes())
-        self.assertFalse(np.array_equal(np.load(args.output / 'strict/profiles.npy'),
-                                        np.load(args.output / 'strict-store-heavy/profiles.npy')))
+        shared = json.loads((args.output / 'data/shared.json').read_text())
+        self.assertEqual(set(shared), {'1', '2', '3', '6'})
+        self.assertFalse(np.array_equal(np.load(args.output / 'work/strict/profiles.npy'),
+                                        np.load(args.output / 'work/strict-store-heavy/profiles.npy')))
 
     def test_project_bundles_and_assemble_without_loading_projection(self):
         from assemble_map import assemble

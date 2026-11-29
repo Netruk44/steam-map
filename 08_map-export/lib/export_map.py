@@ -4,7 +4,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
-from contextlib import ExitStack, closing, nullcontext
+from contextlib import closing
 import ctypes
 import hashlib
 import importlib.metadata
@@ -31,6 +31,7 @@ from map_embeddings import REVIEW_ONLY, load_settings, membership_policy, snapsh
 VIEWER_FILES = ('index.html', 'index.js', 'index.css')
 VIEWER_DIRECTORIES = ('modules', 'icons')
 DEPLOYMENT_PATHS = (*VIEWER_FILES, *VIEWER_DIRECTORIES, 'data')
+BATCH_MARKER = '.projection-batch.json'
 
 
 def deployment_destination(output, destination):
@@ -63,7 +64,7 @@ def write_deployment_bundle(output, destination):
     return destination
 
 
-def export_state(previous, identity, config, output):
+def export_state(previous, identity, config, output, coordinate_data=None):
     """Recipe settings stay pinned; a different profile bank refits the maps."""
     if previous is None:
         return {'identity': identity, 'projection_config': config, 'maps': {}, 'status': 'running'}
@@ -96,7 +97,7 @@ def export_state(previous, identity, config, output):
     archive.mkdir(parents=True, exist_ok=True)
     for seed, record in previous['maps'].items():
         name = f'map-seed-{int(seed)}.json'
-        src = output / 'data' / name
+        src = (coordinate_data or output / 'data') / name
         if file_sha(src) != record['sha256']:
             raise ValueError('Prior projection changed; refusing to archive or replace it')
         shutil.copyfile(src, archive / name)
@@ -185,7 +186,8 @@ def capture_projection_inputs(args, definition, output, metadata_data, metadata_
                                   metadata_output=metadata_output)[0]
 
 
-def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single_pass=False):
+def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single_pass=False,
+                           shared_data=None):
     def check_cancel():
         if stop is not None and stop.is_set():
             raise InterruptedError('Snapshot cancelled')
@@ -211,49 +213,81 @@ def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single
         owners = {}
         fingerprints = {}
         targets = []
+        if shared_data is not None:
+            shared_stats = dict(metadata_files_written=0, metadata_files_reused=0)
+            shared_fingerprint = hashlib.sha256()
+            write_detail = metadata_writer(shared_data, shared_stats, shared_fingerprint)
+            written = set()
+
+            def write_once(app, details):
+                if app not in written:
+                    write_detail(app, details)
+                    written.add(app)
+
         for (definition, output, directory, fallback), stats in zip(jobs, timings):
             policy = membership_policy(definition)
             callback = None
-            if policy not in owners:
+            if shared_data is not None:
+                callback = write_once
+            elif policy not in owners:
                 owners[policy] = output
                 fingerprints[policy] = hashlib.sha256()
                 callback = metadata_writer(directory, stats, fingerprints[policy])
             targets.append((definition, output, fallback, callback))
-        if single_pass or stop is not None:
+        if single_pass or stop is not None or shared_data is not None:
             snapshots = snapshot_profiles_many(db, targets, check_cancel)
         else:
             snapshots = [snapshot_profiles(db, *targets[0])]
 
         population_stats = population(db)
+        if shared_data is not None:
+            shared = {}
+            for snapshot in snapshots:
+                shared.update(snapshot['shared'])
+            shared = dict(sorted(shared.items(), key=lambda item: int(item[0])))
+            add_profile_coverage(db, shared)
+            save(shared_data / 'shared.json', shared)
+            build_filters(shared_data, check_cancel=check_cancel)
+            save(shared_data / 'game-details-fingerprint.json', {
+                'version': 1, 'sha256': shared_fingerprint.hexdigest()})
+            timings[0].update(shared_stats)
         metadata_sources = {}
         exclusions = {}
         results = []
         for (definition, output, _, _), snapshot, stats in zip(jobs, snapshots, timings):
             policy = membership_policy(definition)
-            snapshot['game_details_sha256'] = fingerprints[policy].hexdigest()
-            members = tuple(snapshot['appids'])
-            if members in metadata_sources:
-                source, shared = metadata_sources[members]
-                snapshot['shared'] = shared
-            else:
-                source = None
-                metadata_sources[members] = (output, snapshot['shared'])
-            if owners[policy] != output:
-                copy_snapshot_metadata(owners[policy], output, snapshot['appids'],
-                                       filters=False, check_cancel=check_cancel)
-            if source is not None and metadata_output is None:
-                copy_snapshot_filters(source, output, check_cancel)
-            if owners[policy] != output or source is not None:
-                stats['metadata_snapshot_reused'] = True
+            source = None
+            if shared_data is None:
+                snapshot['game_details_sha256'] = fingerprints[policy].hexdigest()
+                members = tuple(snapshot['appids'])
+                if members in metadata_sources:
+                    source, shared = metadata_sources[members]
+                    snapshot['shared'] = shared
+                else:
+                    metadata_sources[members] = (output, snapshot['shared'])
+                if owners[policy] != output:
+                    copy_snapshot_metadata(owners[policy], output, snapshot['appids'],
+                                           filters=False, check_cancel=check_cancel)
+                if source is not None and metadata_output is None:
+                    copy_snapshot_filters(source, output, check_cancel)
+                if owners[policy] != output or source is not None:
+                    stats['metadata_snapshot_reused'] = True
             results.append(finish_snapshot(db, definition, output, metadata_output, snapshot, stats,
                                            check_cancel, population_stats, reuse_shared=source is not None,
-                                           excluded=exclusions.get(policy)))
+                                           excluded=exclusions.get(policy), shared_batch=shared_data is not None))
             exclusions[policy] = results[-1][-1][1]
         return results
 
 
+def add_profile_coverage(db, shared):
+    if table_exists(db, 'profile_inputs'):
+        for row in db.execute('SELECT appid,embedded_pages,total_pages,source_tokens FROM profile_inputs'):
+            if (summary := shared.get(str(row[0]))) is not None:
+                summary.update(embedded_pages=row[1], total_pages=row[2], embedded_source_tokens=row[3])
+
+
 def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, check_cancel,
-                    population_stats, *, reuse_shared=False, excluded=None):
+                    population_stats, *, reuse_shared=False, excluded=None, shared_batch=False):
     check_cancel()
     shared = snapshot['shared']
     provenance = {}
@@ -264,18 +298,16 @@ def finish_snapshot(db, definition, output, metadata_output, snapshot, timings, 
     provenance['source_population'] = population_stats
     provenance['pipeline_status_at_export'] = {name: meta(db, name + '_status', 'not started')
         for name in ['source_sync', 'segmentation', 'resolve', 'packing', 'embedding', 'pooling']}
-    if not reuse_shared and table_exists(db,'profile_inputs'):
-        for row in db.execute('SELECT appid,embedded_pages,total_pages,source_tokens FROM profile_inputs'):
-            if str(row[0]) in shared:
-                shared[str(row[0])].update(embedded_pages=row[1], total_pages=row[2], embedded_source_tokens=row[3])
-    save(output / 'data' / 'shared.snapshot.json', shared)
-    packing = meta(db, 'packing_config', {'target_tokens': 512})
-    # Build the lazy filter categories from this export's frozen eligible
-    # metadata, never by reopening a remembered upstream database.
-    if metadata_output is None and not reuse_shared:
-        build_filters(output / 'data', shared_path=output / 'data/shared.snapshot.json', check_cancel=check_cancel)
+    if not shared_batch:
+        if not reuse_shared:
+            add_profile_coverage(db, shared)
+        shared_path = output / 'data/shared.snapshot.json'
+        save(shared_path, shared)
+        if metadata_output is None and not reuse_shared:
+            build_filters(output / 'data', shared_path=shared_path, check_cancel=check_cancel)
     if excluded is None:
         excluded = projection_exclusions(db, definition, shared)
+    packing = meta(db, 'packing_config', {'target_tokens': 512})
     return snapshot, provenance, timings, (packing, excluded)
 
 
@@ -368,20 +400,24 @@ def copy_projection_inputs(source, output, appids):
     copy_snapshot_file(source / 'profiles.npy', output / 'profiles.tmp.npy')
 
 
-def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None, prepared=None):
+def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None, prepared=None,
+            coordinate_data=None):
     started=time.perf_counter();timings={'maps':[]}
     output = args.output.resolve()
     claim_output(args, output)
     data = output / 'data'
-    data.mkdir(exist_ok=True)
-    metadata_data = (metadata_output or output) / 'data'
-    metadata_data.mkdir(exist_ok=True)
+    shared_batch = coordinate_data is not None
+    coordinates = coordinate_data if shared_batch else data
+    coordinates.mkdir(parents=True, exist_ok=True)
+    if not shared_batch:
+        metadata_data = (metadata_output or output) / 'data'
+        metadata_data.mkdir(exist_ok=True)
     repulsion=getattr(args,'repulsion',4.)
     if not np.isfinite(repulsion) or repulsion<=0:raise ValueError('Repulsion must be finite and positive')
     options=execution_options(args,len(args.seeds))
     if progress:
         phase = 'snapshotting profiles' if prepared is None else (
-            'publishing prepared snapshot' if prepared[0] == output else 'copying shared snapshot files')
+            'publishing prepared snapshot' if prepared[0] == output else 'copying prepared profile bank')
         progress.update({**progress.latest, 'phase': phase, **options}, force=True)
     manifest_path = output / 'export.json'
     previous = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
@@ -426,37 +462,42 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
               'repulsion_strength':repulsion,
               'nearest_neighbors':'shared per invocation; PyNNDescent'}
     try:
-        previous = export_state(previous, identity, config, output)
+        previous = export_state(previous, identity, config, output, coordinates)
     except BaseException:
         (output / 'profiles.tmp.npy').unlink(missing_ok=True)
         (data / 'shared.snapshot.json').unlink(missing_ok=True)
         raise
     if reused and appids:
-        copy_projection_inputs(source, output, appids)
+        if shared_batch:
+            copy_snapshot_file(source / 'profiles.npy', output / 'profiles.tmp.npy')
+        else:
+            copy_projection_inputs(source, output, appids)
     elif not appids:
         with (output / 'profiles.tmp.npy').open('wb') as stream:
             np.save(stream, np.empty((0, dim), dtype='<f4'))
-        if reused:
+        if reused and not shared_batch:
             save(data / 'shared.snapshot.json', {})
             build_filters(data, shared_path=data / 'shared.snapshot.json')
     packing, excluded = metadata
     previous.update(provenance, representation=definition)
     save(manifest_path, previous)
     (output / 'profiles.tmp.npy').replace(profile_path)
-    if reused and appids:
+    if shared_batch:
+        save(output / 'excluded-games.json', excluded)
+    elif reused and appids:
         copy_snapshot_file(source / 'data/shared.json', data / 'shared.json')
         copy_snapshot_file(source / 'excluded-games.json', output / 'excluded-games.json')
     else:
         (data / 'shared.snapshot.json').replace(data / 'shared.json')
         save(output / 'excluded-games.json', excluded)
-    if metadata_output is None:
+    if metadata_output is None and not shared_batch:
         save(data / 'game-details-fingerprint.json', {
             'version': 1, 'sha256': snapshot['game_details_sha256']})
     entries = []
     timings['snapshot_metadata_seconds']=time.perf_counter()-started
     for seed in args.seeds:
         filename = f'map-seed-{seed}.json'
-        path = data / filename
+        path = coordinates / filename
         old = previous['maps'].get(str(seed))
         if old:
             if file_sha(path) != old['sha256']:
@@ -483,7 +524,7 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
                 temporary_parent=output,report=report):
             if seed not in pending or xy.shape!=(n,2) or not np.isfinite(xy).all():
                 raise ValueError('Invalid projection result or seed identity')
-            path=data/f'map-seed-{seed}.json'
+            path=coordinates/f'map-seed-{seed}.json'
             save(path,{'xs':xy[:,0].tolist(),'ys':xy[:,1].tolist(),'appids':appids})
             previous['maps'][str(seed)]={'sha256':file_sha(path)}
             save(manifest_path,previous);timings['maps'].append(stats)
@@ -498,7 +539,9 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
         'recording coordinates' if getattr(args, 'project_only', False) else 'bundling viewer'})
     if metadata_output is None and not getattr(args, 'project_only', False):
         bundle_viewer(output, entries, getattr(args, 'index_html', None))
-    save(output / 'manifest-entries.json', entries)
+    if not shared_batch:
+        save(output / 'manifest-entries.json', entries)
+        previous['manifest_entries'] = entries
     if 'profiles_file_sha256' not in snapshot or not appids:
         profile_sha = file_sha(profile_path)
         if appids:
@@ -506,7 +549,7 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
     else:
         profile_sha = snapshot['profiles_file_sha256']
     previous.update(status='complete', profiles_file_sha256=profile_sha,
-                    excluded_games=len(excluded), manifest_entries=entries,
+                    excluded_games=len(excluded),
                     note='Uses the existing Plotly app contract. Serve this directory over HTTP; the inherited Plotly CDN and images require network access.')
     save(manifest_path, previous)
     timings['total_export_seconds']=time.perf_counter()-started
@@ -634,7 +677,7 @@ def snapshot_key(definition):
     return definition['review_weight'], definition['store_weight'], membership_policy(definition)
 
 
-def prepare_batch_snapshots(leaders, workers, method):
+def prepare_batch_snapshots(leaders, workers, method, *, shared_data=None):
     stop = Event()
 
     def prepare(group):
@@ -644,14 +687,16 @@ def prepare_batch_snapshots(leaders, workers, method):
         jobs = []
         for child in group:
             data = child.output / 'data'
-            data.mkdir(exist_ok=True)
+            if shared_data is None:
+                data.mkdir(exist_ok=True)
             jobs.append((projection_definition(child), child.output, data, 0))
-        results = capture_snapshot_group(group[0].run, jobs, stop=stop, single_pass=method == 'single-pass')
+        results = capture_snapshot_group(group[0].run, jobs, stop=stop, single_pass=method == 'single-pass',
+                                         shared_data=shared_data)
         elapsed = time.perf_counter() - started
         return [(child.output, elapsed, result) for child, result in zip(group, results)]
 
     try:
-        if method == 'single-pass':
+        if method == 'single-pass' or shared_data is not None:
             return dict(zip(leaders, prepare(list(leaders.values()))))
         pool = ThreadPoolExecutor(max_workers=min(workers, len(leaders)))
         try:
@@ -690,8 +735,21 @@ def projection_batch(args, settings):
     if not getattr(args, 'project_only', False):
         raise ValueError('Use project.py for projection batches and assemble.py to build the viewer')
     output = args.output.resolve()
-    if any((output / name).exists() for name in ('export.json', 'coordinate-bundle.json', '.review-map-export.json', '.map-assembly')):
-        raise ValueError('Use a batch output directory separate from existing bundles and sites')
+    active = ACTIVE.get()
+    data = output / 'data'
+    work = output / 'work'
+
+    def batch_path(target):
+        relative = target.relative_to(output)
+        if any((output / part).is_symlink() for part in (relative, *relative.parents[:-1])):
+            raise ValueError(f'Projection output cannot be a symlink: {target}')
+        target = validate_destination(target, upstream=active['db'] if active else None)
+        if active:
+            validate_destination(target, upstream=active['upstream'])
+        return target
+
+    batch_path(work)
+    batch_path(data)
     children = {}
     for run in runs:
         if not isinstance(run, dict) or 'id' not in run or run.keys() - PROJECTION_OPTIONS:
@@ -700,18 +758,15 @@ def projection_batch(args, settings):
         validate_projection(child)
         if child.id in children:
             raise ValueError(f'Duplicate projection ID: {child.id}')
-        target = output / child.id
-        if target.is_symlink():
-            raise ValueError(f'Projection output cannot be a symlink: {target}')
-        active = ACTIVE.get()
-        child.output = validate_destination(target, upstream=active['db'] if active else None)
-        if active:
-            validate_destination(child.output, upstream=active['upstream'])
+        child.output = batch_path(work / child.id)
+        batch_path(data / 'maps' / child.id)
         children[child.id] = child
     selected = getattr(args, 'datasets', None)
     if selected is not None and (len(set(selected)) != len(selected) or not set(selected) <= children.keys()):
         raise ValueError('Selected projection IDs must be unique and present in the settings')
     chosen = [child for name, child in children.items() if selected is None or name in selected]
+    if not chosen:
+        raise ValueError('Select at least one projection run')
     keys = [snapshot_key(projection_definition(child)) for child in chosen]
     workers = settings.get('snapshot_workers', getattr(args, 'snapshot_workers', 2))
     if type(workers) is not int or workers < 1:
@@ -725,38 +780,53 @@ def projection_batch(args, settings):
         raise ValueError('snapshot_method must be threaded or single-pass')
 
     remaining = Counter(keys)
-    with ExitStack() as locks:
-        for child in chosen:
-            locks.enter_context(writer(child.output, 'export'))
-            claim_output(child, child.output)
-        progress = {}
+    with writer(output, 'export'):
+        marker = output / BATCH_MARKER
+        if not marker.exists() and any(p.name not in {'.export.writer.lock', 'export-progress.json',
+                '.review-map-export.json'} for p in output.iterdir()):
+            raise ValueError('Use a new output directory for a shared projection batch; existing bundles are still readable by assemble.py')
+        claim_output(args, output)
+        if not marker.exists():
+            save(marker, {'version': 1})
+        progress = ProgressFile(output / 'export-progress.json')
+        manifest = output / 'coordinate-bundle.json'
         try:
+            progress.update({'status': 'running', 'phase': 'preparing batch snapshots'}, force=True)
+            manifest.unlink(missing_ok=True)
+            data.mkdir(exist_ok=True)
             for child in chosen:
-                reporter = ProgressFile(child.output / 'export-progress.json')
-                progress[child.id] = reporter
-                reporter.update({'status': 'running', 'phase': 'preparing batch snapshots'}, force=True)
-                (child.output / 'coordinate-bundle.json').unlink(missing_ok=True)
-            if leaders:
-                print(f'Preparing {len(leaders)} unique input snapshot(s) for {len(chosen)} projection run(s)',
-                      flush=True)
-                prepared = prepare_batch_snapshots(leaders, workers, method)
-                for child, key in zip(chosen, keys):
-                    print(f'Projecting {child.id} → {child.output}', flush=True)
-                    export(child, prepared=prepared[key], output_locked=True)
-                    progress.pop(child.id)
-                    remaining[key] -= 1
-                    if not remaining[key]:
-                        del prepared[key]
+                claim_output(child, child.output)
+            if method == 'threaded':
+                print('Shared batches use single-pass snapshot preparation.', flush=True)
+            print(f'Preparing {len(leaders)} unique input snapshot(s) for {len(chosen)} projection run(s)',
+                  flush=True)
+            prepared = prepare_batch_snapshots(leaders, workers, method, shared_data=data)
+            entries = []
+            for number, (child, key) in enumerate(zip(chosen, keys), 1):
+                progress.update({**progress.latest, 'dataset': child.id, 'dataset_number': number,
+                                 'dataset_count': len(chosen)}, force=True)
+                print(f'Projecting {child.id} → {child.output}', flush=True)
+                coordinates = data / 'maps' / child.id
+                result = _export(child, progress, definition=projection_definition(child),
+                                 prepared=prepared[key], coordinate_data=coordinates)
+                for entry in result['entries']:
+                    path = coordinates / Path(entry['file']).name
+                    entries.append({**entry, 'file': './' + path.relative_to(output).as_posix(),
+                                    'data_root': 'data'})
+                remaining[key] -= 1
+                if not remaining[key]:
+                    del prepared[key]
+            save(manifest, {'version': 1, 'maps': entries})
+            progress.update({**progress.latest, 'status': 'complete', 'phase': 'projection batch'}, force=True)
         except BaseException as error:
             discard_pending_snapshots(leaders.values())
             status = 'interrupted' if isinstance(error, KeyboardInterrupt) else 'failed'
-            for reporter in progress.values():
-                reporter.update({'status': status, 'phase': 'projection batch',
-                                 'error': f'{type(error).__name__}: {error}'}, force=True)
+            progress.update({**progress.latest, 'status': status, 'phase': 'projection batch',
+                             'error': f'{type(error).__name__}: {error}'}, force=True)
             raise
 
 
-def export(args, *, prepared=None, output_locked=False):
+def export(args):
     project_only = getattr(args, 'project_only', False)
     if project_only and (getattr(args, 'deployment_bundle', None) or getattr(args, 'index_html', None)):
         raise ValueError('Use assemble.py for HTML or deployment archives')
@@ -782,7 +852,9 @@ def export(args, *, prepared=None, output_locked=False):
         if active:
             validate_destination(destination, upstream=active['db'])
             validate_destination(destination, upstream=active['upstream'])
-    with (nullcontext() if output_locked else writer(args.output.resolve(), 'export')):
+    with writer(args.output.resolve(), 'export'):
+        if (args.output / BATCH_MARKER).exists():
+            raise ValueError('Use version 2 --settings to update a shared projection batch, or choose a separate output')
         progress=ProgressFile(args.output.resolve()/'export-progress.json')
         progress.update({'status':'running','phase':'starting'},force=True)
         try:
@@ -793,7 +865,7 @@ def export(args, *, prepared=None, output_locked=False):
             if project_only:
                 (args.output / 'coordinate-bundle.json').unlink(missing_ok=True)
             if settings is None:
-                entries = _export(args, progress, definition=definition, prepared=prepared)['entries']
+                entries = _export(args, progress, definition=definition)['entries']
             else:
                 entries = export_collection(args, settings, progress)
             if project_only:
@@ -809,8 +881,9 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
-    p.add_argument('--snapshot-method', choices=['threaded', 'single-pass'], default='single-pass', help='How to prepare version 2 batch snapshots')
-    p.add_argument('--snapshot-workers', type=int, default=2, help='Concurrent snapshot builders for version 2 batches')
+    p.add_argument('--snapshot-method', choices=['threaded', 'single-pass'], default='single-pass',
+                   help='Legacy option; shared batches always prepare snapshots in one pass')
+    p.add_argument('--snapshot-workers', type=int, default=2, help='Legacy option for independent snapshot builders')
     p.add_argument('--project-only', action='store_true', help='Write coordinates and metadata without a viewer')
     p.add_argument('--settings', type=Path, help='Projection batch JSON (version 2) or legacy collection settings (version 1)')
     p.add_argument('--id', help='Map ID prefix for a single run (default based on weights)')

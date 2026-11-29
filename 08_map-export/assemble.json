@@ -1,29 +1,17 @@
 {
   "version": 1,
-  "default": "2026-combined-combined-42",
+  "default": "2026-2026-bundle-combined-42",
   "sections": [
     {
       "id": "2026",
       "label": "2026",
       "bundles": [
         {
-          "id": "combined",
-          "path": "../datasets/map-bundles/2026/output/combined",
+          "id": "2026-bundle",
+          "path": "../datasets/map-bundles/2026/output",
           "maps": {
-            "combined-42": "20% Store / 80% Review"
-          }
-        },
-        {
-          "id": "store",
-          "path": "../datasets/map-bundles/2026/output/store",
-          "maps": {
-            "store-42": "100% Store Description"
-          }
-        },
-        {
-          "id": "reviews",
-          "path": "../datasets/map-bundles/2026/output/reviews",
-          "maps": {
+            "combined-42": "20% Store / 80% Review",
+            "store-42": "100% Store Description",
             "reviews-42": "100% Review Text"
           }
         }
@@ -34,7 +22,7 @@
       "label": "2025",
       "bundles": [
         {
-          "id": "legacy",
+          "id": "2025-bundle",
           "path": "../datasets/map-bundles/2025",
           "maps": {
             "tags": "Combined - 70% Review - 30% Store - Separate review documents",

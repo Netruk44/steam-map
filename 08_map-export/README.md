@@ -24,12 +24,11 @@ This step converts the vectors produced by step 07 into a set of 2-dimensional
 points which can be plotted onto a graph. This step uses
 [UMAP](https://umap-learn.readthedocs.io/en/latest/) to do the projection.
 
-<!-- Suggested note: JSON batches default to single-pass preparation. Each
-source vector is checked once in one database read transaction. Runs with the
-same game membership reuse the metadata and filter work while keeping separate
-bundle files. UMAP runs in config order. Set snapshot_method to threaded (or
-pass --snapshot-method threaded) to use independent snapshot workers instead.
-For mixed projections, require_both: true in defaults or a run excludes games
+<!-- Suggested note: Version 2 JSON batches prepare all runs in one database
+read transaction and check each source vector once. UMAP runs in config order.
+Older snapshot_method and snapshot_workers options still parse. Shared batches
+always prepare snapshots in one pass. For mixed projections, require_both: true
+in defaults or a run excludes games
 without both current vectors. The equivalent CLI flag is --require-both.
 Review-only and store-only projections are unaffected. -->
 
@@ -69,6 +68,17 @@ To create a set of output directories from a JSON file, use this command:
 
 Each `id` in the json file will result in one set of 2D coordinates in the
 output directory. Each run will be placed in a subdirectory based off its `id`.
+
+<!-- Suggested replacement for the output layout above:
+Use a fresh --output directory for the first shared batch. It contains one
+coordinate-bundle.json, with coordinates at data/maps/<id>/map-seed-<seed>.json.
+Game metadata, detail files and filters are shared under data/. Each coordinate
+file keeps its own game membership. Profile banks and resume checkpoints are
+under work/<id>/. In the assembly configuration, use one bundle whose path is the
+projection --output directory. Map selectors still use <id>-<seed>. Re-running
+with --datasets publishes only the selected runs in the root manifest. Existing
+standalone and older batch bundles can still be assembled using their old paths.
+-->
 
 If you only want to create a subset of the defined runs, you can use the
 `--datasets` argument:
