@@ -101,6 +101,11 @@ python3 08_map-export/assemble.py --config 08_map-export/historical-map.example.
   --output datasets/2026-mid-refresh/map-history
 ```
 
+<!-- Suggested note: Rebuilding into the same output skips game details when
+the bundle fingerprints match. Older bundles without fingerprints can use
+--viewer-only after an initial build if their game detail files haven't changed.
+Use --full to repair missing or manually edited output files. -->
+
 <!-- TODO: Remove everything after this point -->
 --------------
 > [!IMPORTANT]

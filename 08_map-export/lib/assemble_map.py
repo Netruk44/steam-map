@@ -3,12 +3,11 @@ import argparse
 from contextlib import ExitStack
 import fcntl
 import json
+import hashlib
 import math
-import os
 from pathlib import Path
 import re
 import shutil
-import stat
 import tarfile
 import tempfile
 
@@ -77,40 +76,20 @@ def load_bundle(root):
     return indexed
 
 
-def stage_game_detail(source, target, previous):
-    """Reuse identical bytes from the published site without changing that site."""
-    if previous is not None:
-        try:
-            existing = previous.lstat()
-            if (stat.S_ISREG(existing.st_mode) and existing.st_size == source.stat().st_size
-                    and previous.read_bytes() == source.read_bytes()):
-                os.link(previous, target, follow_symlinks=False)
-                return True
-        except OSError:
-            pass
-    shutil.copyfile(source, target)
-    return False
-
-
-def copy_metadata(root, target, ids, previous=None):
+def copy_metadata(root, target, ids, *, keep_details=False):
     shared = read(within(root, 'shared.json'))
     if ids - shared.keys():
         raise ValueError(f'Missing shared metadata for {len(ids - shared.keys())} AppIDs in {root}')
-    # Keep the full shared snapshot so switching perspectives within it preserves metadata.
     shutil.copyfile(root / 'shared.json', target / 'shared.json')
-    reused = 0
-    directories = {}
-    previous_root = previous.resolve() if previous is not None else None
-    for appid in ids:
-        relative = shard(appid)
-        dest = target / relative
-        if dest.parent not in directories:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            prior_dir = (previous / relative.parent).resolve() if previous is not None else None
-            directories[dest.parent] = prior_dir if prior_dir and previous_root in prior_dir.parents else None
-        prior_dir = directories[dest.parent]
-        reused += stage_game_detail(within(root, relative), dest,
-                                    prior_dir / relative.name if prior_dir is not None else None)
+    if not keep_details:
+        directories = set()
+        for appid in ids:
+            relative = shard(appid)
+            dest = target / relative
+            if dest.parent not in directories:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                directories.add(dest.parent)
+            shutil.copyfile(within(root, relative), dest)
     filters = within(root, 'filters')
     catalog = read(within(filters, 'manifest.json'))
     if catalog.get('version') != 1:
@@ -126,7 +105,6 @@ def copy_metadata(root, target, ids, previous=None):
             if not suffix or source.is_file():
                 shutil.copyfile(source, out / (name + suffix))
     write(out / 'manifest.json', catalog)
-    return reused
 
 
 def plan_assembly(config, parent, output, archive, stack):
@@ -222,25 +200,88 @@ def plan_assembly(config, parent, output, archive, stack):
     return entries, default, sources, sections
 
 
-def populate(plan, stage, html, previous_site=None):
-    entries, default, sources, sections = plan
+CACHE = '.assembly-inputs.json'
+
+
+def file_digest(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def input_signatures(sources):
+    maps, snapshots = {}, {}
+    for source, url, metadata, data_url in sources:
+        maps[url] = file_digest(source)
+        if data_url in snapshots:
+            continue
+        detail = within(metadata, 'game-details-fingerprint.json')
+        fingerprint = read(detail) if detail.is_file() else {}
+        detail_sha = fingerprint.get('sha256') if fingerprint.get('version') == 1 else None
+        if detail_sha is not None and (not isinstance(detail_sha, str) or not re.fullmatch(r'[a-f0-9]{64}', detail_sha)):
+            raise ValueError(f'Invalid game-detail fingerprint: {detail}')
+        files = [within(metadata, 'shared.json')]
+        filters = within(metadata, 'filters')
+        manifest = within(filters, 'manifest.json')
+        files.append(manifest)
+        for kind, entry in read(manifest)['categories'].items():
+            name = entry['url']
+            if kind not in ('years', 'platforms', 'tags') or not re.fullmatch(rf'filter-{kind}\.[a-f0-9]+\.json', name):
+                raise ValueError(f'Invalid filter filename: {name}')
+            for suffix in ('', '.gz', '.br'):
+                path = within(filters, name + suffix)
+                if not suffix or path.is_file():
+                    files.append(path)
+        snapshots[data_url] = {'details': detail_sha, 'files': {
+            str(path.relative_to(metadata)): file_digest(path) for path in files}}
+    return {'version': 1, 'maps': maps, 'snapshots': snapshots}
+
+
+def viewer_only_matches(inputs, prior, *, trust_unfingerprinted=False):
+    if not prior or inputs['maps'] != prior.get('maps'):
+        return False
+    prior_snapshots = {key: {k: v for k, v in item.items() if k != 'members'}
+                       for key, item in prior['snapshots'].items()}
+    if inputs['snapshots'] != prior_snapshots:
+        return False
+    return trust_unfingerprinted or all(item['details'] for item in inputs['snapshots'].values())
+
+
+def populate_data(plan, stage, inputs, prior=None):
+    entries, _, sources, _ = plan
     snapshots = {}
-    for entry, (source, url, metadata, data_url) in zip(entries, sources):
+    counts = {}
+    kept = []
+    for source, url, metadata, data_url in sources:
         ids = snapshots.setdefault((metadata, data_url), set())
         map_ids = coordinates(source)
         ids.update(map_ids)
-        label = re.sub(r'\s*\[[\d,]+ games?\]$', '', entry['label'])
-        count = len(map_ids)
-        entry['label'] = f'{label} [{count:,} {"game" if count == 1 else "games"}]'
+        counts[url] = len(map_ids)
         target = stage / url
         target.parent.mkdir(parents=True, exist_ok=True)
-    for source, url, _, _ in sources:
-        shutil.copyfile(source, stage / url)
+        shutil.copyfile(source, target)
     for (metadata, data_url), ids in snapshots.items():
-        print(f'Preparing {len(ids):,} game details for {data_url}', flush=True)
-        reused = copy_metadata(metadata, stage / data_url, ids,
-                               previous_site / data_url if previous_site is not None else None)
-        print(f'  Reused {reused:,}; copied {len(ids) - reused:,}', flush=True)
+        current = inputs['snapshots'][data_url]
+        current['members'] = hashlib.sha256(','.join(sorted(ids)).encode()).hexdigest()
+        previous = (prior or {}).get('snapshots', {}).get(data_url, {})
+        keep = bool(current['details'] and all(current[key] == previous.get(key)
+                                               for key in ('details', 'members')))
+        print(f'{"Keeping" if keep else "Copying"} {len(ids):,} game details for {data_url}', flush=True)
+        copy_metadata(metadata, stage / data_url, ids, keep_details=keep)
+        if keep:
+            kept.append(data_url)
+    inputs['counts'] = counts
+    return kept
+
+
+def populate_viewer(plan, stage, html, counts):
+    entries, default, sources, sections = plan
+    for entry, (_, url, _, _) in zip(entries, sources):
+        label = re.sub(r'\s*\[[\d,]+ games?\]$', '', entry['label'])
+        count = counts[url]
+        entry['label'] = f'{label} [{count:,} {"game" if count == 1 else "games"}]'
     for name in SERVING[:3]:
         shutil.copyfile(html if name == 'index.html' and html else VIEWER / name, stage / name)
     for name in ('modules', 'icons'):
@@ -267,7 +308,50 @@ def package(output, archive):
         path.unlink(missing_ok=True)
 
 
-def assemble(config_path, output, html=None, archive=None, *, check_only=False):
+def publish_viewer(stage, output, backup):
+    backup.mkdir()
+    moved, replaced = [], []
+    try:
+        for name in (*SERVING[:5], 'datasets.json'):
+            target = output / name
+            if target.exists():
+                if target.is_dir():
+                    target.rename(backup / name)
+                    moved.append(name)
+                else:
+                    shutil.copyfile(target, backup / name)
+                    moved.append(name)
+            (stage / name).replace(target)
+            replaced.append(name)
+    except BaseException:
+        for name in reversed(replaced):
+            (output / name).rename(stage / name)
+        for name in reversed(moved):
+            (backup / name).replace(output / name)
+        raise
+
+
+def publish_site(stage, output, old, kept):
+    moved = []
+    if output.exists():
+        output.rename(old)
+    try:
+        for data_url in kept:
+            for directory in (old / data_url).iterdir():
+                if directory.name.isdecimal() and directory.is_dir() and not directory.is_symlink():
+                    target = stage / data_url / directory.name
+                    directory.rename(target)
+                    moved.append((directory, target))
+        stage.rename(output)
+    except BaseException:
+        for source, target in reversed(moved):
+            target.rename(source)
+        if old.exists():
+            old.rename(output)
+        raise
+
+
+def assemble(config_path, output, html=None, archive=None, *, check_only=False, viewer_only=False, full=False):
     config_path = config_path.resolve()
     config = read(config_path)
     if not isinstance(config, dict) or config.get('version') != 1:
@@ -299,16 +383,26 @@ def assemble(config_path, output, html=None, archive=None, *, check_only=False):
         tmp = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=output.parent, prefix='.map-build-')))
         stage = tmp / 'site'
         stage.mkdir()
-        populate(plan, stage, html, previous_site=output if (output / MARKER).is_file() else None)
-        old = tmp / 'old'
-        if output.exists():
-            output.rename(old)
-        try:
-            stage.rename(output)
-        except BaseException:
-            if old.exists():
-                old.rename(output)
-            raise
+        inputs = input_signatures(plan[2])
+        prior = read(output / CACHE) if not full and (output / CACHE).is_file() else None
+        if prior and prior.get('version') != inputs['version']:
+            prior = None
+        if prior:
+            if any(not (output / path).is_file() for path in prior['maps']) or any(
+                    not (output / path / 'shared.json').is_file() for path in prior['snapshots']):
+                prior = None
+        fast = viewer_only_matches(inputs, prior, trust_unfingerprinted=viewer_only)
+        if viewer_only and not fast:
+            raise ValueError('Viewer-only update requires a prior build with the same map inputs')
+        if fast:
+            print('Map inputs unchanged; updating viewer only', flush=True)
+            populate_viewer(plan, stage, html, prior['counts'])
+            publish_viewer(stage, output, tmp / 'viewer-backup')
+        else:
+            kept = populate_data(plan, stage, inputs, prior)
+            populate_viewer(plan, stage, html, inputs['counts'])
+            write(stage / CACHE, inputs)
+            publish_site(stage, output, tmp / 'old', kept)
         if archive:
             package(output, archive)
     print(f'Serve with: python3 -m http.server 8000 --directory {output}')
@@ -321,8 +415,11 @@ def main():
     parser.add_argument('--index-html', type=Path)
     parser.add_argument('--deployment-bundle', type=Path)
     parser.add_argument('--check', action='store_true', help='Validate the config and list map IDs without copying data')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--viewer-only', action='store_true', help='Update viewer only; trust unchanged legacy game details')
+    mode.add_argument('--full', action='store_true', help='Rebuild all files, bypassing reuse')
     args = parser.parse_args()
     try:
-        assemble(args.config, args.output, args.index_html, args.deployment_bundle, check_only=args.check)
+        assemble(args.config, args.output, args.index_html, args.deployment_bundle, check_only=args.check, viewer_only=args.viewer_only, full=args.full)
     except (OSError, ValueError, KeyError, TypeError) as error:
         parser.exit(2, f'Assembly failed: {error}\n')

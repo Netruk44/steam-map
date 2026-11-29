@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import copy_context
 from contextlib import ExitStack, closing, nullcontext
 import ctypes
+import hashlib
 import importlib.metadata
 import json
 import math
@@ -118,9 +119,11 @@ def app_detail(app, raw):
             'review_description': raw.get('_review_description') or 'unknown', 'tags': raw.get('_tags') or []}
 
 
-def save_metadata(path,value):
+def save_metadata(path,value, fingerprint=None):
     """Preserve identical files/HTTP timestamps instead of rewriting 100k files."""
     payload=(json.dumps(value,ensure_ascii=False,indent=2,allow_nan=False)+'\n').encode('utf-8')
+    if fingerprint is not None:
+        fingerprint.update(f'{path.stem}:'.encode() + hashlib.sha256(payload).digest())
     try:
         if path.read_bytes()==payload:return False
     except FileNotFoundError:pass
@@ -187,7 +190,7 @@ def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single
         if stop is not None and stop.is_set():
             raise InterruptedError('Snapshot cancelled')
 
-    def metadata_writer(directory, timings):
+    def metadata_writer(directory, timings, fingerprint):
         directories = set()
         def write(app, details):
             check_cancel()
@@ -196,7 +199,7 @@ def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single
             if dest not in directories:
                 dest.mkdir(parents=True, exist_ok=True)
                 directories.add(dest)
-            changed = save_metadata(dest / (app + '.json'), app_detail(int(app), json.loads(details)))
+            changed = save_metadata(dest / (app + '.json'), app_detail(int(app), json.loads(details)), fingerprint)
             timings['metadata_files_written' if changed else 'metadata_files_reused'] += 1
         return write
 
@@ -206,13 +209,15 @@ def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single
         db.execute('BEGIN')
         timings = [dict(metadata_files_written=0, metadata_files_reused=0) for _ in jobs]
         owners = {}
+        fingerprints = {}
         targets = []
         for (definition, output, directory, fallback), stats in zip(jobs, timings):
             policy = membership_policy(definition)
             callback = None
             if policy not in owners:
                 owners[policy] = output
-                callback = metadata_writer(directory, stats)
+                fingerprints[policy] = hashlib.sha256()
+                callback = metadata_writer(directory, stats, fingerprints[policy])
             targets.append((definition, output, fallback, callback))
         if single_pass or stop is not None:
             snapshots = snapshot_profiles_many(db, targets, check_cancel)
@@ -225,6 +230,7 @@ def capture_snapshot_group(run, jobs, *, metadata_output=None, stop=None, single
         results = []
         for (definition, output, _, _), snapshot, stats in zip(jobs, snapshots, timings):
             policy = membership_policy(definition)
+            snapshot['game_details_sha256'] = fingerprints[policy].hexdigest()
             members = tuple(snapshot['appids'])
             if members in metadata_sources:
                 source, shared = metadata_sources[members]
@@ -443,6 +449,9 @@ def _export(args, progress=None, *, definition=REVIEW_ONLY, metadata_output=None
     else:
         (data / 'shared.snapshot.json').replace(data / 'shared.json')
         save(output / 'excluded-games.json', excluded)
+    if metadata_output is None:
+        save(data / 'game-details-fingerprint.json', {
+            'version': 1, 'sha256': snapshot['game_details_sha256']})
     entries = []
     timings['snapshot_metadata_seconds']=time.perf_counter()-started
     for seed in args.seeds:

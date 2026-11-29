@@ -242,14 +242,25 @@ class MapRepresentations(unittest.TestCase):
             missing = combined / '6/6/6.json'
             previous_inode = unchanged.stat().st_ino
             changed_inode = changed.stat().st_ino
+            review_inode = (review / '1/1/1.json').stat().st_ino
+            config.write_text(valid_config.replace('"Combined"', '"New title"'))
+            with patch('assemble_map.copy_metadata', side_effect=AssertionError('Viewer-only must skip metadata')):
+                assemble(config, site)
+            self.assertEqual(unchanged.stat().st_ino, previous_inode)
+            self.assertEqual(json.loads((site / 'datasets.json').read_text())['datasets'][0]['label'],
+                             'New title [4 games]')
+            config.write_text(valid_config)
             missing.unlink()
             source = args.output / maps['combined-0']['data_root'] / '1/1/1.json'
             original = source.read_bytes()
             updated = json.loads(original)
             updated['price'] = 'Updated price'
             source.write_text(json.dumps(updated))
+            fingerprint = source.parents[2] / 'game-details-fingerprint.json'
+            fingerprint.write_text(json.dumps({'version': 1, 'sha256': digest(source.read_bytes())}))
             assemble(config, site)
-            self.assertEqual(unchanged.stat().st_ino, previous_inode)
+            self.assertNotEqual(unchanged.stat().st_ino, previous_inode)
+            self.assertEqual((review / '1/1/1.json').stat().st_ino, review_inode)
             self.assertNotEqual(changed.stat().st_ino, changed_inode)
             self.assertEqual(changed.read_bytes(), source.read_bytes())
             self.assertEqual((review / '1/1/1.json').read_bytes(), original)

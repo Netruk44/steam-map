@@ -2,6 +2,7 @@
 """Import the saved Qwen3 4B maps without changing their coordinates."""
 import argparse
 from contextlib import closing
+import hashlib
 from pathlib import Path
 import shutil
 import sys
@@ -59,13 +60,17 @@ def main():
                 if row is None:
                     raise ValueError(f'Cannot recover legacy metadata for {appid}')
                 shared[appid] = dict(label=row[0], total_reviews=row[1], review_score=row[2])
-        for appid in sorted(ids):
+        fingerprint = hashlib.sha256()
+        for appid in sorted(ids, key=int):
             path = shard(appid)
             dest = data / path
             dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(source / path, dest)
+            payload = (source / path).read_bytes()
+            fingerprint.update(f'{appid}:'.encode() + hashlib.sha256(payload).digest())
+            dest.write_bytes(payload)
         shutil.copytree(source / 'filters', data / 'filters')
         write(data / 'shared.json', {appid: shared[appid] for appid in sorted(ids)})
+        write(data / 'game-details-fingerprint.json', {'version': 1, 'sha256': fingerprint.hexdigest()})
         write(bundle / 'coordinate-bundle.json', {'version': 1, 'maps': entries})
         bundle.rename(output)
     print(f'Imported {len(entries)} maps and recovered {len(missing)} missing metadata rows in {output}')
