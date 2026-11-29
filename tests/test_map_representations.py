@@ -33,8 +33,9 @@ class MapRepresentations(unittest.TestCase):
         args.repulsion = 4.
         args.map_workers = 3
         args.threads_per_map = args.neighbor_threads = None
+        description = 'A 3:1 blend.\n\nEmbedding model: Qwen3\nGame list updated.'
         args.settings.write_text(json.dumps({'version': 2, 'defaults': {'seeds': [3], 'neighbors': 8},
-            'runs': [{'id': 'mixed', 'title': 'Mixed', 'description': 'A 3:1 blend.',
+            'runs': [{'id': 'mixed', 'title': 'Mixed', 'description': description,
                       'review_weight': 3, 'store_weight': 1},
                      {'id': 'store', 'review_weight': 0, 'store_weight': 1, 'seeds': [4]},
                      {'id': 'mixed-wide', 'review_weight': 3, 'store_weight': 1,
@@ -66,7 +67,7 @@ class MapRepresentations(unittest.TestCase):
             self.assertEqual(capture.call_count, 2)
             self.assertEqual(projected, ['mixed', 'store', 'mixed-wide'])
             single = argparse.Namespace(**{**vars(args), 'settings': None, 'output': self.root / 'single',
-                'id': 'mixed', 'title': 'Mixed', 'description': 'A 3:1 blend.',
+                'id': 'mixed', 'title': 'Mixed', 'description': description,
                 'review_weight': 3., 'store_weight': 1.,
                 'seeds': [3], 'neighbors': 8})
             export(single)
@@ -99,7 +100,7 @@ class MapRepresentations(unittest.TestCase):
         entries = {entry['id']: entry for entry in json.loads((self.root / 'site/datasets.json').read_text())['datasets']}
         self.assertEqual(entries['mixed-mixed-3']['label'], 'Mixed [4 games]')
         self.assertEqual(entries['store-store-4']['label'], 'Store descriptions · seed 4 [2 games]')
-        self.assertEqual(entries['mixed-mixed-3']['description'], 'A 3:1 blend.')
+        self.assertEqual(entries['mixed-mixed-3']['description'], description)
         self.assertNotIn('description', entries['store-store-4'])
         self.assertIn('Review weight', entries['store-store-4']['notes'])
 

@@ -578,7 +578,10 @@ body {
   color: var(--muted);
 }
 
-#dataset-notes { margin-block-end: var(--space-2); }
+#dataset-notes {
+  margin-block-end: var(--space-2);
+  white-space: pre-line;
+}
 
 #dataset-error:not(:empty) {
   margin-block-start: var(--space-2);
