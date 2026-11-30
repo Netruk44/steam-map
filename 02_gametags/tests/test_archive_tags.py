@@ -5,7 +5,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from click.testing import CliRunner
 
@@ -63,6 +63,53 @@ class ArchiveTagTests(unittest.TestCase):
                 with closing(database.connect(working, readonly=True)) as db:
                     self.assertEqual([tuple(row) for row in db.execute('SELECT * FROM app_tags ORDER BY appid')], [(1,10), (3,20)])
                     self.assertEqual(db.execute('SELECT name FROM tags WHERE tagid=10').fetchone()[0], 'Puzzle')
+
+
+class SteamReconnectTests(unittest.TestCase):
+    def test_timeout_retries_same_app_with_fresh_client(self):
+        original, rejected, recovered = Mock(), Mock(), Mock()
+        original.anonymous_login.return_value = fetch_tags.EResult.OK
+        original.get_product_info.side_effect = fetch_tags.gevent.Timeout
+        rejected.anonymous_login.return_value = fetch_tags.EResult.Fail
+        recovered.anonymous_login.return_value = fetch_tags.EResult.OK
+        recovered.get_product_info.return_value = {
+            'apps': {appid: {'common': {'store_tags': {'0': '10'}}} for appid in (1, 2)}
+        }
+
+        with closing(sqlite3.connect(':memory:')) as conn, \
+             patch.object(fetch_tags, 'SteamClient', side_effect=[original, rejected, recovered]), \
+             patch.object(fetch_tags, 'time') as clock:
+            fetch_tags.sqlite_helpers.create_tables(conn)
+            fetch_tags.update_app_tags(conn, [1, 2])
+            self.assertEqual(conn.execute('SELECT * FROM app_tags ORDER BY appid').fetchall(),
+                             [(1, 10), (2, 10)])
+            self.assertEqual(clock.sleep.call_args_list, [call(2), call(2), call(2)])
+
+        original.get_product_info.assert_called_once_with(apps=[1])
+        rejected.get_product_info.assert_not_called()
+        self.assertEqual(recovered.get_product_info.call_args_list, [call(apps=[1]), call(apps=[2])])
+        for client in (original, rejected, recovered):
+            client.anonymous_login.assert_called_once_with()
+            client.disconnect.assert_called_once_with()
+
+    def test_persistent_timeouts_back_off_and_stop_after_five_apps(self):
+        def timed_out_client():
+            client = Mock()
+            client.anonymous_login.return_value = fetch_tags.EResult.OK
+            return client
+
+        with closing(sqlite3.connect(':memory:')) as conn, \
+             patch.object(fetch_tags, 'SteamClient', side_effect=timed_out_client) as new_client, \
+             patch.object(fetch_tags, 'fetch_tag_ids_for_app', side_effect=fetch_tags.gevent.Timeout) as fetch, \
+             patch.object(fetch_tags, 'time') as clock, self.assertLogs(level='WARNING'):
+            fetch_tags.sqlite_helpers.create_tables(conn)
+            fetch_tags.update_app_tags(conn, [1, 2, 3, 4, 5, 6])
+            self.assertEqual(conn.execute('SELECT appid FROM lastupdate_apptags').fetchall(), [])
+
+        self.assertEqual([attempt.args[1] for attempt in fetch.call_args_list],
+                         [appid for appid in range(1, 6) for _ in range(3)])
+        self.assertEqual(new_client.call_count, 15)
+        self.assertEqual(clock.sleep.call_args_list, [call(300), call(1800)])
 
 
 if __name__ == '__main__':

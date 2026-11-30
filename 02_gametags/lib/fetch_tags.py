@@ -1,7 +1,8 @@
 import logging
 import sqlite3
 import time
-from typing import List
+from contextlib import closing
+from typing import List, Optional
 
 import click
 import requests
@@ -24,6 +25,27 @@ LOGGING_FORMAT = (
     + COLOR_RESET
     + " %(message)s"
 )
+MAX_APP_ATTEMPTS = 3
+STEAM_LOGIN_TIMEOUT = 45
+
+
+def login_to_steam() -> Optional[SteamClient]:
+    client = SteamClient()
+    login_result = None
+    try:
+        with gevent.Timeout(STEAM_LOGIN_TIMEOUT):
+            login_result = client.anonymous_login()
+        if login_result == EResult.OK:
+            return client
+        logging.warning("Failed to log in anonymously to Steam: %s", login_result)
+    except gevent.Timeout:
+        logging.warning("Steam anonymous login timed out after %s seconds", STEAM_LOGIN_TIMEOUT)
+    except Exception as error:
+        logging.warning("Failed to log in anonymously to Steam: %s", error)
+    finally:
+        if login_result != EResult.OK:
+            client.disconnect()
+    return None
 
 
 def fetch_tag_ids_for_app(client: SteamClient, appid: int) -> List[int]:
@@ -91,6 +113,11 @@ def main(db, limit, update_all, language, verbose):
         conn = sqlite_helpers.create_connection(db)
     except (ValueError, sqlite3.Error) as error:
         raise click.ClickException(f'Cannot open {db}: {error}') from None
+    with closing(conn):
+        refresh_tags(conn, limit, update_all, language)
+
+
+def refresh_tags(conn, limit, update_all, language):
     if not sqlite_helpers.check_tables(conn):
         sqlite_helpers.create_tables(conn)
 
@@ -113,65 +140,71 @@ def main(db, limit, update_all, language, verbose):
     logging.info("Updating tags for %d games.", len(appids_to_update))
     if len(appids_to_update) == 0:
         logging.info("No appids to update. Exiting.")
-        conn.close()
         return
 
-    client = SteamClient()
-    login_result = client.anonymous_login()
-    if login_result != EResult.OK:
-        logging.error("Failed to login anonymously to Steam: %s", login_result)
-        conn.close()
-        exit(1)
+    update_app_tags(conn, appids_to_update)
 
-    bar = tqdm.tqdm(appids_to_update, desc="Updating app tags", smoothing=0.0)
+
+def update_app_tags(conn, appids):
+    client = login_to_steam()
+    if client is None:
+        raise click.ClickException("Could not log in anonymously to Steam")
+
     last_appid = None
     last_tagcount = None
-    retries_needed = 0 # Successive failed attempt count
+    consecutive_connection_failures = 0
 
-    for appid in bar:
-        if last_appid is not None and last_tagcount is not None:
-            bar.set_postfix(prev_appid=str(last_appid), prev_tagcount=str(last_tagcount))
-        else:
-            bar.set_postfix(curr_appid=str(appid))
+    try:
+        with tqdm.tqdm(appids, desc="Updating app tags", smoothing=0.0) as bar:
+            for appid in bar:
+                if last_appid is not None and last_tagcount is not None:
+                    bar.set_postfix(prev_appid=str(last_appid), prev_tagcount=str(last_tagcount))
+                else:
+                    bar.set_postfix(curr_appid=str(appid))
 
-        retry_count = 3
-        
-        while retry_count > 0:
-            try:
-                tag_ids = fetch_tag_ids_for_app(client, appid)
-                logging.debug("appid %s has %d tags", appid, len(tag_ids))
-                sqlite_helpers.replace_app_tags(conn, appid, tag_ids)
-                last_appid = appid
-                last_tagcount = len(tag_ids)
-                retry_count = 0
-                retries_needed = 0
-            except gevent.timeout.Timeout:
-                logging.warning("Timed out while fetching tags for appid %s, retrying in 10 seconds...", appid)
-                time.sleep(10)
-                retry_count -= 1
+                for attempt in range(1, MAX_APP_ATTEMPTS + 1):
+                    if client is None:
+                        logging.info("Opening a new Steam session for appid %s (attempt %d/%d)",
+                                     appid, attempt, MAX_APP_ATTEMPTS)
+                        client = login_to_steam()
+                        if client is None:
+                            continue
 
-                if retry_count <= 0:
-                    # We're giving up on this app, increase the successive failed counter
-                    retries_needed += 1
+                    try:
+                        tag_ids = fetch_tag_ids_for_app(client, appid)
+                        logging.debug("appid %s has %d tags", appid, len(tag_ids))
+                        sqlite_helpers.replace_app_tags(conn, appid, tag_ids)
+                        last_appid = appid
+                        last_tagcount = len(tag_ids)
+                    except gevent.Timeout:
+                        logging.warning("Timed out fetching tags for appid %s (attempt %d/%d). Disconnecting from Steam.",
+                                        appid, attempt, MAX_APP_ATTEMPTS)
+                        client.disconnect()
+                        client = None
+                        continue
+                    except Exception as error:
+                        logging.warning("Failed to get tags for appid %s. Skipping...", appid)
+                        last_tagcount = None
+                        logging.debug(error)
 
-                    if retries_needed == 3:
-                        logging.error("Failed to fetch 3 apps in a row. Backing off for an additional 5 minutes...")
+                    consecutive_connection_failures = 0
+                    break
+                else:
+                    logging.warning("Exhausted Steam connection attempts for appid %s. Skipping...", appid)
+                    last_tagcount = None
+                    consecutive_connection_failures += 1
+                    if consecutive_connection_failures == 3:
+                        logging.error("Failed to fetch 3 apps in a row. Backing off for 5 minutes...")
                         time.sleep(5 * 60)
-                    elif retries_needed == 4:
-                        logging.error("Failed to fetch 4 apps in a row. Backing off for an additional 30 minutes...")
+                    elif consecutive_connection_failures == 4:
+                        logging.error("Failed to fetch 4 apps in a row. Backing off for 30 minutes...")
                         time.sleep(30 * 60)
-                    elif retries_needed > 5:
+                    elif consecutive_connection_failures == 5:
                         logging.error("Failed to fetch 5 apps in a row. Stopping.")
                         return
-
-            except Exception as e:
-                logging.warning("Failed to get tags for appid %s. Skipping...", appid)
-                last_tagcount = None
-                logging.debug(e)
-                retry_count = 0
-
-    client.logout()
-    conn.close()
+    finally:
+        if client is not None:
+            client.disconnect()
 
 
 if __name__ == "__main__":
