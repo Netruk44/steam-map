@@ -30,14 +30,16 @@ Follow the default setup guidance: run the provided setup shell script.
 Use this to download the models before running:
 
 ```sh
-04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model moe
+04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" \
+  --model moe
 ```
 
 You can also optionally download the `27b` model (see 
 [Optional Second Pass - Qwen3.8-27B](#optional-second-pass---qwen38-27b) for
 more details):
 ```sh
-04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" --model 27b
+04_review-segmentation/.venv/bin/python tools/prepare_model.py --db "$DB" \
+  --model 27b
 ```
 
 ## Running the Segmentation
@@ -48,7 +50,8 @@ Only the first pass is required.
 ### First Pass - Qwen3.6-35B-A3B
 
 ```sh
-04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 5 --batch-size 4
+04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" \
+  --workers 5 --batch-size 4
 ```
 > *(Worker and batch count optimized for M5 Ultra Studio)*
 

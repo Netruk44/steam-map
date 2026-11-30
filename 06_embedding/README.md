@@ -33,14 +33,16 @@ Embedding consists of two steps: store page embedding and review embedding.
 ### Store Page Embedding
 
 ```sh
-06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
+06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" \
+  --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 ```
 > *(Arguments optimized for the M5 Ultra Studio)*
 
 ### Review Embedding
 
 ```sh
-06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db "$DB" --batch-size 2 --memory-gib 64 --worker-recycle-gib 32
+06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db "$DB" \
+  --batch-size 2 --memory-gib 64 --worker-recycle-gib 32
 ```
 > *(Arguments optimized for the M5 Ultra Studio)*
 

@@ -31,7 +31,10 @@ final product in the next step.
 This is an example of a single run you might perform:
 
 ```sh
-08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026/mixed_30_70 --id mixed_30_70 --label "30% store / 70% reviews" --store-weight 0.3 --review-weight 0.7 --neighbors 500 --repulsion 8
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" \
+  --output datasets/map-bundles/2026/mixed_30_70 --id mixed_30_70 \
+  --label "30% store / 70% reviews" --store-weight 0.3 --review-weight 0.7 \
+  --neighbors 500 --repulsion 8
 ```
 
 This will produce a single set of 2D coordinates in the specified `--output`
@@ -42,6 +45,11 @@ directory.
 The file `settings.json` contains reusable definitions that can be used to
 (re-)make a specific set of coordinates using the same arguments.
 
+Outputs assembled using a json input are more efficient to host, because the 
+backing json data containing metadata, filters, store info, and so on is shared
+across all outputs. It's recommended to use json configuration for a deployment
+of many (3+) map bundles.
+
 `defaults` defines the settings which apply to all runs, and each individual
 run defines the settings which apply to it. For a complete example of which
 settings are supported, see [settings.zoo.json](./settings.zoo.json) for a
@@ -50,7 +58,8 @@ contrived example which details all supported options and how they can be used.
 To create a set of output directories from a JSON file, use this command:
 
 ```sh
-08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026 --settings 08_map-export/settings.json
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" \ 
+  --output datasets/map-bundles/2026 --settings 08_map-export/settings.json
 ```
 
 Each `id` in the json file will result in one set of usable 2D coordinates in
@@ -67,7 +76,9 @@ with a certain subset of datasets, the selected subset cannot be changed.
 Modifications to the `--datasets` argument won't be used.
 
 ```sh
-08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output datasets/map-bundles/2026 --settings 08_map-export/settings.json --datasets review store
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" \
+  --output datasets/map-bundles/2026 --settings 08_map-export/settings.json \
+  --datasets review store
 ```
 
 #### Useful Arguments for Projection Step
@@ -93,14 +104,93 @@ stage 12 map content into a single compressed artifact which can be deployed to
 a static file host.
 
 ```sh
-python3 08_map-export/assemble.py --config 08_map-export/historical-map.example.json \
-  --output datasets/2026-mid-refresh/map-history
+python3 08_map-export/assemble.py \
+  --config 08_map-export/historical-map.example.json \
+  --output datasets/2026-mid-refresh/map-history \
+  --deployment-bundle deployment.tar.gz
 ```
 
-<!-- Suggested note: Rebuilding into the same output skips game details when
-the bundle fingerprints match. Older bundles without fingerprints can use
---viewer-only after an initial build if their game detail files haven't changed.
-Use --full to repair missing or manually edited output files. -->
+This command results in `deployment.tar.gz` being output to the directory where
+the command was run. This file can be copied and extracted to a static file
+host and served as-is.
+
+This step requires using json configuration to define a reusable set of outputs.
+See [assemble.zoo.json](./assemble.zoo.json) for a contrived example file which
+exhibits the supported options, or
+[the Map Assembly JSON Configuration section](#map-assembly-json-configuration).
+
+#### Useful Arguments for Map Assembly
+
+|Argument | Purpose |
+|---------|---------|
+| `--full` | Rebuild the output directory from scratch. Normally, backing files are reused if their inputs haven't changed. |
+| `--check` | Check the output directory for issues without copying data. |
+
+#### Map Assembly JSON Configuration
+
+The configuration is made up of an array of `sections` and one `default`. The
+value for `default` should be in the format of: 
+`<section:id>-<bundle:id>-<map:key>`.
+
+Sections are used inside the HTML map's settings popup to split the list of
+maps the user can choose from. Treat a section like a category of map, maps in
+each section will be put together (in the order they're listed in the json).
+
+Here's the simplest example of an `assemble.json` file:
+
+```json
+{
+  "version": 1,
+  "default": "example-section-example-bundle-example-map-0",
+  "sections": [
+    {
+      "id": "example-section",
+      "label": "Visible Section Title in HTML Settings",
+      "bundles": [
+        {
+          "id": "example-bundle",
+          "path": "../datasets/example/bundle"
+        }
+      ]
+    }
+  ]
+}
+```
+
+The map output will include all `runs` defined by the output bundle
+automatically.
+
+You can also customize which maps are included in the output:
+
+```json
+{
+  "version": 1,
+  "default": "example-section-example-bundle-example-map-0",
+  "sections": [
+    {
+      "id": "example-section",
+      "label": "Visible Section Title in HTML Settings",
+      "bundles": [
+        {
+          "id": "example-bundle",
+          "path": "../datasets/example/bundle",
+          "maps": {
+            "example-map-0": "Visible map name in HTML Settings",
+            "example-map-1": "Another example map"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+Keys used in the `maps` dictionary are required to be in the format of:
+`<run_id>-<map_seed>`, as defined in the `settings.json` file which generated
+the output.
+
+Titles will automatically have the map's game count (`[1,234 Games]`) appended
+to them.
 
 <!-- TODO: Remove everything after this point -->
 --------------

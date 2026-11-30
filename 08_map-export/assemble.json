@@ -8,12 +8,7 @@
       "bundles": [
         {
           "id": "2026-bundle",
-          "path": "../datasets/map-bundles/2026/output",
-          "maps": {
-            "combined-42": "20% Store / 80% Review",
-            "store-42": "100% Store Description",
-            "reviews-42": "100% Review Text"
-          }
+          "path": "../datasets/map-bundles/2026/output"
         }
       ]
     },
