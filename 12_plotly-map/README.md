@@ -1,4 +1,48 @@
 
+# Map Viewer Assets
+
+This directory contains the static HTML, JavaScript and CSS which gets bundled
+with map coordinates generated in stage 08.
+
+This stage has no setup step, and does not involve any script execution.
+
+If you want to export a usable map, then use the scripts in stage 08 to create
+a deployment bundle (which includes map coordinates).
+
+## Implementation Details
+
+Since there's not much to do here, here's a brief overview of some
+implementation details describing how the map works.
+
+### Dependencies
+
+The final map requires Plotly.js to display the points. This dependency is
+currently fetched via its CDN, not vendored.
+
+### Display Layers
+
+The map is broken down into a few different z-layers to keep the map readable
+while displaying hundreds of thousands of points:
+- Active Selection (Yellow Circle Outline)
+- Search Matches (Red Circle)
+- Saved Pins (Custom Icons/Colors)
+- Background Games (Colored based on reviews)
+
+### Pins
+
+Pinned games are stored in the browser's local storage, keyed by origin. Pins
+are based off Steam AppID so that they remain visible when changing between
+different datasets.
+
+### Filters
+
+To help keep bandwidth down, filter indexes are loaded on-demand once the user
+expands a given category. The index which backs a filter is generated as part
+of stage 08's map assembly step.
+
+
+<!-- TODO: Remove everything after this point -->
+---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
 
