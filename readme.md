@@ -75,6 +75,15 @@ For each step you intend to run on the local machine, run its setup script:
 `--online` is required to download packages from the internet. Without it, only
 locally cached packages will be used by `uv`.
 
+<!-- Suggested testing section
+Run the maintained suite from the repository root with
+`python3 tools/run_tests.py`. It uses the numbered stages' existing virtual
+environments and runs the viewer tests with Node. Use `--stage 03` to run one
+stage or repeat `--stage` to select several. Stage 03 policy tests use its
+pinned Unicode runtime. Map export integration tests use the stage 08
+numerical dependencies. Experiment-specific test suites run separately.
+-->
+
 ### Set up a working database and start a refresh
 
 The pipeline uses two different SQLite databases:

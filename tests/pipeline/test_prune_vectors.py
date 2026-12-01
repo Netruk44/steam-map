@@ -48,11 +48,11 @@ class PruneVectorTests(unittest.TestCase):
 
     def test_reference_added_after_candidate_selection_is_preserved(self):
         self.seed()
-        def reference_then_delete(db, rows, counts):
+        def reference_then_delete(db, rows, counts, source):
             with connect(self.run) as other:
                 self.reference(other, '0')
                 other.commit()
-            return delete_candidates(db, rows, counts)
+            return delete_candidates(db, rows, counts, source)
         with patch('prune_vectors.delete_candidates', side_effect=reference_then_delete):
             result = cleanup(self.run)
         self.assertEqual(result['deleted_vectors'], 2)
@@ -62,11 +62,11 @@ class PruneVectorTests(unittest.TestCase):
     def test_interruption_keeps_committed_batches_and_rerun_resumes(self):
         self.seed()
         calls = []
-        def interrupt(db, rows, counts):
+        def interrupt(db, rows, counts, source):
             calls.append(1)
             if len(calls) == 2:
                 raise KeyboardInterrupt()
-            return delete_candidates(db, rows, counts)
+            return delete_candidates(db, rows, counts, source)
         with patch('prune_vectors.delete_candidates', side_effect=interrupt):
             with self.assertRaises(KeyboardInterrupt):
                 cleanup(self.run, batch_size=1)

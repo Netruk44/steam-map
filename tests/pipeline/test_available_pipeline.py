@@ -231,7 +231,7 @@ class AvailablePipelineTests(unittest.TestCase):
             db.execute('UPDATE segments SET outcome="unresolved",data=? WHERE review_id="1-10"',
                        (dumps({'selected_attempt':'moe:greedy'}),))
             db.commit()
-        args=argparse.Namespace(**vars(self.args),run=self.run,memory_gib=24)
+        args=argparse.Namespace(**vars(self.args),run=self.run,memory_gib=24,execution='baseline')
         from segment import run as run_segment
         with patch('inference.configuration',return_value=({},config)),patch('inference.load_backend'),patch('inference.Generator',return_value=self.generate):
             run_segment(args,second_pass=True)

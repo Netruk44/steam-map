@@ -194,7 +194,7 @@ class IncrementalTests(unittest.TestCase):
         with connect(self.run) as db:
             put(db,'segmentation_config',config);db.commit()
         self.edit_source(lambda db:db.execute('INSERT INTO appreviews VALUES(1001,1,"New controls review. I enjoyed the game.")'))
-        args=argparse.Namespace(**vars(self.args),run=self.run,db=self.source.parent,memory_gib=72)
+        args=argparse.Namespace(**vars(self.args),run=self.run,db=self.source.parent,memory_gib=72,execution='baseline')
         seen=[]
         def generate(c,temp,seed,trace=False):
             seen.append(c['id']);return self.generate(c,temp,seed,trace)

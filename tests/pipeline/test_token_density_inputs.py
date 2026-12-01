@@ -137,6 +137,7 @@ class DensityTests(unittest.TestCase):
         with connect(self.run) as db:self.assertIsNotNone(db.execute('SELECT 1 FROM primary_reviews WHERE id="3-1001"').fetchone())
         self.assertEqual(self.run_check()['quarantined_reviews'],1)
 
+    @unittest.skipUnless(importlib.util.find_spec('regex'), 'Run preflight policy tests in the stage 03 environment')
     def test_preflight_applies_standing_checks_before_the_report(self):
         from review_inputs import reconcile as prepare_inputs
         self.prepare()
