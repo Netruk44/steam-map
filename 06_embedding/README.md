@@ -78,6 +78,19 @@ To work around the problem, the `--worker-recycle-gib` and
 `--worker-max-batches` arguments were added to automatically restart the `mps`
 worker when the worker starts to use too much memory.
 
+<!-- README review
+- The appendix's whole-description path is legacy. The current embed_store.py
+  requires packed store pages from stage 05, embeds them into the store-page
+  vector cache, and stage 07 pools them. Oversized descriptions are split
+  upstream. Stage 05 handles store-description selection and normalization.
+  The two sources are independent, so the review branch can remain pending
+  while the store branch runs.
+- The batch-size list applies to reviews. Store embedding accepts positive
+  integer batch sizes up to --lookahead. The token budget counts padded
+  tokens, and the oversized-item rule applies to one context-valid page.
+  Worker recycling and timeout controls apply to the isolated worker.
+-->
+
 <!-- TODO: Remove everything after this point -->
 --------------
 > [!IMPORTANT]

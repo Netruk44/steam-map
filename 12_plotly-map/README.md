@@ -63,6 +63,26 @@ node 12_plotly-map/tests/review-filters.test.mjs
 ```
 
 
+<!-- README review
+- Serving this directory loads the historical datasets under data/ when
+  those files are present. They are ignored by Git and absent from a fresh
+  checkout. For a working viewer, serve a stage 08 export or supply the
+  historical assets referenced by the local manifest.
+- Pins persist by AppID and origin. A pin appears on the plot only when the
+  active dataset contains that AppID and the filter settings allow it.
+  Rating and review-count filters persist between maps sharing a data root,
+  and reset with the other filters when the data root changes.
+- Describe review counts as stored Steam summary totals. The current
+  collector stores query_summary from a request with language and off-topic
+  filters. The claim that the counts cover all Steam reviews is broader
+  than the API's documented query totals.
+  See https://partner.steamgames.com/doc/webapi/IUserReviewsService#GetAppReviews.
+- Stage 08 projection/export generates filter indexes. Assembly copies the
+  indexes for each selected snapshot. Add dataset-snapshots.test.mjs to the
+  documented test commands and update or drop the missing relocation link
+  below.
+-->
+
 <!-- TODO: Remove everything after this point -->
 ---------------
 > [!IMPORTANT]

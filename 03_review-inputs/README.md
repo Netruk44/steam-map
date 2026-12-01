@@ -126,6 +126,26 @@ To restore quarantined reviews, you can create a similar `.jsonl` file and use
 have been quarantined, you can use `run.py --report --include-quarantined` to
 generate reports which include already-quarantined reviews.
 
+<!-- README review
+- Use 03_review-inputs/.venv/bin/python for prepare_model.py and include
+  --model embedding with the --tokenizer-only flag, as shown in the root
+  README. Stage 03 also needs a runtime matching the recorded policies.
+- run.py and preflight.py register missing built-in policies automatically
+  and preserve recorded identities. The appendix's statement that an
+  unconfigured dataset remains unconfigured is stale for these entry points.
+- Compression measures UTF-8 bytes with a 1,024-byte minimum. Token density
+  also requires at least 1,024 UTF-8 bytes and measures content tokens in the
+  effective review after sanitization. The non-word check requires at least
+  40 non-whitespace graphemes, and drawing-dominated reviews have a separate
+  rule. The implementation detects these text patterns without a PNG parser
+  or a language/training-data check.
+- Use --reports consistently. The quality audit writes its own directory
+  with HTML and JSONL outputs, and context writes context-risks.jsonl (or
+  context-risks-all.jsonl with --include-quarantined) in the work directory.
+  The manual apply/restore examples should include --db, --panel and
+  --reason, and the panel must identify exact versions by id and text_sha256.
+-->
+
 <!-- TODO: Remove everything after this point-->
 ---------------
 > [!IMPORTANT]

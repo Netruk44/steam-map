@@ -295,6 +295,38 @@ might get revisited in the future, if I can figure out a way to avoid hosting
 a public embedding model myself.
 
 
+<!-- README review
+- First-time setup uses two source paths. Use datasets/__source/source.db
+  consistently if the archive should receive the repository's write protection.
+  Show how to create its parent and run stage 01 with --new and that explicit DB
+  path. Stage 02 accepts either the archive or a working DB, contrary to the
+  restriction under "Refresh from the Steam archive" below.
+- Stage 12 supplies static assets and has no setup.sh or processing command.
+  The Steam API key is used by stage 01 for the app list. Review and detail
+  requests in stage 01 are anonymous, and stage 02 logs in anonymously.
+- Show the explicit refresh_source.py handoff in both dependency paths. The
+  store-text path is 01 details, refresh, then 05 through 08. Stage 02 supplies
+  optional tag metadata for the viewer, and can run before refresh. The review
+  path is 01 reviews, refresh, then 03 through 08. Downstream commands process
+  available work when invoked again. Exports can also change with metadata or
+  projection settings, and a new geometry can require a new output directory.
+- The example refresh cycle and the examples below pass the current version 2
+  settings.json to run.py, which exits with a CLI error. Show project.py with
+  that settings file, then assemble.py with a config pointing at the output
+  coordinate bundle. The checked-in assemble.json expects specific local 2025
+  and 2026 bundles, so a fresh-checkout example needs its own matching config.
+  Settings-file values override CLI fallbacks. This preset uses seed 42,
+  20% store / 80% review, and requires both inputs for the combined map.
+- Mark resolve.py as optional in the refresh example to match the optional 27b
+  checkpoint. The second pass considers unresolved or failed first-pass
+  results. Stage 03 registers missing default input policies on its normal
+  entry point, contrary to the activation description below.
+- The links to docs/2026/cleanup/implementation-status.md and relocation.md
+  point to absent files. The appendix also repeats the old commands, so carry
+  any still-current handoff or maintenance instructions into the main text
+  before removing that appendix.
+-->
+
 <!-- TODO: Remove the entire rest of the document -->
 -----------
 > [!IMPORTANT]

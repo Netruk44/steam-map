@@ -33,6 +33,14 @@ arguments are necessary.
 | `--source <both,reviews,store>` | (Default: `both`) Choose what to embed |
 | `--work-dir <DIR>` | The working directory for processing. (Default: Next to the database in a hidden `.work` directory.) |
 
+<!-- README review
+- --source selects which page vectors to pool. This stage performs no
+  embedding. The overview should say that each game can get a separate
+  profile per source from the pages already embedded, even when some current
+  pages still lack vectors. Keep the appendix's token-weighting and partial
+  coverage explanation.
+-->
+
 <!-- TODO: Remove everything after this point -->
 ---------------
 > [!IMPORTANT]

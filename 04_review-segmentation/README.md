@@ -174,6 +174,20 @@ step does not perform retries.
 
 Testing was performed to ensure that the results are not affected by the cache.
 
+<!-- README review
+- The backend is MLX on Apple Silicon. There is no CUDA segmentation
+  backend, so the RTX 3090 runtime comparison has no equivalent supported
+  execution path. Keep the Apple Silicon duration tied to the tested workload.
+- The serial --execution default is baseline for both passes. Prefix caching
+  is an explicit option, while the first-pass worker/batch path uses the
+  optimized decoder. These settings control segmentation, not embedding.
+- --retries accepts 1 or 2. resolve.py is serial and requires the first
+  pass's target mode and tolerances when those differ from the defaults.
+  It considers unresolved or failed results. Zero splits may fall inside
+  the target band. Paging uses accepted or unresolved results, while failed
+  results without usable segmentation are excluded.
+-->
+
 <!-- TODO: Remove everything after this point -->
 ------------------
 > [!IMPORTANT]

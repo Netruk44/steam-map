@@ -212,6 +212,36 @@ the output.
 Titles will automatically have the map's game count (`[1,234 Games]`) appended
 to them.
 
+<!-- README review
+- The single-run example must use --id mixed-30-70. Projection IDs reject
+  underscores. The subset example must use --datasets reviews store, and
+  its preceding command has a space after a shell continuation backslash.
+- Version 2 --datasets changes which runs are listed in the rewritten
+  coordinate-bundle manifest on a rerun. Existing coordinate/work files can
+  remain, while the new manifest lists the current selection. Geometry is
+  still pinned per run's output. Run-specific settings override JSON
+  defaults, which in turn override the CLI fallbacks.
+- Current settings.json is version 2 and works with project.py followed by
+  assemble.py. The appendix uses it with run.py, which rejects version 2,
+  and describes the legacy version 1 datasets schema. With the current
+  preset, the combined map is 20% store / 80% reviews and requires both.
+  The no-settings CLI defaults to a 50/50 mixed map, rather than review-only.
+  If retaining a version 1 example, use legacy-settings.json with explicit
+  --review-weight 1 and --store-weight 0 to pass the legacy settings guard.
+- Make the projection and assembly examples agree on the bundle path.
+  The checked-in assemble.json expects datasets/map-bundles/2026/output
+  and an imported 2025 bundle. A minimal fresh build can use a custom
+  config for the new bundle alone. Paths resolve relative to the config.
+  The historical assembly example also selects seeds 0, 1 and 2, while
+  the current settings.json supplies seed 42 even if --seeds is passed.
+- --check validates config and source bundles and lists map IDs rather than
+  verifying the built output. Sections and default are optional. A nested
+  bundle uses section-id + bundle-id + map-id, while a top-level bundle
+  uses bundle-id + map-id. Map IDs come from the bundle manifest. Current
+  projections use run-id + seed, while imported maps can have other keys.
+  Custom titles and label overrides are preserved without a game-count suffix.
+-->
+
 <!-- TODO: Remove everything after this point -->
 --------------
 > [!IMPORTANT]

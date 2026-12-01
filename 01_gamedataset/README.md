@@ -120,6 +120,27 @@ From the repository root, run the focused tests without contacting Steam:
 01_gamedataset/.venv/bin/python -m unittest discover -s 01_gamedataset/tests -v
 ```
 
+<!-- README review
+- Define DB in the example. For a fresh archive, create its parent directory
+  first and use --new with datasets/__source/source.db, the path protected from
+  downstream writes. The API key is used for the app list.
+- --limit applies separately to details, reviews, and summary selection.
+  Details are ordered by last attempt, including failures. Ordinary review
+  runs select apps below --review-count, ordered by last update. An edited
+  review can be refreshed only if its app is selected and the review is fetched
+  again. --update-all-start-at applies to details with --update-all.
+  --update-all --update-type review_summaries revisits summaries for all known
+  AppIDs, while the limited summary pass selects missing summaries.
+- Describe the local request behavior as 1.5 seconds of pacing per call.
+  A universal 200-per-five-minute Steam quota and the browser-sharing claim
+  need evidence. Treat collection durations as estimates tied to the app count,
+  review target, and responses. Reviews retry transient network/JSON errors,
+  HTTP 429 and 5xx, rather than the full 400–500 range stated above. Helpful
+  requests use Steam's quality ranking with a 365-day window Steam can widen.
+  See https://partner.steamgames.com/doc/webapi/IUserReviewsService#GetAppReviews.
+  Carry the current collection and retry details forward from the appendix.
+-->
+
 <!-- TODO: Remove everything after this point -->
 ---------------
 > [!IMPORTANT]

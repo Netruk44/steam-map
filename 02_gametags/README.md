@@ -58,6 +58,20 @@ retried a few times with an increasing delay when they are encountered.
 > 
 > You will need to manually restart collection when this happens.
 
+<!-- README review
+- --update-all expands selection to apps with stored tags and still honors
+  --limit. Default runs select apps without stored tag memberships, including
+  apps whose last successful fetch returned an empty set, and order them by
+  oldest fetch timestamp. Show an explicit existing archive or working DB.
+- App memberships come from the Steam client API, and names come from
+  IStoreService/GetTagList. The claim that this is the only way to fetch
+  memberships needs a source.
+- Timeouts trigger reconnection and up to three attempts per app. Other app
+  fetch errors skip that app. The five-app stop applies to consecutive apps
+  that exhaust connection attempts, with five- and thirty-minute pauses
+  after the third and fourth such apps.
+-->
+
 <!-- TODO: Remove everything after this point -->
 ---------------
 > [!IMPORTANT]

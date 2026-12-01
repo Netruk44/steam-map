@@ -77,6 +77,17 @@ future implementation. They can also be used for experimentation of your own!
 Just remember that each one needs to have the `{content}` placeholder text to
 be filled in with real data.
 
+<!-- README review
+- Store pages have an 8,192-token context ceiling including template and
+  special tokens. A short description fits on one shorter page. For long
+  descriptions, the splitter prefers line breaks, then sentence boundaries,
+  and uses a character-boundary cut if neither is suitable.
+- Describe template invalidation per source. Adopting a changed review or
+  store template clears only that source's vectors and profiles. An existing
+  dataset keeps the recorded template if interactive confirmation is declined
+  or unavailable. Keep the tokenizer-only setup guidance from the appendix.
+-->
+
 <!-- TODO: Remove everything after this point -->
 --------------
 > [!IMPORTANT]
