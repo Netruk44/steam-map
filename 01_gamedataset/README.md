@@ -112,6 +112,14 @@ these games which will never succeed.
 Review fetching has a 30-second timeout. Transient network failures and HTTP
 400-500 error codes get retried automatically unless `--fast-skip` is used.
 
+### Tests
+
+From the repository root, run the focused tests without contacting Steam:
+
+```sh
+01_gamedataset/.venv/bin/python -m unittest discover -s 01_gamedataset/tests -v
+```
+
 <!-- TODO: Remove everything after this point -->
 ---------------
 > [!IMPORTANT]

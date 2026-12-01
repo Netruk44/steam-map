@@ -40,6 +40,16 @@ To help keep bandwidth down, filter indexes are loaded on-demand once the user
 expands a given category. The index which backs a filter is generated as part
 of stage 08's map assembly step.
 
+### Tests
+
+Tests can be run with node:
+
+```sh
+node 12_plotly-map/tests/map-markers.test.mjs
+node 12_plotly-map/tests/filters.test.mjs
+node 12_plotly-map/tests/review-filters.test.mjs
+```
+
 
 <!-- TODO: Remove everything after this point -->
 ---------------
