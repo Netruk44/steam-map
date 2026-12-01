@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch Steam tags into an explicit archive or working dataset."""
+"""Fetch Steam tags into an explicit source database."""
 from pathlib import Path
 import runpy
 import sys

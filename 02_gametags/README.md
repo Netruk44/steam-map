@@ -62,7 +62,9 @@ retried a few times with an increasing delay when they are encountered.
 - --update-all expands selection to apps with stored tags and still honors
   --limit. Default runs select apps without stored tag memberships, including
   apps whose last successful fetch returned an empty set, and order them by
-  oldest fetch timestamp. Show an explicit existing archive or working DB.
+  oldest fetch timestamp. Pass the existing source database to --db, then
+  use refresh_source.py to transfer tag names and memberships to the
+  working database. The tag collector rejects working databases.
 - App memberships come from the Steam client API, and names come from
   IStoreService/GetTagList. The claim that this is the only way to fetch
   memberships needs a source.

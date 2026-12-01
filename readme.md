@@ -296,11 +296,13 @@ a public embedding model myself.
 
 
 <!-- README review
-- First-time setup uses two source paths. Use datasets/__source/source.db
-  consistently if the archive should receive the repository's write protection.
-  Show how to create its parent and run stage 01 with --new and that explicit DB
-  path. Stage 02 accepts either the archive or a working DB, contrary to the
-  restriction under "Refresh from the Steam archive" below.
+- The role follows the database schema, so users choose both paths. Show
+  stage 01 with --new and an explicit source path, stage 02 with the same
+  source path, and refresh_source.py with the initialized working database
+  and --source-db. Both collectors reject working databases. To protect an
+  entire source directory from processing and maintenance outputs, set
+  STEAM_PROTECTED_SOURCE_DIRS locally to one or more absolute directory
+  paths separated by the platform's path separator.
 - Stage 12 supplies static assets and has no setup.sh or processing command.
   The Steam API key is used by stage 01 for the app list. Review and detail
   requests in stage 01 are anonymous, and stage 02 logs in anonymously.

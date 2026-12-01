@@ -1,4 +1,4 @@
-"""Test the source archive exception with mocked Steam responses."""
+"""Test source tag ingestion and refresh with mocked Steam responses."""
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -13,7 +13,7 @@ STAGE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(STAGE / 'lib'), str(STAGE.parent)]
 
 import fetch_tags
-from shared.storage import database, paths
+from shared.storage import database
 from shared.storage.refresh import refresh
 
 
@@ -21,9 +21,9 @@ class ArchiveTagTests(unittest.TestCase):
     def test_fetch_into_archive_then_refresh_partial_tag_coverage(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            archive = root / '__source'
+            archive = root / 'steam-downloads'
             archive.mkdir()
-            source = archive / 'source.db'
+            source = archive / 'catalogue.sqlite'
             working = root / 'working.db'
             database.initialize(working)
             with closing(sqlite3.connect(source)) as raw:
@@ -48,13 +48,12 @@ class ArchiveTagTests(unittest.TestCase):
                     raise RuntimeError('Simulated failed fetch')
                 return [10] if appid == 1 else []
 
-            with patch.object(paths, 'RAW_ARCHIVES', (archive,)), \
-                 patch.object(fetch_tags, 'fetch_tag_list', return_value=[{'tagid':10, 'name':'Puzzle'}]), \
+            with patch.object(fetch_tags, 'fetch_tag_list', return_value=[{'tagid':10, 'name':'Puzzle'}]), \
                  patch.object(fetch_tags, 'SteamClient', return_value=client), \
                  patch.object(fetch_tags, 'fetch_tag_ids_for_app', side_effect=memberships):
                 result = CliRunner().invoke(fetch_tags.main, ['--db', str(source)])
                 self.assertEqual(result.exit_code, 0, result.exception)
-                with self.assertRaisesRegex(ValueError, 'protected raw archive'):
+                with self.assertRaisesRegex(ValueError, 'source database'):
                     database.initialize(source)
                 with closing(sqlite3.connect(source)) as raw:
                     self.assertEqual(raw.execute('SELECT appid FROM lastupdate_apptags ORDER BY appid').fetchall(), [(1,), (2,)])
@@ -63,6 +62,17 @@ class ArchiveTagTests(unittest.TestCase):
                 with closing(database.connect(working, readonly=True)) as db:
                     self.assertEqual([tuple(row) for row in db.execute('SELECT * FROM app_tags ORDER BY appid')], [(1,10), (3,20)])
                     self.assertEqual(db.execute('SELECT name FROM tags WHERE tagid=10').fetchone()[0], 'Puzzle')
+
+    def test_collection_rejects_working_database_before_contacting_steam(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(fetch_tags, 'fetch_tag_list') as fetch:
+            working = Path(directory) / 'working.sqlite'
+            database.initialize(working)
+            before = working.read_bytes()
+            result = CliRunner().invoke(fetch_tags.main, ['--db', str(working)])
+            self.assertNotEqual(result.exit_code, 0, result.output)
+            self.assertIn('Expected a source database, found working', result.output)
+            self.assertEqual(working.read_bytes(), before)
+            fetch.assert_not_called()
 
 
 class SteamReconnectTests(unittest.TestCase):

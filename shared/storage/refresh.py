@@ -1,10 +1,11 @@
 """Explicit read-only upstream import into canonical processing raw tables."""
-from contextlib import closing, nullcontext
+from contextlib import ExitStack, closing, nullcontext
 import json
 import time
 
 from .database import connect,value,put,reconcile
 from .paths import connect_readonly,validate_destination,resolved
+from .roles import require_role
 from .runtime import bind,stage_lock
 
 
@@ -45,11 +46,11 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
     if limit<0:raise ValueError('Recorded review limit must be nonnegative')
     counts=dict(added_reviews=0,edited_reviews=0,blanked_reviews=0,unchanged_reviews=0,metadata_rows=0,omitted_by_explicit_limit=0)
     # No directory/resource creation is needed for refresh coordination.
-    with bind(path,prepare=False),stage_lock('source-refresh'),closing(connect_readonly(source)) as src,closing(connect(path)) as db:
+    with bind(path,prepare=False),stage_lock('source-refresh'),closing(connect_readonly(source)) as src,ExitStack() as stack:
         src.execute('BEGIN')
+        require_role(src, 'source')
         tables={r[0] for r in src.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        if 'appreviews' not in tables or not {'appid','recommendationid','review'}<=set(columns(src,'appreviews')):
-            raise ValueError('Upstream requires appreviews(appid,recommendationid,review)')
+        db=stack.enter_context(closing(connect(path)))
         import_id=db.execute('INSERT INTO source_imports(source_path,started,status,summary) VALUES(?,?,?,?)',
             (str(source),time.time(),'running',json.dumps(counts))).lastrowid
         put(db,'source_revision',import_id);put(db,'source_sync_status','running');db.commit()

@@ -151,14 +151,24 @@ class DirectStorageTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT r.id FROM reviews r INDEXED BY reviews_source_versions').fetchone()[0],'1-10')
 
     def test_protected_aliases_and_upstream_rejected_before_creation(self):
-        raw=self.root/'__source';raw.mkdir()
-        archive=raw/'source.db';archive.write_bytes(b'not opened')
+        raw=self.root/'downloads';raw.mkdir()
+        archive=raw/'games.sqlite'
+        with closing(sqlite3.connect(archive)) as db:
+            db.execute('CREATE TABLE appreviews(appid INTEGER, recommendationid INTEGER, review TEXT)')
         symbolic=self.root/'alias.db';symbolic.symlink_to(archive)
         hard=self.root/'hard.db';os.link(archive,hard)
         for path in [archive,raw/'new'/'target.db',symbolic,hard]:
             with self.assertRaises(ValueError):validate_destination(path,protected_roots=[raw])
         self.assertFalse((raw/'new').exists())
         with self.assertRaises(ValueError):validate_destination(hard,upstream=archive,protected_roots=[])
+        before = archive.read_bytes()
+        for path in [archive, symbolic, hard]:
+            with self.assertRaisesRegex(ValueError, 'source database'):
+                storage.initialize(path)
+        self.assertEqual(archive.read_bytes(), before)
+        with patch.dict(os.environ, {'STEAM_PROTECTED_SOURCE_DIRS': str(raw)}):
+            with self.assertRaisesRegex(ValueError, 'protected raw archive'):
+                validate_destination(raw / 'output.json')
 
     def test_missing_readonly_file_is_not_created(self):
         missing=self.root/'absent.db'

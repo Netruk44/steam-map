@@ -194,8 +194,7 @@ class RunnerTests(unittest.TestCase):
             for fail in (False, True):
                 with self.subTest(mode=mode, fail=fail), tempfile.TemporaryDirectory() as tmp:
                     db = str(Path(tmp) / 'steam.db')
-                    conn = sqlite_helpers.create_connection(db)
-                    sqlite_helpers.create_tables(conn)
+                    conn = sqlite_helpers.create_connection(db, new=True)
                     sqlite_helpers.insert_gamelist(conn, [{'appid': 620, 'name': 'Portal 2'}])
                     sqlite_helpers.insert_appdetails_reviewsummary(conn, 620, SUMMARY)
                     conn.close()
@@ -227,6 +226,19 @@ class RunnerTests(unittest.TestCase):
                 '--api-key', 'test', '--update-type', 'reviews', '--review-count', '500'])
             self.assertEqual(result.exit_code, 0, result.output)
             self.assertEqual(select.call_args.kwargs['minimum_review_count'], 500)
+
+    def test_collection_rejects_working_database_before_contacting_steam(self):
+        from shared.storage.database import initialize
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(steamapi, 'get_game_list') as fetch:
+            working = Path(tmp) / 'work.db'
+            initialize(working)
+            before = working.read_bytes()
+            result = CliRunner().invoke(run.main, ['--db', str(working), '--api-key', 'test'])
+            self.assertNotEqual(result.exit_code, 0, result.output)
+            self.assertIn('Expected a source database, found working', result.output)
+            self.assertEqual(working.read_bytes(), before)
+            fetch.assert_not_called()
 
 
 if __name__ == '__main__':

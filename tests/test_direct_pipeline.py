@@ -137,6 +137,16 @@ class DirectPipelineTests(unittest.TestCase):
         with self.assertRaises(sqlite3.OperationalError):refresh(self.path)
         self.assertFalse(source.exists())
 
+    def test_refresh_rejects_a_working_database_as_its_source(self):
+        other = self.root / 'other.db'
+        database.initialize(other)
+        source_before = other.read_bytes()
+        working_before = self.path.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'Expected a source database, found working'):
+            refresh(self.path, other)
+        self.assertEqual(other.read_bytes(), source_before)
+        self.assertEqual(self.path.read_bytes(), working_before)
+
     def test_refresh_scope_blank_backfill_and_metadata_only_changes(self):
         source=self.root/'scoped-steam.db'
         with sqlite3.connect(source) as db:

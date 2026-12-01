@@ -101,7 +101,7 @@ def fetch_tag_list(language: str = "english") -> List[dict]:
 
 
 @click.command()
-@click.option("--db", required=True, help="Explicit existing Steam archive or working dataset")
+@click.option("--db", required=True, help="Explicit existing Steam source database")
 @click.option("--limit", default=5000, help="Limit the number of appids to update")
 @click.option("--update-all", is_flag=True, help="Update tags for all appids rather than only missing")
 @click.option("--language", default="english", show_default=True, help="Language to use for tag names")

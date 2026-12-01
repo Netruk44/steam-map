@@ -1,8 +1,8 @@
 """Namespaced SQLite adapter used during behavior-preserving stage extraction.
 
 Only known SQL identifiers are translated; bound data and SQL string literals
-are never rewritten. Physical raw tables remain canonical and directly writable
-by supported fetchers. The old catalogue connection is retained separately.
+are never rewritten. Physical raw tables in a working database hold imported
+Steam records. The old catalogue connection is retained separately.
 """
 from contextlib import closing
 import hashlib
@@ -14,6 +14,7 @@ import time
 import uuid
 
 from .paths import validate_destination
+from .roles import database_role
 from .schema import RAW_SCHEMA, SCHEMA, triggers
 
 TABLES = ('meta games reviews attempts segments resolved packed_games pages vectors profiles profile_inputs '
@@ -82,7 +83,7 @@ def put(db, key, data):
 
 
 def is_processing(db):
-    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name='rp_dataset' AND type='table'").fetchone())
+    return database_role(db) == 'working'
 
 
 def _open(path, *, mode, query_only, factory):
@@ -127,7 +128,7 @@ def connect(path, *, readonly=False, adapt=True):
     db = _open_processing_reader(path, factory=factory if readonly else sqlite3.Connection)
     try:
         if not is_processing(db):
-            raise ValueError('Not an initialized processing DB; initialize explicitly: '+str(path))
+            raise ValueError('Not an initialized working database; initialize explicitly: '+str(path))
         record = db.execute('SELECT identity,storage_version FROM rp_dataset WHERE singleton=1').fetchone()
         if record is None or record['storage_version'] != 1:
             raise ValueError('Unsupported processing storage schema')
@@ -170,10 +171,11 @@ def initialize(path, *, for_migration=False):
     if not path.parent.is_dir():
         raise ValueError('Create the explicit destination parent first')
     with closing(sqlite3.connect(path)) as db:
-        # executescript commits first, so wrap the complete initialization in
-        # one explicit transaction and roll it back even after DDL failure.
         try:
-            db.executescript('BEGIN IMMEDIATE;\n'+RAW_SCHEMA+SCHEMA+triggers())
+            db.execute('BEGIN IMMEDIATE')
+            if database_role(db) == 'source':
+                raise ValueError('Processing destination is a source database: ' + str(path))
+            execute_ddl(db, RAW_SCHEMA+SCHEMA+triggers())
             db.execute('INSERT INTO rp_dataset VALUES(1,?,1)',(str(uuid.uuid4()),))
             put(db,'schema_version',7)
             put(db,'source_registration_complete',False)

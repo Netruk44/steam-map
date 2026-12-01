@@ -26,7 +26,7 @@ def stage_help(command):
         if '--db' in flags and command in ['segment','resolve']:return None
         if '--run' in flags:
             flags=tuple('--db' if flag=='--run' else flag for flag in flags)
-            options['help']='Explicit processing DB file'
+            options['help']='Explicit working database'
             original(parser,'--work-dir',type=Path,help='Optional regenerable work directory; never locates the DB')
         return original(parser,*flags,**options)
     old=sys.argv
@@ -42,9 +42,9 @@ def main(argv=None):
         stage_help(argv[0]);return
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
     parser.add_argument('stage',choices=['init','refresh-source']+list(SCRIPTS))
-    parser.add_argument('--db',type=Path,required=True,help='Explicit writable processing DB, never the upstream')
+    parser.add_argument('--db',type=Path,required=True,help='Explicit working database')
     parser.add_argument('--work-dir',type=Path)
-    parser.add_argument('--source-db',type=Path,help='Read-only upstream; only valid for refresh-source')
+    parser.add_argument('--source-db',type=Path,help='Read-only source database for refresh-source')
     args,remaining=parser.parse_known_args(argv)
     path=validate_destination(args.db,upstream=args.source_db)
     if '--run' in remaining or any(x.startswith('--run=') for x in remaining):parser.error('Use --db for the processing file; --run is a legacy catalogue locator')

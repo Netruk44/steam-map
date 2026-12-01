@@ -13,7 +13,7 @@ from shared.storage.paths import connect_readonly, validate_destination
 
 
 def inventory(path, *, count_rows=False):
-    path = validate_destination(path)  # Even read-only inventories exclude __source.
+    path = validate_destination(path)  # Keep source databases outside cleanup.
     result = {'path': str(path), 'bytes': path.stat().st_size, 'schema': [], 'rows': {}, 'metadata': {}}
     with closing(connect_readonly(path)) as db:
         db.execute('BEGIN')

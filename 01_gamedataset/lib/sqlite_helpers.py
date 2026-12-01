@@ -3,23 +3,33 @@ import json
 import logging
 import tqdm
 
+from shared.storage.paths import connect_source, resolved
+from shared.storage.roles import database_role
+
 ## SQLite functions
 
-def create_connection(db_file = "steam.db"):
-    '''
-    Creates a connection to the SQLite database.
-
-    Args:
-        db_file (str): The path to the SQLite database.
-
-    Returns:
-        sqlite3.Connection: A connection to the SQLite database.
-    '''
+def create_connection(db_file, *, new=False):
+    """Create a new source or open an existing source for Steam collection."""
     logging.debug("Creating connection to SQLite database")
-    connection = sqlite3.connect(db_file)
-    connection.execute('PRAGMA busy_timeout = 5000')  # 5 seconds
-    connection.execute('PRAGMA journal_mode = WAL')  # Use Write-Ahead Logging mode
-    return connection
+    path = resolved(db_file)
+    if not new:
+        connection = connect_source(path)
+    else:
+        # Reserve the path without overwriting an existing database.
+        with path.open('xb'):
+            pass
+        connection = sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=5)
+    try:
+        if new:
+            connection.execute('BEGIN IMMEDIATE')
+            if database_role(connection) is not None:
+                raise ValueError('Another command already initialized the database')
+            create_tables(connection)
+        connection.execute('PRAGMA journal_mode = WAL')
+        return connection
+    except BaseException:
+        connection.close()
+        raise
 
 def check_tables(conn):
     '''

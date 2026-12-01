@@ -53,5 +53,12 @@ class DataToolTests(unittest.TestCase):
         with self.assertRaises(ValueError):extract_tables(self.root/'rejected.db',self.path,['RP_META'])
         self.assertFalse((self.root/'rejected.db').exists())
 
+    def test_source_database_is_protected_as_an_unrelated_destination(self):
+        before = self.source.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'source database'):
+            merge_table(self.source, self.path, 'appreviews', replace=True)
+        self.assertEqual(extract_main([str(self.path), str(self.source), 'appreviews', '--overwrite']), 2)
+        self.assertEqual(self.source.read_bytes(), before)
+
 
 if __name__=='__main__':unittest.main()

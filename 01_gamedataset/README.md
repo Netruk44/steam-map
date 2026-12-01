@@ -121,9 +121,9 @@ From the repository root, run the focused tests without contacting Steam:
 ```
 
 <!-- README review
-- Define DB in the example. For a fresh archive, create its parent directory
-  first and use --new with datasets/__source/source.db, the path protected from
-  downstream writes. The API key is used for the app list.
+- Use a caller-defined source path in the example. For a fresh source,
+  create its parent directory first and pass --new. The collector rejects
+  working databases. The API key is used for the app list.
 - --limit applies separately to details, reviews, and summary selection.
   Details are ordered by last attempt, including failures. Ordinary review
   runs select apps below --review-count, ordered by last update. An edited

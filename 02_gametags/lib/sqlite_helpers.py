@@ -5,25 +5,14 @@ from typing import Iterable, List
 
 
 def create_connection(db_file: str) -> sqlite3.Connection:
-    """Open an existing dataset for explicit Steam tag ingestion."""
+    """Open an existing source database for Steam tag ingestion."""
     logging.debug("Creating connection to SQLite database %s", db_file)
-    from shared.storage import paths
-    from shared.storage.database import is_processing, value
+    from shared.storage.paths import connect_source
 
-    path = paths.resolved(db_file)
-    archive = any(path == root.resolve() / 'source.db' for root in paths.RAW_ARCHIVES)
-    if not archive:
-        paths.validate_destination(path)
-    connection = sqlite3.connect(path.as_uri() + '?mode=rw', uri=True, timeout=5)
+    connection = connect_source(db_file)
     try:
-        connection.execute('PRAGMA query_only=ON')
-        if is_processing(connection):
-            if archive:
-                raise ValueError('The Steam archive must contain raw data only')
-            paths.validate_destination(path, upstream=value(connection, 'upstream_source'))
         if not gamelist_exists(connection):
             raise ValueError('gamelist table missing. Run 01_gamedataset/run.py first')
-        connection.execute('PRAGMA query_only=OFF')
         connection.execute('PRAGMA journal_mode=WAL')
         return connection
     except BaseException:

@@ -9,7 +9,6 @@ import sqlite_helpers
 import tqdm
 import logging
 import click
-import os
 
 COLOR_DARK_GREY = "\x1b[38;5;240m"
 COLOR_BOLD = "\x1b[1m"
@@ -32,8 +31,8 @@ def compare_app_list(conn, api_key):
 
 
 @click.command()
-@click.option('--db', required=True, help='Path to SQLite database to open (or create with --new)')
-@click.option('--new', is_flag=True, help='Create a new database instead of updating an existing one')
+@click.option('--db', required=True, help='Path to the Steam source database (create with --new)')
+@click.option('--new', is_flag=True, help='Create a new source database instead of updating an existing one')
 @click.option('--limit', default=5000, help='Limit the number of appids to update')
 @click.option('--update-all', is_flag=True, help='Ignore limit, update all appids')
 @click.option('--update-all-start-at', default=0, help='Resume updating all from a specific appid')
@@ -61,21 +60,12 @@ def main(db, new, limit, update_all, update_all_start_at, update_type, audit_app
             'not_in_steam_list_count': len(archive_only), 'not_in_steam_list_appids': archive_only}, indent=2))
         return
 
-    # Create SQLite database
-    if new:
-        if os.path.exists(db):
-            logging.error(f"Output SQLite database {db} already exists")
-            exit(1)
-        conn = sqlite_helpers.create_connection(db)
+    try:
+        conn = sqlite_helpers.create_connection(db, new=new)
+    except (OSError, sqlite3.Error, ValueError) as error:
+        raise click.ClickException(f'Cannot open source database {db}: {error}') from None
+    if not sqlite_helpers.check_tables(conn):
         sqlite_helpers.create_tables(conn)
-    else:
-        if not os.path.exists(db):
-            logging.error(f"Input SQLite database {db} does not exist")
-            exit(1)
-
-        conn = sqlite_helpers.create_connection(db)
-        if not sqlite_helpers.check_tables(conn):
-            sqlite_helpers.create_tables(conn)
 
     get_app_details = steamapi.get_app_details_with_retries
     get_n_reviews = steamapi.get_n_reviews

@@ -6,6 +6,7 @@ from pathlib import Path
 _ROOT=Path(__file__).resolve().parent
 sys.path.insert(0,str(_ROOT.parent if _ROOT.name=='tools' else _ROOT))
 from shared.storage.paths import validate_destination, resolved
+from shared.storage.database import connect
 
 def qident(name: str) -> str:
     # Safe-ish quoting for identifiers (table/column names).
@@ -33,7 +34,7 @@ def merge_table(dest_db: str, src_db: str, table: str, replace: bool = False) ->
     src_db = resolved(src_db)
     if table.lower().startswith('rp_'):
         raise ValueError('Raw source merges cannot copy processing tables')
-    conn = sqlite3.connect(dest_db, uri=True)
+    conn = connect(dest_db, adapt=False)
     try:
         conn.execute("PRAGMA foreign_keys=ON")
         conn.execute("PRAGMA busy_timeout=5000")
@@ -72,7 +73,7 @@ def merge_table(dest_db: str, src_db: str, table: str, replace: bool = False) ->
 
 def main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(description="Merge one SQLite table from source DB into destination DB (INSERT OR IGNORE by default).")
-    p.add_argument("destination_db", help="Path to destination .db file (will be modified)")
+    p.add_argument("destination_db", help="Path to an initialized working database (will be modified)")
     p.add_argument("source_db", help="Path to source .db file (read-only)")
     p.add_argument("table", help="Table name to merge")
     p.add_argument(
