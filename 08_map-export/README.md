@@ -5,6 +5,10 @@ This stage consumes the aggregates produced by step 07 and the static HTML
 resources contained in step 12, then produces the final deployable HTML bundle
 which can be deployed on any static web host.
 
+Expect this stage to take **less than an hour**.
+- Total run time depends on CPU cores/strength, dataset size, and total number
+  of sets of coordinates produced.
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.
@@ -105,14 +109,30 @@ a static file host.
 
 ```sh
 python3 08_map-export/assemble.py \
-  --config 08_map-export/historical-map.example.json \
-  --output datasets/2026-mid-refresh/map-history \
+  --config 08_map-export/assemble.json \
+  --output datasets/map-output/2026 \
   --deployment-bundle deployment.tar.gz
 ```
 
 This command results in `deployment.tar.gz` being output to the directory where
 the command was run. This file can be copied and extracted to a static file
 host and served as-is.
+
+You can also omit `--deployment-bundle` and serve the `--output` directory
+itself with the command:
+
+```sh
+python3 -m http.server 8000 --directory datasets/map-output/2026
+```
+
+You can then open your browser to [http://localhost:8000](http://localhost:8000)
+to browse the map.
+
+> [!NOTE]
+> Loading the `index.html` file directly with your browser will probably not
+> work as expected. Fetching relative resources (such as the json scripts
+> required to initialize the map) is not allowed from a local `file://` resource
+> in most browsers.
 
 This step requires using json configuration to define a reusable set of outputs.
 See [assemble.zoo.json](./assemble.zoo.json) for a contrived example file which

@@ -5,6 +5,8 @@ This stage combines all of the separate pages of reviews and store descriptions
 into a single vector representation (for each, one for reviews and one for
 store descriptions).
 
+Expect this stage to take **a few minutes**.
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.

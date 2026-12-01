@@ -9,6 +9,18 @@ This stage has no setup step, and does not involve any script execution.
 If you want to export a usable map, then use the scripts in stage 08 to create
 a deployment bundle (which includes map coordinates).
 
+Otherwise, you can use this to browse the map without generating/loading data:
+
+```sh
+python3 -m http.server 8000 --directory 12_plotly-map
+```
+
+> [!NOTE]
+> Loading the `index.html` file directly with your browser will probably not
+> work as expected. Fetching relative resources (such as the json scripts
+> required to initialize the map) is not allowed from a local `file://` resource
+> in most browsers.
+
 ## Implementation Details
 
 Since there's not much to do here, here's a brief overview of some
