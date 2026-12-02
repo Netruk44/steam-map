@@ -8,7 +8,7 @@
       "bundles": [
         {
           "id": "2026-bundle",
-          "path": "../datasets/map-bundles/2026/output"
+          "path": "../datasets/map-bundles/2026"
         }
       ]
     },

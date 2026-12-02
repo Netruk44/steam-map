@@ -238,12 +238,6 @@ to them.
   The no-settings CLI defaults to a 50/50 mixed map, rather than review-only.
   If retaining a version 1 example, use legacy-settings.json with explicit
   --review-weight 1 and --store-weight 0 to pass the legacy settings guard.
-- Make the projection and assembly examples agree on the bundle path.
-  The checked-in assemble.json expects datasets/map-bundles/2026/output
-  and an imported 2025 bundle. A minimal fresh build can use a custom
-  config for the new bundle alone. Paths resolve relative to the config.
-  The historical assembly example also selects seeds 0, 1 and 2, while
-  the current settings.json supplies seed 42 even if --seeds is passed.
 - --check validates config and source bundles and lists map IDs rather than
   verifying the built output. Sections and default are optional. A nested
   bundle uses section-id + bundle-id + map-id, while a top-level bundle
