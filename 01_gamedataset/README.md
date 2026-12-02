@@ -21,10 +21,7 @@ The collector requires you to have a Steam API key set as `STEAM_API_KEY` in
 your environment, or provided as an argument with `--api-key`.
 
 ```sh
-export STEAM_API_KEY=ABC123
-# or `source 01_gamedataset/.env` if you've created one
-
-01_gamedataset/.venv/bin/python 01_gamedataset/run.py --db "$DB"
+STEAM_API_KEY=ABC123 01_gamedataset/.venv/bin/python 01_gamedataset/run.py --db "$DB"
 ```
 
 ### Useful Arguments

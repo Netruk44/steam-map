@@ -166,8 +166,8 @@
           </div>
           <div id="about-help-panel" class="about-tab-panel" role="tabpanel" aria-labelledby="about-help-tab" tabindex="0">
             <h3>What is this?</h3>
-            <p>This is an embedding-based map of games available in the Steam store, plotted in 2D so you can browse the Steam Store &quot;landscape&quot;.</p>
-            <p>The size of a game's point correlates to its review volume. The color reflects its overall review sentiment. And its position comes from a learned embedding of the game's description and reviews.</p>
+            <p>This is an embedding-based map of games available in the Steam store, plotted in 2D so you can browse the Steam Store 'landscape'.</p>
+            <p>The size of a game's point is based on its review volume. The color comes from its overall review sentiment (taken directly from Steam's review summary). And its position comes from a learned embedding of the game's description and reviews.</p>
             <p>The full dataset contains more than 200,000 games and includes almost 11 million individual reviews.</p>
             <p>However, not every dataset will be able to display all of these games at once. Games can be removed from the final map for a variety of reasons: (e.g.) no user reviews or the reviews it has are unusable, the game has no user-suggested tags, the store description is unusable, and so on.</p>
             <h3>What do I do?</h3>
@@ -188,7 +188,7 @@
               </a>
             </div>
             <h3>[Technical] How does it work?</h3>
-            <p>Check the repository for the full details. This is an abridged version of what the code does. Sorry for not deeply explaining the technical jargon, but I'm probably not the right person to do it, anyway!</p>
+            <p>Check the repository for the full details. This is a very brief explanation of what the code does. Sorry for not thoroughly explaining all of the technical jargon, but I'm probably not the right person to do it, anyway!</p>
             <h4>Data Fetching</h4>
             <p>First, data is fetched from Steam via its public APIs. This includes the current App ID list, store descriptions, and user reviews. This stage takes the longest amount of time by far, because of Steam's (very reasonable) rate limits.</p>
             <p>In 2026, it took approximately three weeks to do a data refresh of the whole store. If your favorite popular new release is missing, this is why. The data is at least one month old, even if I just published an update.</p>
@@ -197,23 +197,23 @@
             <p>This stage applies some heuristics (guesses) to the reviews to trim the ones which aren't going to be comprehensible to the embedding model.</p>
             <p>Think of things like: pictures made of emojis, someone pasting their crash dump into their review, inserting a PNG image as raw text into your review, the number '69' 8,000 times in a row.</p>
             <h4>Review segmentation (new for 2026!)</h4>
-            <p>Once we have reviews we're reasonably sure the model can interpret, they are first broken down into smaller chunks. This is done so that they can be shuffled together and combined into short 'pages' that the embedding model sees all at once.</p>
-            <p>This is done because it turns out that the amount of text that an embedding model sees at one time has an unreasonably large effect on the resulting embedding value it provides.</p>
-            <p>By blending up user reviews and pasting them onto similarly-sized pages, this effect is removed from the resulting embeddings, and the embedding becomes more useful for our desired comparison against other games.</p>
-            <p>This segmentation is done by using a separate (locally-running) LLM using constrained decoding to have it produce more natural breaking points than splitting on arbitrary sentence-like boundaries. This approach was chosen mostly for 'fun'.</p>
+            <p>Once we have reviews we're reasonably sure the model can interpret, they are first broken down into smaller chunks. This is done so that they can be shuffled together and combined into short 'pages' that the embedding model sees independently of each other. These pages are then re-combined later on.</p>
+            <p>This is done because it turns out that the amount of text that an embedding model sees at one time has an unreasonably large effect on the resulting embedding value it provides. Games which receive lots of long reviews will be placed closer to other games with long reviews, regardless of what the text inside of them says.</p>
+            <p>By blending up user reviews and pasting them onto similarly-sized pages, this effect is removed from the resulting embeddings, and the embedding becomes more useful for the desired comparison against other games.</p>
+            <p>This segmentation is done by using a separate (locally-running) LLM using constrained decoding to have it produce more natural breaking points than splitting on arbitrary sentence-like boundaries. Choosing to use an LLM to do the splitting was done because I wanted to, and not because it was tested to have made better-performing splits than using random sentence breaks.</p>
             <h4>Review embedding</h4>
-            <p>These similarly-sized pages are then processed by the embedding model. For 2026, this model hasn't changed. It's still "<a href="https://huggingface.co/Qwen/Qwen3-Embedding-4B">qwen3-embedding-4b</a>".</p>
-            <p>This model was originally chosen for its broadly similar result benchmarks compared to it's larger sibling "qwen3-embedding-8b". By being half the size, that means I can process reviews twice as fast.</p>
+            <p>These similarly-sized pages are then processed by the embedding model. For 2026, this model hasn't changed. It's still <a href="https://huggingface.co/Qwen/Qwen3-Embedding-4B">qwen3-embedding-4b</a>.</p>
+            <p>This model was chosen instead of its larger 8b sibling for its broadly similar benchmark results. By being half the size, that means I can process reviews twice as fast.</p>
             <p>In 2025, this embedding was done at home using my RTX 3090. However, in September of 2026 that GPU turned on for its last time. It is now no longer functional, right when buying new hardware is more expensive than it has ever been. RIP.
             <p>In 2026, this embedding is now being done locally on my (new) M5 Mac Studio. I decided that if I was going to need to spend thousands to replace a 3090, I might as well spend a few thousand more to seriously upgrade the rest of my workstation. All of the processing (including the segmenting LLM) was run locally on this machine for 2026.</p>
             <h4>Review pooling</h4>
             <p>This embedding process leaves us with lots of individual pages embeddings for a game. This step combines them all into one singular representation for the game for usage when plotting it on the map.</p>
             <p>During the combination, weighting is applied to each page's embeddings based on the length of the original review that produced the page. Again, this is to help reduce the weight that long reviews tended to have on the final embeddings.</p>
-            <p>Standard mean pooling is used to combine the weighted page embeddings. This leaves us with one final N-dimensional embedding (something like 4096 dimensions) that represents the game. But we can't plot that on a 2D screen. It needs to be reduced down to 2 dimensions.</p>
-            <p>In 2025, this was done using PCA followed by UMAP to reduce embedding dimensions down to 2D. In 2026, the initial PCA process wasn't necessary anymore, so it's just UMAP.</p>
+            <p>Standard mean pooling is used to combine the weighted page embeddings. This leaves us with one final N-dimensional embedding (for Qwen3-Embedding-4B, N = 2,560) that represents the game. But that can't be plotted on your 2D screen. It needs to be reduced down to 2 dimensions.</p>
+            <p>In 2025, this was done using PCA followed by <a href="https://umap-learn.readthedocs.io/en/latest/">UMAP</a> to reduce embedding dimensions down to 2D. In 2026, the initial PCA process wasn't necessary anymore, so it's just UMAP.</p>
             <h4>Plotly map display</h4>
-            <p>Once the final points have been generated, the final data JSON payload gets generated which is read by this map's Javascript and inserted into a Plotly graph.</p>
-            <p>On disk, the entire project consumes about ~1 GB of storage on the server. This data is split across many thousands of json files which get downloaded as needed as you use filters or view a game's details.</p>
+            <p>Once the final points have been generated, the final data JSON payload gets generated which is read by this map's Javascript and inserted into a Plotly scatter plot.</p>
+            <p>On disk, the entire project consumes about ~1 GB of storage on the server. This data is split across a few hundred thousand json files, which get downloaded as necessary as you use filters or view a game's details.</p>
             <p>Plotly was chosen because it was able to efficiently handle rendering datasets containing more than 100,000 points.</p>
             <p>Additional code was layered on top of Plotly's default graph code to handle mobile touch inputs and zooming.</p>
           </div>
