@@ -9,6 +9,14 @@ from .roles import require_role
 from .runtime import bind,stage_lock
 
 
+METADATA_TABLES = (
+    ('gamelist', 'appid'),
+    ('appdetails', 'appid'),
+    ('appdetails_reviewsummary', 'appid'),
+    ('tags', 'tagid'),
+)
+
+
 def columns(db,table):
     return [r['name'] for r in db.execute('PRAGMA table_info('+table+')')]
 
@@ -32,6 +40,11 @@ def _no_progress(label, *, unit, total=None):
 
 
 def refresh(path,source=None,*,batch_size=100,progress=None):
+    """Import raw changes and summarize committed writes.
+
+    Review metadata-only updates also count as unchanged review text.
+    Placeholder game rows are counted separately from imported metadata.
+    """
     if batch_size<1:raise ValueError('Refresh batch size must be positive')
     track=progress or _no_progress
     path=validate_destination(path,upstream=source)
@@ -44,7 +57,21 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
     selected=set(scope['appids']) if scope.get('appids') is not None else None
     limit=scope.get('reviews_per_game',0) or 0
     if limit<0:raise ValueError('Recorded review limit must be nonnegative')
-    counts=dict(added_reviews=0,edited_reviews=0,blanked_reviews=0,unchanged_reviews=0,metadata_rows=0,omitted_by_explicit_limit=0)
+    counts = dict(
+        added_reviews=0,
+        edited_reviews=0,
+        blanked_reviews=0,
+        unchanged_reviews=0,
+        added_reviews_without_text=0,
+        review_metadata_only_rows=0,
+        metadata_rows=0,
+        metadata_rows_by_table=dict.fromkeys((table for table, _ in METADATA_TABLES), 0),
+        gamelist_placeholders_added=0,
+        apps_with_changed_tags=0,
+        added_tag_memberships=0,
+        removed_tag_memberships=0,
+        omitted_by_explicit_limit=0,
+    )
     # No directory/resource creation is needed for refresh coordination.
     with bind(path,prepare=False),stage_lock('source-refresh'),closing(connect_readonly(source)) as src,ExitStack() as stack:
         src.execute('BEGIN')
@@ -55,7 +82,7 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
             (str(source),time.time(),'running',json.dumps(counts))).lastrowid
         put(db,'source_revision',import_id);put(db,'source_sync_status','running');db.commit()
         try:
-            for table,key in [('gamelist','appid'),('appdetails','appid'),('appdetails_reviewsummary','appid'),('tags','tagid')]:
+            for table,key in METADATA_TABLES:
                 if table not in tables:continue
                 fields=[n for n in columns(src,table) if n in columns(db,table)]
                 with track(f'Import metadata ({table})',unit='row') as advance:
@@ -63,16 +90,23 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
                     while True:
                         rows=cursor.fetchmany(batch_size)
                         if not rows:break
+                        changed_rows = placeholders = 0
                         try:
                             db.execute('BEGIN IMMEDIATE')
                             for row in rows:
                                 record=dict(row)
                                 if selected is not None and 'appid' in record and record['appid'] not in selected:continue
                                 if table!='gamelist' and 'appid' in record:
-                                    db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',(record['appid'],f'App {record["appid"]}'))
-                                counts['metadata_rows']+=upsert(db,table,record,key)
+                                    placeholders += db.execute(
+                                        'INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',
+                                        (record['appid'], f'App {record["appid"]}'),
+                                    ).rowcount
+                                changed_rows += upsert(db,table,record,key)
                             db.commit()
                         except BaseException:db.rollback();raise
+                        counts['metadata_rows'] += changed_rows
+                        counts['metadata_rows_by_table'][table] += changed_rows
+                        counts['gamelist_placeholders_added'] += placeholders
                         advance(len(rows))
             if 'app_tags' in tables:
                 with track('Import tag memberships',unit='game') as advance:
@@ -83,11 +117,18 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
                     for row in apps:
                         app=row[0]
                         if selected is None or app in selected:
-                            incoming=src.execute('SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid',(app,)).fetchall()
-                            prior=db.execute('SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid',(app,)).fetchall()
-                            if [r[0] for r in incoming]!=[r[0] for r in prior]:
+                            incoming = [r[0] for r in src.execute(
+                                'SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid', (app,))]
+                            prior = [r[0] for r in db.execute(
+                                'SELECT tagid FROM app_tags WHERE appid=? ORDER BY tagid', (app,))]
+                            if incoming != prior:
+                                incoming_ids, prior_ids = set(incoming), set(prior)
                                 db.execute('DELETE FROM app_tags WHERE appid=?',(app,))
-                                db.executemany('INSERT INTO app_tags VALUES(?,?)',[(app,r[0]) for r in incoming]);db.commit()
+                                db.executemany('INSERT INTO app_tags VALUES(?,?)', [(app, tag) for tag in incoming])
+                                db.commit()
+                                counts['apps_with_changed_tags'] += 1
+                                counts['added_tag_memberships'] += len(incoming_ids - prior_ids)
+                                counts['removed_tag_memberships'] += len(prior_ids - incoming_ids)
                         advance(1)
             fields=[n for n in columns(src,'appreviews') if n in columns(db,'appreviews')]
             key_columns=[r['name'] for r in sorted(db.execute('PRAGMA table_info(appreviews)').fetchall(),key=lambda r:r['pk']) if r['pk']]
@@ -99,6 +140,7 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
                 while True:
                     rows=cursor.fetchmany(batch_size)
                     if not rows:break
+                    batch_counts = counts.copy()
                     try:
                         db.execute('BEGIN IMMEDIATE')
                         for row in rows:
@@ -106,21 +148,32 @@ def refresh(path,source=None,*,batch_size=100,progress=None):
                             if selected is not None and record['appid'] not in selected:continue
                             if record['appid']!=previous_app:previous_app=record['appid'];eligible=0
                             if text and text.strip():
-                                if limit and eligible>=limit:counts['omitted_by_explicit_limit']+=1;continue
+                                if limit and eligible>=limit:batch_counts['omitted_by_explicit_limit']+=1;continue
                                 eligible+=1
                             prior=db.execute('SELECT appid,review FROM appreviews WHERE recommendationid=?'+(' AND appid=?' if occurrence_key else ''),
                                 (rid,record['appid']) if occurrence_key else (rid,)).fetchone()
                             if prior is not None and prior['appid']!=record['appid']:
                                 raise ValueError('Legacy raw table cannot retain shared app/review occurrences; use a migrated composite-key processing DB')
-                            db.execute('INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',(record['appid'],f'App {record["appid"]}'))
-                            upsert(db,'appreviews',record,('appid','recommendationid') if occurrence_key else 'recommendationid')
-                            if prior is None:counts['added_reviews']+=bool(text and text.strip())
-                            elif prior['review']==text and prior['appid']==record['appid']:counts['unchanged_reviews']+=1
-                            elif not text or not text.strip():counts['blanked_reviews']+=1
-                            else:counts['edited_reviews']+=1
-                        db.execute('UPDATE source_imports SET summary=? WHERE id=?',(json.dumps(counts),import_id))
+                            batch_counts['gamelist_placeholders_added'] += db.execute(
+                                'INSERT OR IGNORE INTO gamelist(appid,name) VALUES(?,?)',
+                                (record['appid'], f'App {record["appid"]}'),
+                            ).rowcount
+                            changed = upsert(db,'appreviews',record,('appid','recommendationid') if occurrence_key else 'recommendationid')
+                            if prior is None:
+                                category = 'added_reviews' if text and text.strip() else 'added_reviews_without_text'
+                            elif prior['review'] == text:
+                                category = 'unchanged_reviews'
+                                batch_counts['review_metadata_only_rows'] += changed
+                            elif not text or not text.strip():
+                                category = 'blanked_reviews'
+                            else:
+                                category = 'edited_reviews'
+                            batch_counts[category] += 1
+                        db.execute('UPDATE source_imports SET summary=? WHERE id=?',
+                                   (json.dumps(batch_counts), import_id))
                         db.commit()
                     except BaseException:db.rollback();raise
+                    counts = batch_counts
                     advance(len(rows))
             # Source cursor is released before destination reconciliation.
             src.rollback()

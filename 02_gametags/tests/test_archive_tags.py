@@ -1,7 +1,9 @@
 """Test source tag ingestion and refresh with mocked Steam responses."""
 from contextlib import closing
+import json
 from pathlib import Path
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,6 +27,7 @@ class ArchiveTagTests(unittest.TestCase):
             archive.mkdir()
             source = archive / 'catalogue.sqlite'
             working = root / 'working.db'
+            shared_tag = {'tagid': 30, 'name': 'Shared'}
             database.initialize(working)
             with closing(sqlite3.connect(source)) as raw:
                 raw.executescript('''
@@ -37,7 +40,9 @@ class ArchiveTagTests(unittest.TestCase):
                 db.executemany('INSERT INTO gamelist(appid,name) VALUES(?,?)',
                                [(1,'Tagged'),(2,'No tags'),(3,'Not fetched')])
                 db.execute('INSERT INTO tags(tagid,name) VALUES(20,"Existing")')
+                db.execute('INSERT INTO tags(tagid,name,datajson) VALUES(30,"Shared",?)', (json.dumps(shared_tag),))
                 db.executemany('INSERT INTO app_tags VALUES(?,20)', [(1,), (2,), (3,)])
+                db.execute('INSERT INTO app_tags VALUES(1,30)')
                 db.commit()
 
             client = Mock()
@@ -46,9 +51,9 @@ class ArchiveTagTests(unittest.TestCase):
             def memberships(client, appid):
                 if appid == 3:
                     raise RuntimeError('Simulated failed fetch')
-                return [10] if appid == 1 else []
+                return [10, 30] if appid == 1 else []
 
-            with patch.object(fetch_tags, 'fetch_tag_list', return_value=[{'tagid':10, 'name':'Puzzle'}]), \
+            with patch.object(fetch_tags, 'fetch_tag_list', return_value=[{'tagid':10, 'name':'Puzzle'}, shared_tag]), \
                  patch.object(fetch_tags, 'SteamClient', return_value=client), \
                  patch.object(fetch_tags, 'fetch_tag_ids_for_app', side_effect=memberships):
                 result = CliRunner().invoke(fetch_tags.main, ['--db', str(source)])
@@ -58,10 +63,36 @@ class ArchiveTagTests(unittest.TestCase):
                 with closing(sqlite3.connect(source)) as raw:
                     self.assertEqual(raw.execute('SELECT appid FROM lastupdate_apptags ORDER BY appid').fetchall(), [(1,), (2,)])
                     self.assertFalse(database.is_processing(raw))
-                    refresh(working, source)
+                run = subprocess.run(
+                    [sys.executable, str(STAGE.parent / 'tools/refresh_source.py'),
+                     '--db', str(working), '--source-db', str(source)],
+                    check=True, capture_output=True, text=True,
+                )
+                counts = json.loads(run.stdout)
+                self.assertEqual(counts['metadata_rows'], 1)
+                self.assertEqual(counts['metadata_rows_by_table'], {
+                    'gamelist': 0, 'appdetails': 0, 'appdetails_reviewsummary': 0, 'tags': 1,
+                })
+                self.assertEqual(counts['apps_with_changed_tags'], 2)
+                self.assertEqual(counts['added_tag_memberships'], 1)
+                self.assertEqual(counts['removed_tag_memberships'], 2)
                 with closing(database.connect(working, readonly=True)) as db:
-                    self.assertEqual([tuple(row) for row in db.execute('SELECT * FROM app_tags ORDER BY appid')], [(1,10), (3,20)])
+                    self.assertEqual(
+                        [tuple(row) for row in db.execute('SELECT * FROM app_tags ORDER BY appid,tagid')],
+                        [(1, 10), (1, 30), (3, 20)],
+                    )
                     self.assertEqual(db.execute('SELECT name FROM tags WHERE tagid=10').fetchone()[0], 'Puzzle')
+                    self.assertEqual(database.value(db, 'source_sync_summary'), counts)
+                    self.assertEqual(json.loads(db.execute('SELECT summary FROM source_imports').fetchone()[0]), counts)
+                with closing(sqlite3.connect(source)) as raw, raw:
+                    raw.execute('DELETE FROM app_tags WHERE appid=1 AND tagid=10')
+                membership_only = refresh(working)
+                self.assertEqual(membership_only['metadata_rows'], 0)
+                self.assertEqual(membership_only['apps_with_changed_tags'], 1)
+                self.assertEqual(membership_only['removed_tag_memberships'], 1)
+                again = refresh(working)
+                for field in ('metadata_rows', 'apps_with_changed_tags', 'added_tag_memberships', 'removed_tag_memberships'):
+                    self.assertEqual(again[field], 0, field)
 
     def test_collection_rejects_working_database_before_contacting_steam(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(fetch_tags, 'fetch_tag_list') as fetch:
