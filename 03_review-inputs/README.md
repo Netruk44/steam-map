@@ -147,6 +147,7 @@ generate reports which include already-quarantined reviews.
 -->
 
 <!-- TODO: Remove everything after this point-->
+<!--
 ---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
@@ -190,3 +191,4 @@ to the dataset UUID. It never supplies an implicit processing destination.
 The protected `datasets/__source` archive is a read-only upstream for the separate
 `tools/refresh_source.py` command. Normal stages do not import it automatically.
 Use `python3 tools/status.py --db FILE` to inspect committed progress.
+-->

@@ -75,6 +75,7 @@ retried a few times with an increasing delay when they are encountered.
 -->
 
 <!-- TODO: Remove everything after this point -->
+<!--
 ---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
@@ -110,3 +111,4 @@ python3 tools/refresh_source.py --db "$DB" --source-db datasets/__source/source.
 Refresh preserves working tags for apps that have no tags or successful tag fetch
 record in the archive. Processing and maintenance commands still cannot use the
 archive as a write target.
+-->

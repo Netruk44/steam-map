@@ -142,6 +142,7 @@ From the repository root, run the focused tests without contacting Steam:
 -->
 
 <!-- TODO: Remove everything after this point -->
+<!--
 ---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
@@ -204,3 +205,4 @@ From the repository root, run the focused tests without contacting Steam:
 ```sh
 01_gamedataset/.venv/bin/python -m unittest discover -s 01_gamedataset/tests -v
 ```
+-->

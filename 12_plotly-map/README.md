@@ -84,6 +84,7 @@ node 12_plotly-map/tests/review-filters.test.mjs
 -->
 
 <!-- TODO: Remove everything after this point -->
+<!--
 ---------------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
@@ -137,3 +138,4 @@ Historical bounded maps, report builders and comparison locks now live under
 [bounded-map-comparison](../experiments/2026/bounded-map-comparison/README-historical.md).
 Their reports and frozen relative symlinks were preserved; historical coordinates
 were not regenerated. See the [relocation index](../docs/2026/cleanup/relocation.md).
+-->

@@ -340,6 +340,8 @@ run separately.
 -->
 
 <!-- TODO: Remove the entire rest of the document -->
+
+<!--
 -----------
 > [!IMPORTANT]
 > This README was written entirely by AI. It has not been human-edited for readability.
@@ -496,3 +498,4 @@ preserves the old index/query CLI, Flask API and React UI with their historical
 model/schema assumptions. Those products are retired; the supported output is the
 static map. Historical commands can be replayed in an explicit compatibility
 workspace rather than adding archive paths to production imports.
+-->
