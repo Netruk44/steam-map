@@ -52,7 +52,9 @@ interpreter. Check each stage's README for compatibility information.
 **A Steam API Key**: Steam is increasingly locking down their public APIs
 behind an API key requirement. You will need to create one if you want to fetch
 data from the Steam Store yourself. You can create one
-[here](https://steamcommunity.com/dev/apikey).
+[here](https://steamcommunity.com/dev/apikey). This key is used only when
+required by Steam's API, most requests are done anonymously. Currently, this
+key is only used in stage 01.
 
 **Network access**: Required for first-time setup to download dependencies as
 well as the embedding and segmentation models. Also required to fetch data from
@@ -72,17 +74,10 @@ For each step you intend to run on the local machine, run its setup script:
 ./01_gamedataset/setup.sh --online
 ```
 
+Not every directory may have a setup script (e.g. stage 12).
+
 `--online` is required to download packages from the internet. Without it, only
 locally cached packages will be used by `uv`.
-
-<!-- Suggested testing section
-Run the maintained suite from the repository root with
-`python3 tools/run_tests.py`. It uses the numbered stages' existing virtual
-environments and runs the viewer tests with Node. Use `--stage 03` to run one
-stage or repeat `--stage` to select several. Stage 03 policy tests use its
-pinned Unicode runtime. Map export integration tests use the stage 08
-numerical dependencies. Experiment-specific test suites run separately.
--->
 
 ### Set up a working database and start a refresh
 
@@ -216,10 +211,9 @@ There are two separate categories of data fetched from Steam:
 - Store Definitions and Descriptions
 - User Reviews
 
-These are the downstream stages which will need to be re-run after a data
+These are the downstream stages which will have data to process after a data
 refresh:
 
-<!-- TODO: Update for store description pipeline unification -->
 > **Store Definitions and Descriptions pipeline**:  
 > 01 -> 02 -> 05 -> 06 -> 07 -> 08
 > - Stage 01 using arguments `--update-type details`
@@ -246,18 +240,24 @@ flowchart LR
 ```
 
 ### Example refresh cycle
-<!-- TODO: Review/revise commands -->
 These are the configurations/arguments which perform best on my own machine.
 
 (This section is mostly for my own use, anyway.)
 
 ```sh
 DB=datasets/my-db/working.db
+BUNDLE_OUTPUT=datasets/my-db/bundles
 MAP_OUTPUT=datasets/my-db/map
 
+# Check status of processing pipeline
+python3 tools/status.py --db "$DB"
+
+# Start with a working database refresh of the likely-in-progress source refresh:
 python3 tools/refresh_source.py --db "$DB"
 # or (if venv with tqdm is manually created)
 # tools/.venv/bin/python3 tools/refresh_source.py --db "$DB"
+
+# Then, run each affected downstream change (or just run them all):
 03_review-inputs/.venv/bin/python 03_review-inputs/run.py --db "$DB"
 04_review-segmentation/.venv/bin/python 04_review-segmentation/run.py --db "$DB" --workers 5 --batch-size 4
 04_review-segmentation/.venv/bin/python 04_review-segmentation/resolve.py --db "$DB"
@@ -265,12 +265,20 @@ python3 tools/refresh_source.py --db "$DB"
 06_embedding/.venv/bin/python 06_embedding/embed_reviews.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 06_embedding/.venv/bin/python 06_embedding/embed_store.py --db "$DB" --batch-size 2 --max-batch-tokens 8192 --memory-gib 64 --worker-recycle-gib 32
 07_aggregation/.venv/bin/python 07_aggregation/run.py --db "$DB"
-08_map-export/.venv/bin/python 08_map-export/run.py --db "$DB" --output "$MAP_OUTPUT" --neighbors 500 --repulsion 8 --deployment-bundle deploy.tar.gz --settings 08_map-export/settings.json --datasets reviews combined
+08_map-export/.venv/bin/python 08_map-export/project.py --db "$DB" --output "$BUNDLE_OUTPUT" --settings 08_map-export/settings.json
+08_map-export/.venv/bin/python 08_map-export/assemble.py --config 08_map-export/assemble.json --output "$MAP_OUTPUT" --deployment-bundle deployment.tar.gz
 
-python3 tools/status.py --db "$DB"
+# Browse the map locally
+python3 -m http.server 8000 --directory "$MAP_OUTPUT"
+
+# Or deploy the map to a static file host
+scp deployment.tar.gz deploy@example.org:/tmp/steam-map-deployment.tar.gz
+rclone copyto deployment.tar.gz example:/tmp/steam-map-deployment.tar.gz
+
+# Then extract files to a destination
+ssh deploy@example.org 'mkdir -p /var/www/html/share/steam-map && \
+  tar -xzf /tmp/steam-map-deployment.tar.gz -C /var/www/html/share/steam-map'
 ```
-
-
 
 ## Overview of other directories
 
@@ -304,23 +312,16 @@ might get revisited in the future, if I can figure out a way to avoid hosting
 a public embedding model myself.
 
 
+## Testing
+
+Run the maintained suite from the repository root with
+`python3 tools/run_tests.py`. It uses the numbered stages' existing virtual
+environments and runs the viewer tests with Node. Use `--stage 03` to run one
+stage or repeat `--stage` to select several. Experiment-specific test suites
+run separately.
+
+
 <!-- README review
-- The role follows the database schema, so users choose both paths. Show
-  stage 01 with --new and an explicit source path, stage 02 with the same
-  source path, and refresh_source.py with the initialized working database
-  and --source-db. Both collectors reject working databases. To protect an
-  entire source directory from processing and maintenance outputs, set
-  STEAM_PROTECTED_SOURCE_DIRS locally to one or more absolute directory
-  paths separated by the platform's path separator.
-- Stage 12 supplies static assets and has no setup.sh or processing command.
-  The Steam API key is used by stage 01 for the app list. Review and detail
-  requests in stage 01 are anonymous, and stage 02 logs in anonymously.
-- Show the explicit refresh_source.py handoff in both dependency paths. The
-  store-text path is 01 details, refresh, then 05 through 08. Stage 02 supplies
-  optional tag metadata for the viewer, and can run before refresh. The review
-  path is 01 reviews, refresh, then 03 through 08. Downstream commands process
-  available work when invoked again. Exports can also change with metadata or
-  projection settings, and a new geometry can require a new output directory.
 - The example refresh cycle and the examples below pass the current version 2
   settings.json to run.py, which exits with a CLI error. Show project.py with
   that settings file, then assemble.py with a config pointing at the output

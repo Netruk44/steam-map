@@ -9,6 +9,16 @@ Expect this stage to take **less than an hour**.
 - Total run time depends on CPU cores/strength, dataset size, and total number
   of sets of coordinates produced.
 
+> [!IMPORTANT]
+> This stage cannot be run as-is on your computer, as the configuration json
+> files reference datasets created on my own local computer. You will need to
+> update `path` values in this json file for your own machine:
+>   - [assemble.json](./assemble.json)
+>
+> See [Map Assembly JSON Configuration](#map-assembly-json-configuration) for
+> more details.
+
+
 ## Setup
 
 Follow the default setup guidance: run the provided setup shell script.
@@ -108,7 +118,7 @@ stage 12 map content into a single compressed artifact which can be deployed to
 a static file host.
 
 ```sh
-python3 08_map-export/assemble.py \
+08_map-export/.venv/bin/python 08_map-export/assemble.py \
   --config 08_map-export/assemble.json \
   --output datasets/map-output/2026 \
   --deployment-bundle deployment.tar.gz
