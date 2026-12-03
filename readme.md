@@ -2,7 +2,7 @@
 
 ![An image of the map displaying The Talos Principle](./images/steam_map_preview.png)
 
-# [View the live map here](https://storage.danieltperry.me/share/steam-map/)
+# [View the live map here](https://www.danieltperry.me/project-gallery/steam-map/)
 
 ## About
 This project documents the process which turns Steam game store descriptions
